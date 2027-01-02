@@ -76,8 +76,7 @@ public final class HudPresetScreen extends ClientScreen {
 		presets.put("Clean", HudPreset.defaults(Modules.HUD, "fps", "sprint_status").with("fps", Anchor.START, Anchor.START, 4, 4, 100, false));
 		presets.put("PvP", HudPreset.defaults(Modules.HUD, "fps", "cps", "ping", "keystrokes", "sprint_status"));
 		presets.put("Explorer", HudPreset.defaults(Modules.HUD, "coordinates", "clock", "sprint_status")
-				.with("coordinates", Anchor.START, Anchor.START, 4, 4, 100, true)
-				.with("clock", Anchor.START, Anchor.START, 4, 31, 100, true));
+				.with("coordinates", Anchor.START, Anchor.START, 4, 4, 100, true));
 		return presets;
 	}
 

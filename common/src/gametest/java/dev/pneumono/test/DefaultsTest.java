@@ -16,6 +16,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 
+import java.util.Arrays;
 import java.util.List;
 
 /** What a new player sees: every setting at its default, on a 1440p monitor and in the launcher's small window. */
@@ -35,7 +36,7 @@ public final class DefaultsTest implements FabricClientGameTest {
 			for (String command : List.of("scoreboard objectives add kills dummy \"Skyblock\"", "scoreboard objectives setdisplay sidebar kills",
 					"scoreboard players set Coins kills 10", "scoreboard players set Level kills 9", "scoreboard players set Players kills 8",
 					"scoreboard players set Kills kills 7", "scoreboard players set Deaths kills 6", "scoreboard players set Time kills 5",
-					"effect give @a speed 120 1", "effect give @a strength 90", "item replace entity @a armor.head with diamond_helmet",
+					"effect give @a speed 600 1", "effect give @a strength 600", "item replace entity @a armor.head with diamond_helmet",
 					"item replace entity @a armor.chest with diamond_chestplate", "item replace entity @a armor.legs with diamond_leggings",
 					"item replace entity @a armor.feet with diamond_boots", "item replace entity @a weapon.mainhand with diamond_sword",
 					"say hello", "say this is what chat looks like", "say gg")) world.getServer().runCommand(command);
@@ -52,6 +53,12 @@ public final class DefaultsTest implements FabricClientGameTest {
 				context.takeScreenshot("defaults-2-every-box" + at);
 				check(shownApart(context), "HUD boxes overlap on screen at" + at);
 				check(context.computeOnClient(mc -> edges(item("tps"))[1] - edges(item("fps"))[3]) <= 3, "there is an empty row for the ping, which only servers have, at" + at);
+				for (String id : List.of("clock", "cps", "keystrokes")) {
+					int[] box = context.computeOnClient(mc -> edges(item(id)));
+					double unit = context.computeOnClient(mc -> (double) Game.uiScale()), width = context.computeOnClient(mc -> mc.getWindow().getGuiScaledWidth() / unit), height = context.computeOnClient(mc -> mc.getWindow().getGuiScaledHeight() / unit);
+					check(box[0] > width / 2 && box[3] < height * 0.67, id + " is not in the upper right, but at " + Arrays.toString(box) + at);
+					check(box[1] * unit >= 25 || (width - box[2]) * unit >= 50, id + " is over the two potions, at " + Arrays.toString(box) + at);
+				}
 				for (String id : List.of("coordinates", "keystrokes", "items")) item(id).enabled.set(false);
 				subtitles(context, at);
 				Modules.HUD.forEach(m -> m.enabled.set(true));

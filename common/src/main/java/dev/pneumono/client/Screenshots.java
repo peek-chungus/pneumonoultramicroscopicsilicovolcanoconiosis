@@ -3,6 +3,7 @@ package dev.pneumono.client;
 import dev.pneumono.client.gui.ScreenshotPopup;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.client.shots.Shots;
+import dev.pneumono.core.Loudness;
 import dev.pneumono.core.Module;
 import dev.pneumono.core.Setting;
 import net.minecraft.client.Minecraft;
@@ -23,7 +24,7 @@ public final class Screenshots extends Module {
 	private static final int MOST_FRAMES = 30;
 
 	public final Setting.Bool sound = add(new Setting.Bool("sound", "Camera sound", true));
-	public final Setting.Num volume = add(new Setting.Num("volume", "Loudness (%)", 80, 10, 100, 10));
+	public final Setting.Num loudness = add(new Setting.Num("loudness", "Loudness (%)", 50, 10, 100, Loudness.STEP));
 	public final Setting.Num seconds = add(new Setting.Num("seconds", "Popup stays (s)", 4, 2, 10, 1));
 
 	private final List<Runnable> waiting = new ArrayList<>();
@@ -49,7 +50,7 @@ public final class Screenshots extends Module {
 			grab.accept(say);
 			return;
 		}
-		if (sound.get()) Game.playSound(SHUTTER, volume.get().floatValue() / 100);
+		if (sound.get()) Game.playSound(SHUTTER, Loudness.strength(loudness.get()));
 		Consumer<Component> message = text -> {
 			File file = saved(text);
 			// The game's own message says what went wrong.
