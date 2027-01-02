@@ -129,7 +129,9 @@ fn shape(window: WindowBuilder) -> WindowBuilder {
 #[cfg(windows)]
 fn attach(view: WebViewBuilder, window: &Window) -> wry::Result<wry::WebView> {
 	use wry::WebViewBuilderExtWindows;
-	view.with_https_scheme(true).with_browser_accelerator_keys(cfg!(debug_assertions)).build(window)
+	// The first part is what wry says by itself. The rest keeps the web view from calling Microsoft for news and updates of its own.
+	let options = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-background-networking --disable-component-update";
+	view.with_https_scheme(true).with_browser_accelerator_keys(cfg!(debug_assertions)).with_additional_browser_args(options).build(window)
 }
 
 #[cfg(not(windows))]

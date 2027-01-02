@@ -19,24 +19,21 @@ pub struct Answer {
 const RULES: &str = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' https://cdn.modrinth.com; \
 	base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
+/// A file in "ui", or one of the client's own pictures and letters, so that both look the same.
 macro_rules! pages {
-	($($name:literal $kind:literal,)*) => { [$(($name, $kind, include_bytes!(concat!("../ui/", $name)).as_slice()),)*] };
+	($($from:ident $kind:literal $($name:literal)+,)*) => { [$($((concat!($name), $kind, include_bytes!(pages!($from $name)).as_slice()),)+)*] };
+	(ui $name:literal) => { concat!("../ui/", $name) };
+	(client $name:literal) => { concat!("../../common/src/main/resources/assets/pneumono/", $name) };
+	(letters $name:literal) => { concat!("../../common/src/main/resources/assets/pneumono/letters/", $name) };
 }
 
-const PAGES: [(&str, &str, &[u8]); 13] = pages!(
-	"index.html" "text/html; charset=utf-8",
-	"style.css" "text/css; charset=utf-8",
-	"pixel.woff2" "font/woff2",
-	"app.js" "text/javascript; charset=utf-8",
-	"api.js" "text/javascript; charset=utf-8",
-	"dom.js" "text/javascript; charset=utf-8",
-	"parts.js" "text/javascript; charset=utf-8",
-	"play.js" "text/javascript; charset=utf-8",
-	"mods.js" "text/javascript; charset=utf-8",
-	"settings.js" "text/javascript; charset=utf-8",
-	"scene.js" "text/javascript; charset=utf-8",
-	"text.js" "text/javascript; charset=utf-8",
-	"themes.js" "text/javascript; charset=utf-8",
+const PAGES: &[(&str, &str, &[u8])] = &pages!(
+	ui "text/html; charset=utf-8" "index.html",
+	ui "text/css; charset=utf-8" "style.css",
+	ui "text/javascript; charset=utf-8" "app.js" "api.js" "dom.js" "parts.js" "play.js" "mods.js" "settings.js" "text.js" "themes.js",
+	client "image/jpeg" "land/obsidian.jpg" "land/basalt.jpg" "land/sulfur.jpg" "land/rhyolite.jpg" "land/pumice.jpg",
+	client "image/png" "logo.png",
+	letters "font/ttf" "regular.ttf" "bold.ttf",
 );
 
 /// Everything that any of the calls can carry.
@@ -88,7 +85,7 @@ fn page(app: &App, path: &str) -> Answer {
 		let [game, place, file] = parts.as_slice() else { return nothing() };
 		return app.logo(game, place, file).map_or_else(nothing, |picture| Answer { status: 200, headers: vec![("Content-Type", "image/png"), ("Cache-Control", "no-cache")], body: picture.into() });
 	}
-	let Some((_, kind, body)) = PAGES.into_iter().find(|(name, _, _)| *name == path) else { return nothing() };
+	let Some(&(_, kind, body)) = PAGES.iter().find(|(name, _, _)| *name == path) else { return nothing() };
 	Answer { status: 200, headers: vec![("Content-Type", kind), ("Content-Security-Policy", RULES), ("X-Content-Type-Options", "nosniff"), ("Cache-Control", "no-cache")], body: body.into() }
 }
 
@@ -190,7 +187,9 @@ mod tests {
 
 	#[test]
 	fn has_every_page() {
-		let there = std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/ui")).unwrap().count();
-		assert_eq!(there, PAGES.len());
+		for file in std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/ui")).unwrap() {
+			let name = file.unwrap().file_name();
+			assert!(PAGES.iter().any(|(page, _, _)| *page == name), "{}", name.display());
+		}
 	}
 }

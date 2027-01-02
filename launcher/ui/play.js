@@ -2,18 +2,16 @@ import { h, size } from "./dom.js";
 import { call } from "./api.js";
 import { bring, fresh, guard, versions } from "./parts.js";
 
-const WORD = ["Pneumono", "ultra", "microscopic", "silico", "volcano", "coniosis"];
-
 export class PlayPage {
 	constructor(open) {
 		this.open = open;
-		this.word = h("h1", { class: "word", "aria-label": `${WORD.join("")} Client` }, WORD.map((part, i) => [part === "volcano" ? h("b", {}, part) : part, i < WORD.length - 1 ? "\n" : h("b", {}, " Client")]));
+		const name = h("h1", { class: "word" }, h("img", { src: "logo.png", alt: "", draggable: "false" }), h("div", {}, h("b", {}, "Magma "), h("span", {}, "Client")));
 		this.versions = h("div");
 		this.fill = h("div", { class: "bar" });
 		this.label = h("span");
 		this.button = h("button", { class: "big", "data-key": "play", onclick: guard(() => this.press()) }, this.fill, this.label);
 		this.under = h("div", { class: "under" });
-		this.element = h("section", { class: "play-page" }, this.word, h("div", { class: "go" }, this.versions, this.button, this.under));
+		this.element = h("section", { class: "play-page" }, name, h("div", { class: "go" }, this.versions, this.button, this.under));
 	}
 
 	show(state) {

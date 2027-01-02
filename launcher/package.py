@@ -40,6 +40,8 @@ NO_LICENSE_FILE = {"webview2-com", "webview2-com-macros", "webview2-com-sys"}
 
 
 def drawer(pack, entry, own):
+    # What nobody chose for the pack is only there because another mod can't start without it.
+    chosen = {re.sub("^.*/|:.*$", "", mod) for mod in json.loads((REPO / "pack/mods.json").read_text())[pack]}
     # A mod that is only there for games with shaders doesn't count.
     mod = next(slug for slug in DRAWERS if entry["mods"].get(slug, {}).get("folder", "mods") in ("mods", "no-shader-mod") and slug in entry["mods"])
     name, title, text = DRAWERS[mod]
@@ -56,7 +58,7 @@ def drawer(pack, entry, own):
         "url": mod.get("url"),
         "size": mod["size"],
         "sha512": mod["sha512"],
-        "fixed": slug in FIXED,
+        "fixed": slug in FIXED or slug not in chosen,
     } for slug, mod in {"pneumono": own, **entry["mods"]}.items()]
     return {
         "id": name,
@@ -116,6 +118,7 @@ def licenses():
             texts.setdefault(file.read_text(errors="replace").strip(), []).append(f"{package['name']} {package['version']}")
     for file in sorted((HERE / "licenses").iterdir()):
         texts[file.read_text().strip()] = [file.stem]
+    texts[(REPO / "common/src/main/resources/assets/pneumono/letters/ofl.txt").read_text().strip()] = ["Rubik, the font"]
     line = "\n\n" + "-" * 80 + "\n\n"
     (FILES / "licenses.txt").write_text("The launcher is made with these libraries and files of other people." + "".join(
         f"{line}{', '.join(dict.fromkeys(names))}\n\n{text}" for text, names in texts.items()) + "\n", encoding="utf-8")

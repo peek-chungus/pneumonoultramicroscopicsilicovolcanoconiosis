@@ -50,4 +50,5 @@ That shows the pages in any browser, on any system: http://127.0.0.1:4400. A cha
 On Windows, `package.py` with `--exe` also makes the installer, and `try_setup.mjs` uses it like a player. GitHub does both for every change
 (`.github/workflows/launcher.yml`).
 
-`icon.ico` is made from the client's `icon.png`, `ui/pixel.woff2` is the part of [Departure Mono](https://departuremono.com) that the pages use.
+The pages have the same look as the client's own menus: its landscapes, its logo and its font come from `common/src/main/resources/assets/pneumono`,
+and the colors in `ui/themes.js` are the ones in its `Theme.java`.

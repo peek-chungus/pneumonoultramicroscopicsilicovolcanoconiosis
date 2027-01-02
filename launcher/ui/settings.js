@@ -4,7 +4,6 @@ import { bring, choice, fresh, guard, toggle } from "./parts.js";
 import { THEMES } from "./themes.js";
 
 const set = (name, value) => call("set", { [name]: value });
-const color = number => `#${number.toString(16).padStart(6, "0")}`;
 
 export class SettingsPage {
 	constructor(open) {
@@ -22,7 +21,7 @@ export class SettingsPage {
 			...games.filter(game => game.drawers.length > 1).map(game => setting(`How ${game.id} draws`, game.drawers.find(drawer => drawer.id === game.drawer).text,
 				choice(`How ${game.id} draws`, game.drawers, game.drawer, drawer => call("choose_drawer", { game: game.id, drawer })))),
 			setting("Close the launcher while you play", "Then it doesn't take up any memory.", toggle("Close the launcher while you play", settings.close, on => set("close", on))),
-			setting("Theme", "The same five as in the client.", choice("Theme", Object.entries(THEMES).map(([id, theme]) => ({ id, name: id[0].toUpperCase() + id.slice(1), look: `linear-gradient(${color(theme.accent)} 50%, ${color(theme.panel)} 50%)` })), settings.theme, id => set("theme", id), "control")),
+			setting("Theme", "The same five as in the client.", choice("Theme", Object.entries(THEMES).map(([id, theme]) => ({ id, name: id[0].toUpperCase() + id.slice(1), look: `linear-gradient(135deg, ${theme.accent}, ${theme.lavaCool})` })), settings.theme, id => set("theme", id), "control")),
 			setting("Java options", "Only for people who know what they do. Leave it empty if you don't.", this.options(settings)),
 			setting("Your files", "Worlds, screenshots, settings and mods of every version.", button("Open the folder", () => call("open", { what: "games" }), "folder")),
 			setting("Worlds from other games", `Copies worlds, settings and packs from Prism or from Minecraft's own launcher into ${chosen}.`, button("Choose a game", async () => { if (await bring(chosen)) this.open("play"); })),

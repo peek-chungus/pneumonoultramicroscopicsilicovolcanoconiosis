@@ -45,7 +45,10 @@ fn respond(app: &Arc<App>, stream: TcpStream) -> io::Result<()> {
 	};
 	// The pages as they are on the disk now, so that nothing has to be built again to see a change.
 	if let Some(page) = answer.headers.iter().any(|(_, value)| *value == "nosniff").then(|| fs::read(format!("{}/ui/{}", env!("CARGO_MANIFEST_DIR"), if path == "/" { "index.html" } else { path }))) {
-		answer.body = page?.into();
+		// The client's own pictures are somewhere else.
+		if let Ok(page) = page {
+			answer.body = page.into();
+		}
 	}
 	let mut stream = &stream;
 	write!(stream, "HTTP/1.1 {} \r\nContent-Length: {}\r\nConnection: close\r\n", answer.status, answer.body.len())?;

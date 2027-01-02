@@ -73,25 +73,23 @@ jobs:
           $defender = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
           & $defender -SignatureUpdate | Select -Last 3
           foreach ($file in "$pwd\launcher\target\Magma-Client-Setup.exe", "$env:LOCALAPPDATA\Programs\Magma Client\Magma.exe") { & $defender -Scan -ScanType 3 -File $file -DisableRemediation; "SCAN $file $LASTEXITCODE" }
+          Add-Type 'using System; using System.Runtime.InteropServices; public class W { [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr w); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr w, uint m, IntPtr a, IntPtr b); }'
           foreach ($round in 1..2) {
-            Clear-DnsClientCache
             $clock = [Diagnostics.Stopwatch]::StartNew()
-            $p = Start-Process "$env:LOCALAPPDATA\Programs\Magma Client\Magma.exe" -PassThru
-            $shown = $null
+            Start-Process "$env:LOCALAPPDATA\Programs\Magma Client\Magma.exe"
+            do { Start-Sleep -Milliseconds 10; $w = [W]::FindWindow('Magma Client Launcher', [NullString]::Value) } until (($w -ne 0 -and [W]::IsWindowVisible($w)) -or $clock.Elapsed.TotalSeconds -gt 20)
+            "ROUND $round window after $($clock.Elapsed.TotalSeconds) s"
             $seen = @{}
-            while ($clock.Elapsed.TotalSeconds -lt 25) {
-              if (-not $shown) { $p.Refresh(); if ($p.MainWindowHandle -ne 0) { $shown = $clock.Elapsed.TotalSeconds } ; Start-Sleep -Milliseconds 10; continue }
+            while ($clock.Elapsed.TotalSeconds -lt 20) {
               $ours = Get-CimInstance Win32_Process | ? { $_.Name -in 'Magma.exe', 'msedgewebview2.exe' }
               Get-NetTCPConnection -ErrorAction SilentlyContinue | ? { $_.OwningProcess -in $ours.ProcessId -and $_.RemoteAddress -notin '0.0.0.0', '::', '127.0.0.1', '::1' } | % { $id = $_.OwningProcess; $seen["$(($ours | ? ProcessId -eq $id).Name) $($_.RemoteAddress):$($_.RemotePort)"] = 1 }
               Start-Sleep -Milliseconds 300
             }
-            "ROUND $round window after $shown s"
             Get-Process Magma, msedgewebview2 | % { "MEMORY $($_.Name) $([math]::Round($_.PrivateMemorySize64 / 1MB)) MB private, $([math]::Round($_.WorkingSet64 / 1MB)) MB working set" }
-            $ours | % { "COMMAND $($_.CommandLine)" }
             $seen.Keys | % { "CONNECTED $_" }
-            Get-DnsClientCache | select -ExpandProperty Entry -Unique | % { "NAME $_" }
-            $p.CloseMainWindow() | Out-Null
-            Start-Sleep 3
+            [W]::PostMessage($w, 0x10, 0, 0) | Out-Null
+            Start-Sleep 2
+            "ROUND $round still open after Alt+F4: $(@(Get-Process Magma -ErrorAction SilentlyContinue).Count)"
           }
           Add-Type -AssemblyName Microsoft.VisualBasic
           $game = "$env:APPDATA\PrismLauncher\instances\magma-26.4.1"; $own = "$env:LOCALAPPDATA\Magma Client\games\26.4.1"
@@ -104,7 +102,9 @@ jobs:
         run: |
           rm -rf "$LOCALAPPDATA/Programs/PrismLauncher" "$APPDATA/PrismLauncher"
           powershell -Command "Remove-Item HKCU:\\Software\\PrismLauncher -Recurse"
-          choco install prismlauncher -y --no-progress | tail -5
+          curl -sSfLo prism-setup.exe https://github.com/PrismLauncher/PrismLauncher/releases/download/12.0.0/PrismLauncher-Windows-MSVC-Setup-12.0.0.exe
+          echo "13ec8066b9ac3f05d6a9ed75dbc7614df9153d925a9e2dee2e2a7f9789eb32a1  prism-setup.exe" | sha256sum -c
+          MSYS2_ARG_CONV_EXCL="*" ./prism-setup.exe /S
           node try_prism.mjs
           cat "$LOCALAPPDATA/Magma Client/logs/launcher.log"
         working-directory: launcher

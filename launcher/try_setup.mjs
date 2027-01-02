@@ -66,6 +66,12 @@ const click = (run, text, inside = "body") => until(`click "${text}"`, () => run
 	return !!button;
 })([...document.querySelectorAll(${JSON.stringify(`${inside} button`)})].find(one => !one.disabled && [one.textContent.trim(), one.getAttribute("aria-label")].includes(${JSON.stringify(text)})))`));
 
+// Somebody played with Minecraft's own launcher before.
+const old = join(APPDATA, ".minecraft");
+mkdirSync(join(old, "saves/My base"), { recursive: true });
+writeFileSync(join(old, "saves/My base/level.dat"), "world");
+writeFileSync(join(old, "options.txt"), "fov:0.5\n");
+
 execFileSync(setup, ["/S"]);
 await until("the installer puts everything in its place", () => existsSync(PROGRAM) && existsSync(join(HOME, "licenses.txt")) && readdirSync(join(HOME, "client")).length === 2);
 
@@ -84,6 +90,14 @@ copyFileSync(standIn, join(PRISM, "prismlauncher.exe"));
 shell(`New-Item -Force HKCU:\\Software\\PrismLauncher | Out-Null; Set-ItemProperty HKCU:\\Software\\PrismLauncher InstallDir '${PRISM}'`);
 await page(`dispatchEvent(new Event("focus"))`);
 await until("it finds Prism", () => page(`document.querySelector(".big").textContent === "Play"`));
+
+picture("play");
+await click(page, "Copy your worlds and settings", ".under");
+await until("it finds the other game", () => page(`!!document.querySelector("dialog .option")`));
+picture("worlds");
+await page(`document.querySelector("dialog .option").click()`);
+await click(page, "OK", "dialog");
+await until("the world and the settings are here", () => existsSync(join(DATA, "games/26.4.1/saves/My base/level.dat")) && readFileSync(join(DATA, "games/26.4.1/options.txt"), "utf8").includes("fov:0.5"));
 
 await click(page, "Mods", "nav");
 await until("the mods of the client are in the list", () => page(says("Fabric API")));
