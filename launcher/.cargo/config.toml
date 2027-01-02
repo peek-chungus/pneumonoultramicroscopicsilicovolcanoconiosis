@@ -1,0 +1,3 @@
+# Without this, the program needs Microsoft's C++ library, and not every PC has that.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-Ctarget-feature=+crt-static"]
