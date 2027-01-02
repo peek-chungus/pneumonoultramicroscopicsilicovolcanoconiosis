@@ -23,8 +23,9 @@ struct Newest {
 	sha512: String,
 }
 
+/// Windows' installer takes a "/" in the name for the start of an option.
 fn setup(data: &Path) -> PathBuf {
-	data.join("update/Magma-Client.msi")
+	data.join("update").join("Magma-Client.msi")
 }
 
 /// Is there once the installer next to it is downloaded, and says what that has to be.

@@ -130,7 +130,9 @@ def installer(version, setup):
     jars = ";".join(file.name for file in sorted((FILES / "client").iterdir()))
     values = [f"-dVersion={version}", f"-dFiles={FILES}", f"-dJars={jars}"]
     subprocess.run([tools / "candle", "-nologo", "-arch", "x64", *values, "-out", parts, "installer.wxs"], cwd=HERE, check=True)
-    subprocess.run([tools / "light", "-nologo", "-spdb", "-out", setup, parts], cwd=HERE, check=True)
+    # These only want to hear that it is for one player, that it also replaces newer versions, and that it replaces every file.
+    known = [f"-sice:{rule}" for rule in ("ICE91", "ICE61", "ICE40")]
+    subprocess.run([tools / "light", "-nologo", "-spdb", *known, "-out", setup, parts], cwd=HERE, check=True)
     print(setup, f"{setup.stat().st_size / 1e6:.1f} MB")
 
 

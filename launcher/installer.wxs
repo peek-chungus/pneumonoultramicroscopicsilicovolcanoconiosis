@@ -14,6 +14,8 @@
 		<MediaTemplate EmbedCab="yes" />
 		<!-- Takes the version that is there away first. If something goes wrong after that, Windows brings it back. -->
 		<MajorUpgrade Schedule="afterInstallInitialize" AllowDowngrades="yes" />
+		<!-- Every file is replaced, whatever its version. So Windows also closes a launcher that is still open. -->
+		<Property Id="REINSTALLMODE" Value="amus" />
 
 		<Property Id="WINDOWS10" Secure="yes">
 			<RegistrySearch Id="Windows10" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion" Name="CurrentMajorVersionNumber" Type="raw" Win64="yes" />

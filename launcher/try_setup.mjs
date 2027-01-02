@@ -32,7 +32,7 @@ async function until(what, test, seconds = 30) {
 const shell = command => execFileSync("powershell", ["-NoProfile", "-Command", command], { encoding: "utf8" }).trim();
 const running = () => Number(shell("@(Get-Process Magma -ErrorAction SilentlyContinue).Count"));
 /** Which versions are in Windows' list of apps. */
-const versions = () => shell(`@(Get-ItemProperty HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\* | Where-Object DisplayName -eq 'Magma Client').DisplayVersion -join ' '`);
+const versions = () => shell("@(Get-Package 'Magma Client' -ErrorAction SilentlyContinue).Version -join ' '");
 mkdirSync(PICTURES, { recursive: true });
 /** Windows' own installer, without a window. */
 const installer = (what, file) => execFileSync("msiexec", [what, file, "/qn", "/norestart", "/l*v", join(PICTURES, "installer.log")]);
