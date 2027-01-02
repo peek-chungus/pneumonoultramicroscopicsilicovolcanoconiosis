@@ -1,25 +1,37 @@
 package dev.pneumono.client.gui;
 
+import dev.pneumono.client.Modules;
 import dev.pneumono.core.Theme;
 
 /** What the client's screens are made of: panels, switches, sliders and so on. Their colors are flat, without gradients. All of it is as big as it looks good at 360 units of height. */
 final class Shapes {
 	/** Sizes of texts. */
 	static final float TEXT = 7.4F, SMALL = 6.6F, HEADING = 8.4F;
+	/** The corner of a panel, before the player changes how round everything is. */
+	static final float PANEL = 11;
 	static final int SWITCH_WIDTH = 20, SWITCH_HEIGHT = 11;
 
 	private Shapes() {}
 
 	static void panel(Paint paint, Theme theme, float x, float y, float width, float height) {
-		paint.glow(x, y + 5, width, height, 11, 22, Theme.alpha(0, theme.light() ? 70 : 120));
-		paint.round(x, y, width, height, 11, Theme.alpha(theme.panel, 250));
-		paint.ring(x, y, width, height, 11, Theme.alpha(theme.text, 28));
+		float corner = corner(PANEL);
+		if (paint.glass(x, y, width, height, corner)) return;
+		float dark = (float) Modules.GLASS.look().darkness();
+		paint.glow(x, y + 5, width, height, corner, 22, Theme.alpha(0, theme.light() ? 70 : 120));
+		// Nothing is blurred behind it, so less may show through.
+		paint.round(x, y, width, height, corner, Theme.alpha(theme.panel, Math.round(255 * (0.8F + 0.2F * dark))));
+		paint.ring(x, y, width, height, corner, Theme.alpha(theme.text, 28));
+	}
+
+	/** How round something is that has this corner at first. */
+	static float corner(float usual) {
+		return usual * (float) (Modules.GLASS.radius.get() / 100);
 	}
 
 	/** A quiet field, like the one for the search. */
 	static void field(Paint paint, Theme theme, float x, float y, float width, float height, float light) {
-		paint.round(x, y, width, height, 5, Theme.alpha(theme.text, 12 + Math.round(8 * light)));
-		paint.ring(x, y, width, height, 5, Paint.mix(Theme.alpha(theme.text, 22), Theme.alpha(theme.accent, 210), light));
+		paint.round(x, y, width, height, corner(5), Theme.alpha(theme.text, 12 + Math.round(8 * light)));
+		paint.ring(x, y, width, height, corner(5), Paint.mix(Theme.alpha(theme.text, 22), Theme.alpha(theme.accent, 210), light));
 	}
 
 	/** Under something in a list that the mouse is on. */

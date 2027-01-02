@@ -3,6 +3,7 @@ package dev.pneumono.client.mixin;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.gui.GlassPane;
 import dev.pneumono.client.gui.Scenery;
 import dev.pneumono.client.platform.Draw;
 import net.minecraft.client.gui.GuiGraphics;
@@ -25,6 +26,7 @@ abstract class MenuBackgroundMixin {
 
 	@WrapMethod(method = "renderBlurredBackground")
 	private void pneumono$blurOnce(GuiGraphics graphics, Operation<Void> blur) {
+		GlassPane.leave();
 		if (!pneumono$blurred) blur.call(graphics);
 		pneumono$blurred = false;
 	}

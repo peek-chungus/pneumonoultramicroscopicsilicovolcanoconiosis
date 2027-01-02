@@ -18,6 +18,8 @@ import dev.pneumono.client.slop.EmoteWheel;
 import dev.pneumono.client.slop.KillEffects;
 import dev.pneumono.client.visual.Capes;
 import dev.pneumono.client.visual.Fog;
+import dev.pneumono.client.visual.Glass;
+import dev.pneumono.client.visual.MenuBlur;
 import dev.pneumono.client.visual.MotionBlur;
 import dev.pneumono.client.visual.NoFog;
 import dev.pneumono.core.HudModule;
@@ -156,6 +158,8 @@ public final class Modules {
 	public static final Shaders SHADERS = new Shaders();
 	public static final KillEffects KILL_EFFECTS = new KillEffects();
 	public static final EmoteWheel EMOTE_WHEEL = new EmoteWheel();
+	public static final MenuBlur MENU_BLUR = new MenuBlur();
+	public static final Glass GLASS = new Glass();
 	public static final Saturation SATURATION = new Saturation();
 	public static final ArmorDisplay ARMOR = new ArmorDisplay();
 
@@ -165,7 +169,7 @@ public final class Modules {
 	public static final List<HudItem> HUD = Stream.concat(TextHuds.create().stream(), Stream.of(new KeystrokesHud(), ITEMS, SPRINT_STATUS, new CustomTextHud(), MEDIA_PLAYER)).toList();
 
 	public static final List<Module> ALL = Stream.of(
-			Stream.of(FAST_WORLD_LOAD, SMOOTH_MOTION, LOW_LATENCY, FEWER_FREEZES, QUICK_START, CROWDS, FAST_DRAWING, FAST_WORLDS, BACKGROUND_FPS, PARTICLES, ZOOM, FULLBRIGHT, CROSSHAIR, SPRINT_TOGGLE, CLEAR_VIEW, BLOCK_OUTLINE, MOTION_BLUR, NO_FOG, FOG, CAPES, SKINS, WINGS, PET, SHADERS, SIDEBAR_AND_CHAT, SCREENSHOTS, KEEP_PLAYING, AUTO_CLICKER, NAME_CHANGER, ANTI_DROP, FREELOOK, FREECAM, KILL_EFFECTS, EMOTE_WHEEL, SATURATION, ARMOR, LOOK),
+			Stream.of(FAST_WORLD_LOAD, SMOOTH_MOTION, LOW_LATENCY, FEWER_FREEZES, QUICK_START, CROWDS, FAST_DRAWING, FAST_WORLDS, BACKGROUND_FPS, PARTICLES, ZOOM, FULLBRIGHT, CROSSHAIR, SPRINT_TOGGLE, CLEAR_VIEW, BLOCK_OUTLINE, MOTION_BLUR, NO_FOG, FOG, CAPES, SKINS, WINGS, PET, SHADERS, SIDEBAR_AND_CHAT, SCREENSHOTS, KEEP_PLAYING, AUTO_CLICKER, NAME_CHANGER, ANTI_DROP, FREELOOK, FREECAM, KILL_EFFECTS, EMOTE_WHEEL, MENU_BLUR, SATURATION, ARMOR, LOOK, GLASS),
 			PackMods.ALL.stream(),
 			HUD.stream().map(HudModule.class::cast)).flatMap(s -> s).map(Module.class::cast).toList();
 

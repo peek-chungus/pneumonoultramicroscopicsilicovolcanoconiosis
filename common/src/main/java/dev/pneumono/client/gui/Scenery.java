@@ -6,6 +6,7 @@ import dev.pneumono.client.platform.Draw;
 import dev.pneumono.client.platform.PaintPage;
 import dev.pneumono.client.platform.Quads;
 import dev.pneumono.core.Blur;
+import dev.pneumono.core.GlassPicture;
 import dev.pneumono.core.Theme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Util;
@@ -87,7 +88,7 @@ public final class Scenery {
 
 	/** Starts to make the picture, so that it is there when the first menu comes up. */
 	public void prepare() {
-		if (made == null && !making && !broken && picture == null && next == null) make(Theme.current(), small());
+		if (made == null && !making && !broken && picture == null && next == null) make(Theme.current().land(), small());
 	}
 
 	private static boolean small() {
@@ -119,6 +120,13 @@ public final class Scenery {
 		}
 		int smaller = width / SOFT_WIDTH;
 		return new Made(theme, small, width, height, sharp, height / smaller, Blur.of(sharp, width, height, smaller, 3, theme.panel, 0.45F));
+	}
+
+	/** Small enough for a card in the menu. May be called on any thread. */
+	static GlassPicture.Land smallPicture(Theme theme) throws IOException {
+		BufferedImage image = picture(theme);
+		int smaller = Math.max(1, image.getWidth() / 640);
+		return new GlassPicture.Land(colors(((DataBufferByte) image.getRaster().getDataBuffer()).getData(), image.getWidth(), image.getHeight(), smaller), image.getWidth() / smaller, image.getHeight() / smaller);
 	}
 
 	/** The game's own reader crashes the whole game with this kind of file. */
@@ -175,7 +183,7 @@ public final class Scenery {
 
 	private void load() {
 		empty(SECOND);
-		Theme theme = Theme.current();
+		Theme theme = Theme.current().land();
 		boolean small = small();
 		Made ready = made;
 		if (ready != null) {
@@ -329,6 +337,6 @@ public final class Scenery {
 
 	/** Whether there is a picture to look at. For tests. */
 	public boolean ready() {
-		return broken || picture != null && picture.visible == 1 && picture.theme == Theme.current() && before == null;
+		return broken || picture != null && picture.visible == 1 && picture.theme == Theme.current().land() && before == null;
 	}
 }

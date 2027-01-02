@@ -24,7 +24,7 @@ public final class WorldLoadTest implements FabricClientGameTest {
 	public static final String START = System.getProperty("pneumono.startTest");
 
 	/** Whether only one of the special tests should run, so that the normal ones stay out of the way. */
-	static boolean requested() {
+	public static boolean requested() {
 		return special() || START != null;
 	}
 

@@ -127,8 +127,9 @@ public final class Pipelines {
 		if (effectsLoaded || Game.loading() || !Frames.calm()) return;
 		effectsLoaded = true;
 		if (!Modules.FEWER_FREEZES.on()) return;
-		if (Minecraft.getInstance().options.getMenuBackgroundBlurriness() > 0) makeEffect("blur", LevelTargetBundle.MAIN_TARGETS);
-		makeEffect("entity_outline", LevelTargetBundle.OUTLINE_TARGETS);
+		if (Minecraft.getInstance().options.getMenuBackgroundBlurriness() > 0) makeEffect(Identifier.withDefaultNamespace("blur"), LevelTargetBundle.MAIN_TARGETS);
+		makeEffect(GlassPass.ID, LevelTargetBundle.MAIN_TARGETS);
+		makeEffect(Identifier.withDefaultNamespace("entity_outline"), LevelTargetBundle.OUTLINE_TARGETS);
 	}
 
 	/** Asks Sodium for its ways to draw blocks, just like Sodium itself does before it draws with them. */
@@ -165,8 +166,7 @@ public final class Pipelines {
 	}
 
 	/** Lets the game load an effect, but without waiting for its pipelines. */
-	private static void makeEffect(String name, Set<Identifier> targets) {
-		Identifier id = Identifier.withDefaultNamespace(name);
+	private static void makeEffect(Identifier id, Set<Identifier> targets) {
 		needed = new ArrayList<>();
 		try {
 			if (Minecraft.getInstance().getShaderManager().getPostChain(id, targets) == null || needed.isEmpty()) return;

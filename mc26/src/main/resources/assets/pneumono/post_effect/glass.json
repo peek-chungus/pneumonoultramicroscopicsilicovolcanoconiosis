@@ -1,0 +1,282 @@
+{
+	"targets": {
+		"pneumono:across": {},
+		"pneumono:soft": {},
+		"pneumono:glass": {}
+	},
+	"passes": [
+		{
+			"vertex_shader": "minecraft:core/screentriangle",
+			"fragment_shader": "pneumono:post/glass_blur",
+			"inputs": [
+				{
+					"sampler_name": "In",
+					"target": "minecraft:main",
+					"bilinear": true
+				}
+			],
+			"output": "pneumono:across",
+			"uniforms": {
+				"Glass": [
+					{
+						"name": "Panel",
+						"type": "vec4",
+						"value": [
+							0.0,
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"name": "Shape",
+						"type": "vec4",
+						"value": [
+							0.0,
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"name": "Tint",
+						"type": "vec4",
+						"value": [
+							0.0,
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"name": "Light",
+						"type": "vec4",
+						"value": [
+							0.0,
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"name": "Around",
+						"type": "vec4",
+						"value": [
+							0.0,
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"name": "Blur",
+						"type": "vec4",
+						"value": [
+							0.0,
+							0.0,
+							0.0,
+							0.0
+						]
+					}
+				],
+				"Direction": [
+					{
+						"name": "Way",
+						"type": "vec2",
+						"value": [
+							1.0,
+							0.0
+						]
+					}
+				]
+			}
+		},
+		{
+			"vertex_shader": "minecraft:core/screentriangle",
+			"fragment_shader": "pneumono:post/glass_blur",
+			"inputs": [
+				{
+					"sampler_name": "In",
+					"target": "pneumono:across",
+					"bilinear": true
+				}
+			],
+			"output": "pneumono:soft",
+			"uniforms": {
+				"Glass": [
+					{
+						"name": "Panel",
+						"type": "vec4",
+						"value": [
+							0.0,
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"name": "Shape",
+						"type": "vec4",
+						"value": [
+							0.0,
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"name": "Tint",
+						"type": "vec4",
+						"value": [
+							0.0,
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"name": "Light",
+						"type": "vec4",
+						"value": [
+							0.0,
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"name": "Around",
+						"type": "vec4",
+						"value": [
+							0.0,
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"name": "Blur",
+						"type": "vec4",
+						"value": [
+							0.0,
+							0.0,
+							0.0,
+							0.0
+						]
+					}
+				],
+				"Direction": [
+					{
+						"name": "Way",
+						"type": "vec2",
+						"value": [
+							0.0,
+							1.0
+						]
+					}
+				]
+			}
+		},
+		{
+			"vertex_shader": "minecraft:core/screentriangle",
+			"fragment_shader": "pneumono:post/glass",
+			"inputs": [
+				{
+					"sampler_name": "In",
+					"target": "pneumono:soft",
+					"bilinear": true
+				}
+			],
+			"output": "pneumono:glass",
+			"uniforms": {
+				"Glass": [
+					{
+						"name": "Panel",
+						"type": "vec4",
+						"value": [
+							0.0,
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"name": "Shape",
+						"type": "vec4",
+						"value": [
+							0.0,
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"name": "Tint",
+						"type": "vec4",
+						"value": [
+							0.0,
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"name": "Light",
+						"type": "vec4",
+						"value": [
+							0.0,
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"name": "Around",
+						"type": "vec4",
+						"value": [
+							0.0,
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"name": "Blur",
+						"type": "vec4",
+						"value": [
+							0.0,
+							0.0,
+							0.0,
+							0.0
+						]
+					}
+				]
+			}
+		},
+		{
+			"vertex_shader": "minecraft:core/screentriangle",
+			"fragment_shader": "minecraft:post/blit",
+			"inputs": [
+				{
+					"sampler_name": "In",
+					"target": "pneumono:glass"
+				}
+			],
+			"output": "minecraft:main",
+			"uniforms": {
+				"BlitConfig": [
+					{
+						"name": "ColorModulate",
+						"type": "vec4",
+						"value": [
+							1.0,
+							1.0,
+							1.0,
+							1.0
+						]
+					}
+				]
+			}
+		}
+	]
+}

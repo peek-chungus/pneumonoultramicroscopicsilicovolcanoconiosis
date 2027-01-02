@@ -181,6 +181,21 @@ public final class Draw {
 		return graphics.pose().m00() * Minecraft.getInstance().getWindow().getGuiScale();
 	}
 
+	/** Where everything begins right now, in dots of the monitor. */
+	public float left() {
+		return graphics.pose().m20() * Minecraft.getInstance().getWindow().getGuiScale();
+	}
+
+	public float top() {
+		return graphics.pose().m21() * Minecraft.getInstance().getWindow().getGuiScale();
+	}
+
+	/** Lets {@link dev.pneumono.client.gui.GlassPane} work on everything that was drawn so far. At most once in a frame. */
+	public void glass() {
+		graphics.nextStratum();
+		graphics.blurBeforeThisStratum();
+	}
+
 	/** @param scale how many units a step in the places of these is */
 	public void quads(Quads quads, float scale) {
 		Matrix3x2f pose = new Matrix3x2f(graphics.pose()).scale(scale, scale);

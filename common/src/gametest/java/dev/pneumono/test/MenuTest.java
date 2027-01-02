@@ -279,7 +279,7 @@ public final class MenuTest implements FabricClientGameTest {
 		finds(context, "items", "Item counter");
 		// The same two buttons at the bottom, in the same places, whatever is typed in whichever tab.
 		List<String> bottom = null;
-		for (String tab : List.of("Quick access", "HUD", "Game", "Boost", "Mods", "Slop", "Presets")) {
+		for (String tab : List.of("Quick access", "HUD", "Game", "Boost", "Mods", "Slop", "Themes", "Presets")) {
 			context.clickScreenButton(tab);
 			for (char letter : "reset".toCharArray()) {
 				context.getInput().typeChars(String.valueOf(letter));

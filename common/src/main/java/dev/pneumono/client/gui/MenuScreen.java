@@ -7,6 +7,7 @@ import dev.pneumono.client.Look;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.OwnKeys;
 import dev.pneumono.client.PneumonoClient;
+import dev.pneumono.client.Looks;
 import dev.pneumono.client.Presets;
 import dev.pneumono.client.ZoomState;
 import dev.pneumono.client.media.Media;
@@ -49,7 +50,7 @@ import java.util.function.Consumer;
 public final class MenuScreen extends ClientScreen {
 	private enum Tab {
 		FAVORITES("Quick access", "favorites", List.of()), HUD("HUD", "hud", TileOrder.HUD), GAME("Game", "game", TileOrder.GAME), SPEED("Boost", "boost", TileOrder.SPEED), MODS("Mods", "mods", TileOrder.MODS), SLOP("Slop", "slop", TileOrder.SLOP),
-		PRESETS("Presets", "presets", List.of());
+		THEMES("Themes", "themes", List.of()), PRESETS("Presets", "presets", List.of());
 
 		private final String label;
 		/** One of the pictures in icons.txt. */
@@ -93,6 +94,7 @@ public final class MenuScreen extends ClientScreen {
 	private static final String PICK = "Press the key you want. Escape for no key";
 	private static final String UNDO = " You can undo it until you quit the game.";
 	private static final String PRESETS_HELP = "Click one to use it. It changes only what it is about.";
+	private static final String THEMES_HELP = "Pick one or move the sliders. How blurred the game gets is Menu blur, on the page Slop.";
 	private static final String HELP = "Click to switch. Right-click for settings.";
 
 	/** The settings on the first one are not there to measure the game without the client. */
@@ -128,6 +130,7 @@ public final class MenuScreen extends ClientScreen {
 	private final Motion page = new Motion();
 	private final FavoritesPage favorites = new FavoritesPage(this);
 	private final PresetsPage presets = new PresetsPage(this);
+	private final ThemesPage themes = new ThemesPage(this);
 	/** Whether this is the first thing that a new player sees. */
 	private boolean welcome;
 	/** Rows of tiles on screen. */
@@ -274,6 +277,7 @@ public final class MenuScreen extends ClientScreen {
 		for (Tab t : TABS) {
 			tabs.add(sideButton(t.label, x, y, w, () -> {
 				tab = t;
+				message = "";
 				firstRow = 0;
 				open = null;
 				if (search != null) search.setValue("");
@@ -311,6 +315,10 @@ public final class MenuScreen extends ClientScreen {
 			if (!Presets.load()) message = "Your saved presets could not be read";
 			refreshPresets();
 		}
+		if (tab == Tab.THEMES) {
+			if (!Looks.load()) message = "Your saved looks could not be read";
+			refreshThemes();
+		}
 		placeTiles();
 	}
 
@@ -318,6 +326,24 @@ public final class MenuScreen extends ClientScreen {
 		presets.stops().forEach(this::removeWidget);
 		presets.refresh();
 		presets.layOut(left() + PAD, right() - PAD, tilesBody);
+	}
+
+	private void refreshThemes() {
+		themes.stops().forEach(this::removeWidget);
+		themes.refresh();
+		themes.layOut(left() + PAD, right() - PAD, tilesBody);
+	}
+
+	/** After something on the page Themes was used. Its cards are made again if there are others now. */
+	void themesChanged(boolean others, String said) {
+		if (others) refreshThemes();
+		placeTiles();
+		message = said;
+	}
+
+	void showRow(int row) {
+		firstRow = row;
+		placeTiles();
 	}
 
 	/** After a preset was switched to. */
@@ -355,6 +381,7 @@ public final class MenuScreen extends ClientScreen {
 			return;
 		}
 		switch (tab) {
+			case THEMES -> footer(List.of(), ThemesPage.canUndo() ? List.of(new Action("Undo", themes::undo)) : List.of());
 			case FAVORITES -> footer(List.of(tune), List.of(new Action("Done", this::onClose)));
 			case GAME -> footer(List.of(theme), everything);
 			case SPEED -> footer(List.of(tune, benchmark), List.of());
@@ -528,6 +555,16 @@ public final class MenuScreen extends ClientScreen {
 		favorites.leave();
 		favorites.stops().forEach(this::removeWidget);
 		presets.stops().forEach(this::removeWidget);
+		themes.stops().forEach(this::removeWidget);
+		if (shows(Tab.THEMES)) {
+			body = tilesBody;
+			tileRows = List.of();
+			firstRow = Math.clamp(firstRow, 0, lastRow());
+			themes.place(bodyTop(), firstRow);
+			themes.stops().forEach(this::addRenderableWidget);
+			tileFooter();
+			return;
+		}
 		if (shows(Tab.PRESETS)) {
 			body = tilesBody;
 			tileRows = List.of();
@@ -584,6 +621,7 @@ public final class MenuScreen extends ClientScreen {
 
 	private int lastRow() {
 		if (favorites()) return Math.max(0, favorites.lines() - favoritesBody / FavoritesPage.ROW);
+		if (shows(Tab.THEMES)) return Math.max(0, themes.rows() - themes.visible());
 		if (shows(Tab.PRESETS)) return Math.max(0, presets.rows() - presets.visible());
 		return Math.max(0, open == null ? tileRows.size() - rows : open.shownSettings().size() - settingRows());
 	}
@@ -641,7 +679,7 @@ public final class MenuScreen extends ClientScreen {
 		Theme theme = Theme.current();
 		Paint paint = Paint.on(draw);
 		Shapes.panel(paint, theme, left() - side, top(), panelWidth() + side, panelHeight());
-		paint.roundLeft(left() - side, top(), side, panelHeight(), 11, Theme.alpha(0, theme.light() ? 10 : 42));
+		paint.roundLeft(left() - side, top(), side, panelHeight(), Shapes.corner(Shapes.PANEL), Theme.alpha(0, theme.light() ? 10 : 42));
 		paint.rect(left(), top() + 1, paint.hair(), panelHeight() - 2, Theme.alpha(theme.text, 24));
 		if (open == null) {
 			boolean over = mouseX >= searchLeft() && mouseX < right() - PAD && mouseY >= top() + 8 && mouseY < top() + 8 + TAB_HEIGHT;
@@ -668,6 +706,7 @@ public final class MenuScreen extends ClientScreen {
 		if (!message.isEmpty()) Shapes.banner(paint, theme, message, middle(), bodyTop() + fullBody() + HINT / 2F);
 		paint.done();
 		if (shows(Tab.PRESETS)) presets.drawPictures(draw, theme, width, height);
+		if (shows(Tab.THEMES)) themes.drawPictures(draw, theme, page.now());
 		// These two are made of the game's own squares.
 		if (open == Modules.CROSSHAIR) Modules.CROSSHAIR.drawPreview(draw, switchLeft() - 30, top() + HEADER / 2);
 		if (open == Modules.CLEAR_VIEW) {
@@ -686,7 +725,7 @@ public final class MenuScreen extends ClientScreen {
 		if (named) paint.text(PneumonoClient.NAME, x + TAB_SIDE + 15, head, Shapes.HEADING, true, theme.text);
 		if (!searching) {
 			float y = pillTop.follow(tabs.get(TABS.indexOf(tab)).getY());
-			paint.round(x, y, w, h, 5, theme.accent);
+			paint.round(x, y, w, h, Shapes.corner(5), theme.accent);
 		}
 		for (int i = 0; i < tabs.size(); i++) {
 			Tab t = TABS.get(i);
@@ -701,8 +740,8 @@ public final class MenuScreen extends ClientScreen {
 	/** @param on how far it is the open page, from 0 to 1 */
 	private void drawSideButton(Paint paint, Theme theme, Button b, String label, String icon, Object key, float on, int mouseX, int mouseY) {
 		float light = light(key, b.isMouseOver(mouseX, mouseY) || ButtonLook.byKeyboard(b)), middle = b.getY() + b.getHeight() / 2F;
-		if (light > 0 && on < 1) paint.round(b.getX(), b.getY(), b.getWidth(), b.getHeight(), 5, Theme.alpha(theme.text, Math.round(16 * light * (1 - on))));
-		if (ButtonLook.byKeyboard(b)) paint.ring(b.getX(), b.getY(), b.getWidth(), b.getHeight(), 5, theme.text);
+		if (light > 0 && on < 1) paint.round(b.getX(), b.getY(), b.getWidth(), b.getHeight(), Shapes.corner(5), Theme.alpha(theme.text, Math.round(16 * light * (1 - on))));
+		if (ButtonLook.byKeyboard(b)) paint.ring(b.getX(), b.getY(), b.getWidth(), b.getHeight(), Shapes.corner(5), theme.text);
 		int color = Paint.mix(Paint.mix(theme.dim, theme.text, light), theme.onAccent, on);
 		if (side != SIDE) {
 			paint.icon(icon, b.getX() + (b.getWidth() - TAB_ICON) / 2F, middle - TAB_ICON / 2F, TAB_ICON, color, color);
@@ -735,6 +774,14 @@ public final class MenuScreen extends ClientScreen {
 			return;
 		}
 		paint.fade(shown);
+		if (shows(Tab.THEMES)) {
+			String help = themes.draw(paint, theme, sink, mouseX, mouseY);
+			paint.fade(1);
+			scrollBar(paint, theme, themes.rows(), themes.visible());
+			if (help == null) help = footerHelp(mouseX, mouseY);
+			drawHint(paint, help != null ? help : THEMES_HELP, theme);
+			return;
+		}
 		if (shows(Tab.PRESETS)) {
 			String help = presets.draw(paint, theme, sink, mouseX, mouseY);
 			paint.fade(1);
@@ -805,12 +852,10 @@ public final class MenuScreen extends ClientScreen {
 		Module m = tile.module;
 		float x = tile.button.getX(), y = tile.button.getY() + sink - 1.4F * light, w = tile.button.getWidth(), h = tileHeight, middle = x + w / 2;
 		float on = on(m, m.on());
-		if (light > 0) paint.glow(x, y + 3, w, h, TILE_CORNER, 7, Theme.alpha(0, Math.round((theme.light() ? 50 : 110) * light)));
-		// Nothing of the shadow shows through it.
-		if (light > 0) paint.round(x, y, w, h, TILE_CORNER, Theme.alpha(theme.panel, Math.round(255 * light)));
-		paint.round(x, y, w, h, TILE_CORNER, Paint.mix(Theme.alpha(theme.text, 10 + Math.round(9 * light)), Theme.alpha(theme.accent, 46 + Math.round(12 * light)), on));
+		float corner = Shapes.corner(TILE_CORNER);
+		paint.round(x, y, w, h, corner, Paint.mix(Theme.alpha(theme.text, 10 + Math.round(9 * light)), Theme.alpha(theme.accent, 46 + Math.round(12 * light)), on));
 		int edge = Paint.mix(Theme.alpha(theme.text, 20), Theme.alpha(theme.accent, 105), on);
-		paint.ring(x, y, w, h, TILE_CORNER, Paint.mix(edge, on > 0.5F ? theme.accent : Theme.alpha(theme.text, 150), light));
+		paint.ring(x, y, w, h, corner, Paint.mix(edge, on > 0.5F ? theme.accent : Theme.alpha(theme.text, 150), light));
 		if (on > 0) {
 			float bar = 17 * on;
 			paint.round(middle - bar / 2, y + h - 2, bar, 1.4F, 0.7F, theme.accent);
@@ -1032,7 +1077,9 @@ public final class MenuScreen extends ClientScreen {
 				if (tile.dots.isMouseOver(event.x(), event.y())) return tile.dots.mouseClicked(event, doubleClick);
 			}
 		}
+		if (themes.names(getFocused()) && ((SmoothBox) getFocused()).isMouseOver(event.x(), event.y())) return super.clicked(event, doubleClick);
 		if (super.clicked(event, doubleClick)) {
+			themes.named();
 			// A clicked tile would keep the keyboard, and Space would switch it back.
 			if (open == null && Game.screen() == this) {
 				// The mouse often moves a little before the button is up. That is no drag over the letters in the search box.
@@ -1047,6 +1094,7 @@ public final class MenuScreen extends ClientScreen {
 		}
 		if (favorites()) return favorites.clicked(event);
 		if (shows(Tab.PRESETS)) return presets.clicked(event);
+		if (shows(Tab.THEMES)) return themes.clicked(event);
 		if (open == null || event.button() != InputConstants.MOUSE_BUTTON_LEFT || event.x() < left() + PAD || event.x() >= right() - PAD) return false;
 		if (event.y() >= top() && event.y() < bodyTop()) {
 			if (event.x() < switchLeft() - 4) return false;
@@ -1090,7 +1138,7 @@ public final class MenuScreen extends ClientScreen {
 
 	@Override
 	protected boolean dragged(MouseButtonEvent event, double dx, double dy) {
-		if (favorites.dragged(event.x())) return true;
+		if (favorites.dragged(event.x()) || themes.dragged(event.x())) return true;
 		if (dragging == null) return super.dragged(event, dx, dy);
 		slide(event.x());
 		return true;
@@ -1100,6 +1148,7 @@ public final class MenuScreen extends ClientScreen {
 	protected boolean released(MouseButtonEvent event) {
 		dragging = null;
 		favorites.released();
+		themes.released();
 		if (PneumonoClient.MENU_KEY.matchesMouse(event)) keyReleased = true;
 		return super.released(event);
 	}
@@ -1112,6 +1161,7 @@ public final class MenuScreen extends ClientScreen {
 		firstRow = next;
 		if (favorites()) placeFavorites();
 		else if (shows(Tab.PRESETS)) presets.place(bodyTop(), firstRow);
+		else if (shows(Tab.THEMES)) themes.place(bodyTop(), firstRow);
 		else if (open == null) placeTiles();
 		return true;
 	}
@@ -1133,6 +1183,9 @@ public final class MenuScreen extends ClientScreen {
 		} else if (shows(Tab.PRESETS)) {
 			firstRow = presets.firstFor(listener);
 			presets.place(bodyTop(), firstRow);
+		} else if (shows(Tab.THEMES)) {
+			firstRow = themes.firstFor(listener);
+			themes.place(bodyTop(), firstRow);
 		}
 		if (open == null && search != null && listener != search) Game.typing(search, true);
 	}
@@ -1154,6 +1207,14 @@ public final class MenuScreen extends ClientScreen {
 			// Shift is needed for big letters, also when it is the key that closes the menu.
 			if (event.isConfirmation()) setFocused(null);
 			else textBox.keyPressed(event);
+			return true;
+		}
+		if (themes.names(getFocused()) && !event.isCycleFocus()) {
+			// Enter and Escape both end it, and every other key is for the name.
+			if (event.isConfirmation() || event.isEscape()) {
+				themes.named();
+				setFocused(search);
+			} else getFocused().keyPressed(event);
 			return true;
 		}
 		boolean typing = open == null && getFocused() == search;
@@ -1256,7 +1317,7 @@ public final class MenuScreen extends ClientScreen {
 	public boolean charTyped(CharacterEvent event) {
 		if (open != null) return super.charTyped(event);
 		if (!keyReleased || picking) return true;
-		if (getFocused() != search) {
+		if (getFocused() != search && !themes.names(getFocused())) {
 			if (event.codepoint() == ' ') return true;
 			setFocused(search);
 		}

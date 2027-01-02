@@ -5,14 +5,14 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.client.Minecraft;
 
 /** The test API's chunk waits moved between Minecraft versions. */
-final class Chunks {
+public final class Chunks {
 	private Chunks() {}
 
-	static void waitFor(TestSingleplayerContext world) {
+	public static void waitFor(TestSingleplayerContext world) {
 		world.getConnection().waitForChunksRender();
 	}
 
-	static void waitFor(TestServerConnection connection) {
+	public static void waitFor(TestServerConnection connection) {
 		connection.waitForChunksRender();
 	}
 

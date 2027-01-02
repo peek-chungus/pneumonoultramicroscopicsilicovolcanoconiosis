@@ -46,6 +46,11 @@ public final class Motion {
 		return value;
 	}
 
+	/** Where it is, without going on. */
+	float now() {
+		return value;
+	}
+
 	/** Begins with the first step again. */
 	public void restart() {
 		last = 0;

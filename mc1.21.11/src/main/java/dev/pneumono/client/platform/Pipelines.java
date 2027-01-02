@@ -57,8 +57,9 @@ public final class Pipelines {
 			if (!Modules.FEWER_FREEZES.on()) return;
 			loadingAhead = true;
 			try {
-				if (Minecraft.getInstance().options.getMenuBackgroundBlurriness() > 0) add("blur", LevelTargetBundle.MAIN_TARGETS);
-				add("entity_outline", LevelTargetBundle.OUTLINE_TARGETS);
+				if (Minecraft.getInstance().options.getMenuBackgroundBlurriness() > 0) add(Identifier.withDefaultNamespace("blur"), LevelTargetBundle.MAIN_TARGETS);
+				add(GlassPass.ID, LevelTargetBundle.MAIN_TARGETS);
+				add(Identifier.withDefaultNamespace("entity_outline"), LevelTargetBundle.OUTLINE_TARGETS);
 			} finally {
 				loadingAhead = false;
 			}
@@ -67,8 +68,8 @@ public final class Pipelines {
 		}
 	}
 
-	private static void add(String effect, Set<Identifier> targets) {
-		PostChain chain = Minecraft.getInstance().getShaderManager().getPostChain(Identifier.withDefaultNamespace(effect), targets);
+	private static void add(Identifier effect, Set<Identifier> targets) {
+		PostChain chain = Minecraft.getInstance().getShaderManager().getPostChain(effect, targets);
 		if (chain == null) return;
 		for (PostPass pass : ((PostChainAccessor) chain).pneumono$passes()) {
 			PostPassAccessor step = (PostPassAccessor) pass;

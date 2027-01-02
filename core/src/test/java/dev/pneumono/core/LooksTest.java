@@ -140,6 +140,38 @@ class LooksTest {
 		}
 	}
 
+	@Test void everyOwnColorIsReadable() {
+		try {
+			for (int hue = 0; hue < 360; hue += 15) for (double strength : new double[] {0, 0.5, 1}) for (double brightness : new double[] {0, 0.5, 1}) for (double tint : new double[] {0, 0.5, 1}) {
+				Theme.custom(new Theme.Own(hue, strength, brightness, tint));
+				everyThemeIsReadable();
+			}
+		} finally {
+			Theme.custom(Theme.Own.DEFAULT);
+		}
+	}
+
+	@Test void lookPicturesShowTheLook() {
+		int[] white = new int[64 * 32];
+		java.util.Arrays.fill(white, 0xFFFFFFFF);
+		GlassPicture.Land land = new GlassPicture.Land(white, 64, 32);
+		int middle = 60 * 200 + 196, corner = 0;
+		int[] solid = GlassPicture.of(land, 200, 120, GlassLook.Ready.SOLID.look, GlassPicture.Colors.of(Theme.BASALT)), clear = GlassPicture.of(land, 200, 120, GlassLook.Ready.CLEAR.look, GlassPicture.Colors.of(Theme.BASALT));
+		assertEquals(0xFFFFFFFF, clear[corner]);
+		assertTrue((solid[corner] & 255) < 200, "Solid makes the game darker");
+		assertTrue((solid[middle] & 255) <= (clear[middle] & 255));
+	}
+
+	@Test void renamedLooksKeepTheirPlace(@TempDir Path dir) throws Exception {
+		PresetStore store = new PresetStore(dir.resolve("looks.json"));
+		store.load();
+		for (String name : List.of("a", "b", "c")) store.put(name, Setup.of("glass darkness=5"));
+		store.rename("b", "x");
+		store.rename("a", "c");
+		store.load();
+		assertEquals(List.of("a", "x", "c"), List.copyOf(store.all().keySet()));
+	}
+
 	private static void assertContrast(Theme theme, String what, int a, int b, double min) {
 		double x = luminance(a) + 0.05;
 		double y = luminance(b) + 0.05;

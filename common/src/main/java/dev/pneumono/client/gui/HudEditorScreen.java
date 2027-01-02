@@ -83,7 +83,7 @@ public final class HudEditorScreen extends ClientScreen {
 
 	@Override
 	protected boolean drawBackground(Draw draw) {
-		Backdrop.draw(draw);
+		Backdrop.plain(draw);
 		draw.fill(0, 0, width, height, 0x60000000);
 		return true;
 	}

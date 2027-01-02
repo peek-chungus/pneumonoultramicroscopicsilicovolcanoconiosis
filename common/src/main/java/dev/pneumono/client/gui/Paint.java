@@ -152,6 +152,11 @@ public final class Paint {
 		labels.clear();
 	}
 
+	/** Puts a panel of glass here, under everything that is painted. Returns false if there is no glass in this frame. */
+	boolean glass(float x, float y, float width, float height, float corner) {
+		return GlassPane.panel(draw, x, y, width, height, corner);
+	}
+
 	// Shapes
 
 	public void rect(float x, float y, float width, float height, int color) {

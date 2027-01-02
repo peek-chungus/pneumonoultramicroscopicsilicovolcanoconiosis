@@ -57,7 +57,7 @@ public final class KeyboardTest implements FabricClientGameTest {
 		}
 	}
 
-	private static final List<Module> SLOP = List.of(Modules.WINGS, Modules.CAPES, Modules.PET, Modules.KILL_EFFECTS, Modules.MEDIA_PLAYER, Modules.EMOTE_WHEEL);
+	private static final List<Module> SLOP = List.of(Modules.WINGS, Modules.CAPES, Modules.PET, Modules.KILL_EFFECTS, Modules.MENU_BLUR, Modules.MEDIA_PLAYER, Modules.EMOTE_WHEEL);
 
 	/** Not every tile has room in a small window. Going past the last one brings the next row. */
 	private static void tiles(ClientGameTestContext context) {

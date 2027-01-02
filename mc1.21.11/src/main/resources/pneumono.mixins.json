@@ -71,6 +71,7 @@
 		"FuelValuesMixin",
 		"GameRendererMixin",
 		"GizmosMixin",
+		"GlassMixin",
 		"GuiGraphicsMixin",
 		"HeroAnchorMixin",
 		"HandSizeMixin",

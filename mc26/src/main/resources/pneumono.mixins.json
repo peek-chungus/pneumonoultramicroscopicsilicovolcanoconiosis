@@ -66,6 +66,7 @@
 		"FramerateLimitTrackerMixin",
 		"FriendsButtonMixin",
 		"FrustumAccessor",
+		"GlassMixin",
 		"GuiGraphicsExtractorMixin",
 		"HandSizeMixin",
 		"HitMixin",

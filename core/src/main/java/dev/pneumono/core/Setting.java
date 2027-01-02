@@ -113,6 +113,12 @@ public abstract sealed class Setting<T> {
 			this.step = step;
 		}
 
+		/** What a saved {@link Setup} says about this, or the default if it says nothing. */
+		public double in(String text) {
+			Double value = text == null ? null : shared(text);
+			return value == null ? defaultValue : value;
+		}
+
 		public int asInt() {
 			return (int) Math.round(get());
 		}

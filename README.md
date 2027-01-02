@@ -44,6 +44,7 @@ claims here until they have been measured against normal Minecraft.
 - Screenshots: F2 plays a short sound and shows the picture in the corner instead of a line in chat. F9 opens a menu with all of them: look at them large, copy, favorite and delete
 - Anti-drop, off until you switch it on in the Mods tab: pick items with `/antidrop`, and they can't be dropped by accident. Hold Z to
   drop one anyway
+- Themes page: the menus are glass, with six ready looks, sliders for darkness, shine, shadow, bend and radius, your own color, and looks you save. How much the game behind them is blurred is in the Slop tab. It costs nothing while no menu is open
 - Kill effects, off until you switch it on in the Slop tab: a sound, an emblem and a burst of lava for every player you kill, which build up until the fifth kill without dying, the ace. Only you see and hear them
 - Your own numbers for each day (time played, kills, deaths, aces, best streak, totems) in `.pneumono/stats.json` in the game folder. They stay on your computer. A kill that is not clearly yours is not counted
 - Motion blur that lasts equally long at any FPS, no fog in the distance (and in the Nether, a setting if you use Sodium), a live fog editor, and six moving capes that only you can see

@@ -69,6 +69,15 @@ public final class PresetStore {
 		save();
 	}
 
+	/** Gives one another name in the same place. Nothing happens if that is taken. */
+	public void rename(String name, String next) throws IOException {
+		if (!presets.containsKey(name) || presets.containsKey(next) || unreadable.containsKey(next) || next.equals(UNDO)) return;
+		Map<String, Setup> before = all();
+		presets.clear();
+		before.forEach((key, preset) -> presets.put(key.equals(name) ? next : key, preset));
+		save();
+	}
+
 	public void remove(String name) throws IOException {
 		presets.remove(name);
 		save();

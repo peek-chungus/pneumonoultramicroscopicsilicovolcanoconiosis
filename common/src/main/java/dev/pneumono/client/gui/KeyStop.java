@@ -41,6 +41,11 @@ final class KeyStop extends HiddenWidget {
 		return true;
 	}
 
+	/** What the narrator reads for it. */
+	String says() {
+		return says.get();
+	}
+
 	/** Whether the player went here with the keyboard. */
 	boolean chosen() {
 		return isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard();

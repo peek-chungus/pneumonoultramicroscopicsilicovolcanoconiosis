@@ -136,10 +136,9 @@ final class PresetsPage {
 			if (!shows(card)) continue;
 			boolean onDots = card.dots != null && (card.dots.chosen() || overDots(card, mouseX, mouseY)), lit = onDots || card.stop.chosen() || over(card, mouseX, mouseY);
 			float light = card.light.go(lit), on = card.on.at(card.inUse), x = card.x, y = y(card) + sink - 1.4F * light;
-			paint.glow(x, y + 3, width, height, 7, 7, Theme.alpha(0, Math.round((theme.light() ? 50 : 110) * light)));
-			if (light > 0) paint.round(x, y, width, height, 7, Theme.alpha(theme.panel, Math.round(255 * light)));
-			paint.round(x, y, width, height, 7, Paint.mix(Theme.alpha(theme.text, 10 + Math.round(9 * light)), Theme.alpha(theme.accent, 46), on));
-			paint.ring(x, y, width, height, 7, Paint.mix(Paint.mix(Theme.alpha(theme.text, 22), Theme.alpha(theme.text, 150), light), theme.accent, on));
+			float corner = Shapes.corner(7);
+			paint.round(x, y, width, height, corner, Paint.mix(Theme.alpha(theme.text, 10 + Math.round(9 * light)), Theme.alpha(theme.accent, 46), on));
+			paint.ring(x, y, width, height, corner, Paint.mix(Paint.mix(Theme.alpha(theme.text, 22), Theme.alpha(theme.text, 150), light), theme.accent, on));
 			if (card.preset == null) {
 				paint.icon("plus", x + width / 2F - 9, y + height * 0.36F - 9, 18, light > 0.5F ? theme.accent : theme.dim, theme.dim);
 				paint.centered(paint.fit("Save how it is now", Shapes.TEXT, true, width - 8), x + width / 2F, y + height * 0.64F, Shapes.TEXT, true, theme.text);
