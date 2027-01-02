@@ -193,7 +193,9 @@ impl Project {
 impl Version {
 	/// The name of its file, and where that is.
 	pub fn file(&self, kind: Kind) -> Result<(&str, Remote)> {
-		let fits = |file: &&File| file.url.starts_with(FILES) && safe_name(&file.filename) && file.filename.to_lowercase().ends_with(kind.ending());
+		// The start of the fingerprint also becomes the name of a folder.
+		let fingerprint = |text: &str| text.len() == 128 && text.bytes().all(|letter| letter.is_ascii_hexdigit());
+		let fits = |file: &&File| file.url.starts_with(FILES) && safe_name(&file.filename) && file.filename.to_lowercase().ends_with(kind.ending()) && fingerprint(&file.hashes.sha512);
 		match self.files.iter().filter(fits).max_by_key(|file| file.primary) {
 			Some(file) => Ok((&file.filename, Remote { url: file.url.clone(), size: file.size, sha512: file.hashes.sha512.clone() })),
 			None => problem("Modrinth has no file for this that the game could use."),
@@ -224,7 +226,7 @@ mod tests {
 	}
 
 	fn file(name: &str, url: &str, primary: bool) -> serde_json::Value {
-		json!({"hashes": {"sha1": "a", "sha512": name}, "url": url, "filename": name, "primary": primary, "size": 5})
+		json!({"hashes": {"sha1": "a", "sha512": "0f".repeat(64)}, "url": url, "filename": name, "primary": primary, "size": 5})
 	}
 
 	#[test]
@@ -241,7 +243,9 @@ mod tests {
 		let there = "https://cdn.modrinth.com/data/a/versions/b/c.jar";
 		let of = |files| version("1", "release", "", files).file(Kind::Mod).map(|(name, _)| name.to_owned());
 		assert_eq!(of(json!([file("a-sources.jar", there, false), file("a.jar", there, true)])), Ok("a.jar".to_owned()));
-		for bad in [file("a.jar", "https://example.com/a.jar", true), file("../a.jar", there, true), file("a.exe", there, true)] {
+		let mut short = file("a.jar", there, true);
+		short["hashes"]["sha512"] = json!("../../../../../..");
+		for bad in [file("a.jar", "https://example.com/a.jar", true), file("../a.jar", there, true), file("a.exe", there, true), short] {
 			assert!(of(json!([bad])).is_err());
 		}
 	}

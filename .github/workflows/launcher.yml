@@ -55,9 +55,13 @@ jobs:
       - run: |
           cargo build --release --locked --bin Magma --example prism
           version=$(sed -n 's/^version=//p' ../gradle.properties)
-          python package.py --exe target/release/Magma.exe \
-            --jar "26.4.1=$(find ../jars -name "pneumono-$version+mc26.4.1.jar")" \
-            --jar "1.21.11=$(find ../jars -name "pneumono-$version+mc1.21.11.jar")"
+          for minecraft in 26.4.1 1.21.11; do
+            # Gradle calls it pneumono-..., a release magma-client-...
+            file=$(find ../jars -name "*-$version+mc$minecraft.jar")
+            [ -f "$file" ] || { echo "Found no jar for $minecraft, or more than one: $file"; exit 1; }
+            jars+=(--jar "$minecraft=$file")
+          done
+          python package.py --exe target/release/Magma.exe "${jars[@]}"
         working-directory: launcher
       - run: node try_setup.mjs target/Magma-Client-Setup.exe target/release/examples/prism.exe
         working-directory: launcher

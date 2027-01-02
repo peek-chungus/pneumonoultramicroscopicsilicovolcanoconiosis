@@ -204,17 +204,29 @@ fn texts(value: &Value) -> Vec<&str> {
 
 /// The game's own texts can be made of parts, and have "§" with a letter for colors.
 fn plain_text(value: &Value) -> String {
-	let mut text = match value {
-		Value::String(text) => text.clone(),
-		Value::Array(parts) => parts.iter().map(plain_text).collect(),
-		Value::Object(part) => ["text", "translate", "fallback"].iter().find_map(|key| part.get(*key)).map(plain_text).unwrap_or_default() + &part.get("extra").map(plain_text).unwrap_or_default(),
-		_ => String::new(),
-	};
-	while let Some(place) = text.find('§') {
-		let end = text[place..].char_indices().nth(2).map_or(text.len(), |(length, _)| place + length);
-		text.replace_range(place..end, "");
+	fn add(value: &Value, plain: &mut String) {
+		match value {
+			Value::String(text) => {
+				let mut letters = text.chars();
+				while let Some(letter) = letters.next() {
+					if letter == '§' {
+						letters.next();
+					} else {
+						plain.push(letter);
+					}
+				}
+			}
+			Value::Array(parts) => parts.iter().for_each(|part| add(part, plain)),
+			Value::Object(part) => {
+				let text = ["text", "translate", "fallback"].iter().find_map(|key| part.get(*key));
+				text.into_iter().chain(part.get("extra")).for_each(|part| add(part, plain));
+			}
+			_ => {}
+		}
 	}
-	text
+	let mut plain = String::new();
+	add(value, &mut plain);
+	plain
 }
 
 /// Whether a version is one that a mod asks for, for example ">=1.21 <1.22" or "~1.21.11". Nothing if one of the two is unusual.

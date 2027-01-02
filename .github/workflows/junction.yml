@@ -1,0 +1,30 @@
+# Temporary, not for main: what happens to the worlds when Prism deletes our game without the recycle bin.
+name: junction
+on:
+  push:
+    branches: [claude/project-thread-5nrwz4]
+permissions:
+  contents: read
+jobs:
+  junction:
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - run: |
+          Set-Content try.cpp '#include <filesystem>
+          #include <iostream>
+          int main(int, char** names) { std::error_code error; auto count = std::filesystem::remove_all(names[1], error); std::cout << "removed " << count << ", error " << error.message() << std::endl; }'
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul && cl /nologo /std:c++17 /EHsc try.cpp /Fe:msvc.exe"
+          g++ --version | Select -First 1
+          g++ -std=c++17 -static try.cpp -o mingw.exe
+          foreach ($one in 'msvc', 'mingw') {
+            New-Item -Force -ItemType Directory "$one\ours\saves\World", "$one\prism\magma-26.4.1" | Out-Null
+            Set-Content "$one\ours\saves\World\level.dat" 'world'; Set-Content "$one\ours\options.txt" 'fov:0.5'; Set-Content "$one\prism\magma-26.4.1\instance.cfg" 'name=x'
+            New-Item -ItemType Junction -Path "$one\prism\magma-26.4.1\minecraft" -Target "$pwd\$one\ours" | Out-Null
+            "RESULT $one before: world through the link $(Test-Path "$one\prism\magma-26.4.1\minecraft\saves\World\level.dat")"
+            "RESULT $one $(& ".\$one.exe" "$pwd\$one\prism\magma-26.4.1")"
+            "RESULT $one after: Prism's folder $(Test-Path "$one\prism\magma-26.4.1"), world $(Test-Path "$one\ours\saves\World\level.dat"), options $(Test-Path "$one\ours\options.txt")"
+          }
