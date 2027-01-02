@@ -163,6 +163,10 @@ public final class Game {
 		return widget.isVisible();
 	}
 
+	public static void show(AbstractWidget widget, boolean shown) {
+		widget.setVisible(shown);
+	}
+
 	/** What the camera is attached to, or null outside a world. */
 	public static Entity cameraEntity() {
 		return Minecraft.getInstance().gameRenderer.mainCamera().entity();

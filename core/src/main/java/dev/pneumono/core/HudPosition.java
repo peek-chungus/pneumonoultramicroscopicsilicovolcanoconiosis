@@ -31,7 +31,12 @@ public final class HudPosition {
 
 	/** True until the player moves the box. {@link HudLayout} then finds its place. */
 	public boolean isDefault() {
-		return !picked && h == defaultH && v == defaultV && dx == defaultDx && dy == defaultDy;
+		return !picked && isDefault(h, v, dx, dy);
+	}
+
+	/** Whether this is the place that the box starts with. */
+	boolean isDefault(Anchor h, Anchor v, int dx, int dy) {
+		return h == defaultH && v == defaultV && dx == defaultDx && dy == defaultDy;
 	}
 
 	/** A separate position holding this box's default place. */

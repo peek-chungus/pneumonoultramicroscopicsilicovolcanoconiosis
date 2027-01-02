@@ -4,9 +4,10 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Benchmark;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
+import dev.pneumono.client.Presets;
 import dev.pneumono.client.gui.HudEditorScreen;
-import dev.pneumono.client.gui.HudPresetScreen;
 import dev.pneumono.client.gui.MenuScreen;
+import dev.pneumono.client.gui.PresetScreen;
 import dev.pneumono.client.gui.TuneScreen;
 import dev.pneumono.client.mods.PackMods;
 import dev.pneumono.client.platform.Game;
@@ -79,7 +80,7 @@ public final class MenuTest implements FabricClientGameTest {
 			context.takeScreenshot("menu-tab-" + tab.toLowerCase());
 			Set<String> tiles = new HashSet<>();
 			context.getInput().setCursorPos(1280, 720);
-			// The button below the tiles that shows all screenshots has the name of a tile.
+			// The button in the bar that shows all screenshots has the name of a tile.
 			// More rows than this do not exist, and scrolling past the end does nothing.
 			for (int row = 0; row < 5; row++) {
 				for (Module m : Modules.TILES) if (count(context, m.name) > (m == Modules.SCREENSHOTS ? 1 : 0)) tiles.add(m.name);
@@ -278,13 +279,13 @@ public final class MenuTest implements FabricClientGameTest {
 		finds(context, "items", "Item counter");
 		// The same two buttons at the bottom, in the same places, whatever is typed in whichever tab.
 		List<String> bottom = null;
-		for (String tab : List.of("Quick access", "HUD", "Game", "Boost", "Mods")) {
+		for (String tab : List.of("Quick access", "HUD", "Game", "Boost", "Mods", "Presets")) {
 			context.clickScreenButton(tab);
 			for (char letter : "reset".toCharArray()) {
 				context.getInput().typeChars(String.valueOf(letter));
 				context.waitTick();
 				List<String> now = context.computeOnClient(mc -> Game.screen().children().stream().filter(c -> c instanceof AbstractWidget w && w.isActive() && w.getY() > mc.getWindow().getGuiScaledHeight() / 2
-					&& List.of("Move things around", "Presets", "Theme", "Auto-tune", "Benchmark", "Screenshots", "All off", "Reset all", "Undo", "Done").contains(w.getMessage().getString()))
+					&& List.of("Move things around", "Copy my code", "Paste a code", "Theme", "Auto-tune", "Benchmark", "Screenshots", "All off", "Reset all", "Undo", "Done").contains(w.getMessage().getString()))
 					.map(c -> ((AbstractWidget) c).getMessage().getString() + " " + ((AbstractWidget) c).getX() + " " + ((AbstractWidget) c).getY()).toList());
 				check(now.size() == 2 && now.get(0).startsWith("Move things around") && now.get(1).startsWith("Screenshots"), "while searching in " + tab + " the buttons at the bottom are " + now);
 				check(bottom == null || bottom.equals(now), "the buttons at the bottom moved while searching: " + bottom + " " + now);
@@ -330,7 +331,8 @@ public final class MenuTest implements FabricClientGameTest {
 
 	private static void closing(ClientGameTestContext context) {
 		opens(context, "HUD", "Move things around", HudEditorScreen.class);
-		opens(context, "HUD", "Presets", HudPresetScreen.class);
+		context.runOnClient(mc -> mc.keyboardHandler.setClipboard(Presets.all().getFirst().setup().code()));
+		opens(context, "Presets", "Paste a code", PresetScreen.class);
 		opens(context, "Boost", "Auto-tune", TuneScreen.class);
 		context.setScreen(() -> null);
 		context.getInput().pressKey(PneumonoClient.MENU_KEY);
@@ -451,7 +453,8 @@ public final class MenuTest implements FabricClientGameTest {
 							w.getMessage().getString() + " is off the screen at " + size[0] + "x" + size[1]);
 				}
 				int search = screen.children().stream().filter(EditBox.class::isInstance).mapToInt(box -> ((EditBox) box).getX()).findFirst().orElseThrow();
-				check(button("Mods").getRight() < search, "the tabs run into the search box at " + size[0] + "x" + size[1]);
+				check(button("Mods").getRight() < search, "the bar with the pages runs into the search box at " + size[0] + "x" + size[1]);
+				check(button("Presets").getBottom() <= button("Move things around").getY(), "the pages in the bar run into the buttons below at " + size[0] + "x" + size[1]);
 			});
 		}
 		context.setScreen(() -> null);

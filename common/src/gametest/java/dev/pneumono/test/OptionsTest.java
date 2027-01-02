@@ -4,10 +4,11 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.text2speech.Narrator;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
+import dev.pneumono.client.Presets;
 import dev.pneumono.client.gui.FogEditorScreen;
 import dev.pneumono.client.gui.HudEditorScreen;
-import dev.pneumono.client.gui.HudPresetScreen;
 import dev.pneumono.client.gui.MenuScreen;
+import dev.pneumono.client.gui.PresetScreen;
 import dev.pneumono.client.hud.HudItem;
 import dev.pneumono.client.hud.HudRenderer;
 import dev.pneumono.client.platform.Game;
@@ -337,7 +338,7 @@ public final class OptionsTest implements FabricClientGameTest {
 
 	/** Tab goes from button to button. The one it is on has to look different, or nobody can tell where they are. */
 	private void keyboard(ClientGameTestContext context) {
-		for (Supplier<Screen> screen : List.<Supplier<Screen>>of(() -> new MenuScreen(null), () -> new HudPresetScreen(null), () -> new HudEditorScreen(null), () -> new FogEditorScreen(null))) {
+		for (Supplier<Screen> screen : List.<Supplier<Screen>>of(() -> new MenuScreen(null), () -> MenuScreen.presets(null), () -> new PresetScreen(null, "Clean", Presets.all().getLast().setup(), false), () -> new HudEditorScreen(null), () -> new FogEditorScreen(null))) {
 			context.setScreen(screen);
 			// Opening a screen puts the mouse in the middle, where it would light up what is there.
 			context.getInput().setCursorPos(0, 0);

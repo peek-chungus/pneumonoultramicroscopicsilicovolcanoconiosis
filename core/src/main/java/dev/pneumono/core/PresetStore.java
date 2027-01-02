@@ -15,18 +15,19 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Predicate;
 
-/** The player's saved HUD presets, by name, and the layouts that Undo goes back to, in one small file. */
+/** The player's saved setups, by name, and the ones that Undo goes back to, in one small file. Older clients kept HUD layouts in it, which are setups of only that. */
 public final class PresetStore {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 	/** No preset can have this name. Its value is an object, which older clients skip. */
 	private static final String UNDO = "";
 	private static final int MAX_UNDO = 10;
 	private final Path file;
-	private final Map<String, HudPreset> presets = new LinkedHashMap<>();
+	private final Map<String, Setup> presets = new LinkedHashMap<>();
 	/** Entries this version cannot read, such as presets of a newer client. They are written back as they were. */
 	private final Map<String, JsonElement> unreadable = new LinkedHashMap<>();
-	private final Deque<HudPreset> undo = new ArrayDeque<>();
+	private final Deque<Setup> undo = new ArrayDeque<>();
 
 	public PresetStore(Path file) {
 		this.file = file;
@@ -48,10 +49,10 @@ public final class PresetStore {
 		for (Map.Entry<String, JsonElement> entry : root.entrySet()) {
 			try {
 				if (entry.getKey().equals(UNDO)) {
-					for (JsonElement code : entry.getValue().getAsJsonObject().getAsJsonArray("undo")) if (undo.size() < MAX_UNDO) undo.addLast(HudPreset.parse(code.getAsString()));
+					for (JsonElement code : entry.getValue().getAsJsonObject().getAsJsonArray("undo")) if (undo.size() < MAX_UNDO) undo.addLast(Setup.parse(code.getAsString()));
 					continue;
 				}
-				presets.put(entry.getKey(), HudPreset.parse(entry.getValue().getAsString()));
+				presets.put(entry.getKey(), Setup.parse(entry.getValue().getAsString()));
 			} catch (RuntimeException e) {
 				// One damaged preset should not cost the player the others.
 				if (!entry.getKey().equals(UNDO)) unreadable.put(entry.getKey(), entry.getValue());
@@ -59,11 +60,11 @@ public final class PresetStore {
 		}
 	}
 
-	public Map<String, HudPreset> all() {
+	public Map<String, Setup> all() {
 		return new LinkedHashMap<>(presets);
 	}
 
-	public void put(String name, HudPreset preset) throws IOException {
+	public void put(String name, Setup preset) throws IOException {
 		presets.put(name, preset);
 		save();
 	}
@@ -73,23 +74,23 @@ public final class PresetStore {
 		save();
 	}
 
-	/** Remembers the layout that is about to be replaced, also after a restart. */
-	public void remember(HudPreset replaced) throws IOException {
+	/** Remembers what is about to be replaced, also after a restart. */
+	public void remember(Setup replaced) throws IOException {
 		undo.addFirst(replaced);
 		if (undo.size() > MAX_UNDO) undo.removeLast();
 		save();
 	}
 
-	/** Whether there is a layout to go back to that differs from this one. */
-	public boolean canUndo(HudPreset now) {
-		return undo.stream().anyMatch(p -> p.changes(now));
+	/** Whether there is a setup to go back to that differs from the one in use. */
+	public boolean canUndo(Predicate<Setup> differs) {
+		return undo.stream().anyMatch(differs);
 	}
 
-	/** Takes back the newest remembered layout that differs from this one, or null when there is none. */
-	public HudPreset undo(HudPreset now) throws IOException {
-		if (!canUndo(now)) return null;
-		HudPreset back = undo.removeFirst();
-		while (!back.changes(now)) back = undo.removeFirst();
+	/** Takes back the newest remembered setup that differs from the one in use, or null when there is none. */
+	public Setup undo(Predicate<Setup> differs) throws IOException {
+		if (!canUndo(differs)) return null;
+		Setup back = undo.removeFirst();
+		while (!differs.test(back)) back = undo.removeFirst();
 		save();
 		return back;
 	}
@@ -100,7 +101,7 @@ public final class PresetStore {
 		presets.forEach((name, preset) -> root.addProperty(name, preset.code()));
 		if (!undo.isEmpty()) {
 			JsonArray codes = new JsonArray();
-			for (HudPreset p : undo) codes.add(p.code());
+			for (Setup p : undo) codes.add(p.code());
 			JsonObject last = new JsonObject();
 			last.add("undo", codes);
 			root.add(UNDO, last);

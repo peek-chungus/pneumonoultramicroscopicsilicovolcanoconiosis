@@ -2,11 +2,12 @@ package dev.pneumono.test;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.Presets;
 import dev.pneumono.client.gui.ClientTitleScreen;
 import dev.pneumono.client.gui.FogEditorScreen;
 import dev.pneumono.client.gui.HudEditorScreen;
-import dev.pneumono.client.gui.HudPresetScreen;
 import dev.pneumono.client.gui.MenuScreen;
+import dev.pneumono.client.gui.PresetScreen;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.HudPreset;
 import dev.pneumono.core.Theme;
@@ -97,22 +98,20 @@ public final class LooksGameTest implements FabricClientGameTest {
 		HudPreset before = HudPreset.of(Modules.HUD);
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			Chunks.waitFor(world);
-			context.setScreen(() -> new HudPresetScreen(null));
+			context.setScreen(() -> MenuScreen.presets(null));
 			context.takeScreenshot("looks-presets-now");
 			String shared = HudPreset.defaults(Modules.HUD, "clock").code();
 			context.runOnClient(mc -> mc.keyboardHandler.setClipboard(shared));
-			press(context, "Paste code");
+			press(context, "Paste a code");
 			check(context, "pasting must not change the HUD", HudPreset.of(Modules.HUD).equals(before));
 			context.takeScreenshot("looks-presets-pasted");
 			press(context, "Use this");
 			check(context, "the pasted HUD was not used", HudPreset.of(Modules.HUD).code().equals(shared));
 			press(context, "Undo");
 			check(context, "undo did not bring the HUD back", HudPreset.of(Modules.HUD).equals(before));
-			for (int i = 1; i <= 4; i++) {
-				int row = i;
-				context.runOnClient(mc -> Game.screen().mouseClicked(new MouseButtonEvent((Math.max(8, Game.screen().width / 2 - 200) + 20) * Game.uiScale(), (32 + 15 * row + 5) * Game.uiScale(),
-						new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)), false));
-				context.takeScreenshot("looks-presets-" + i);
+			for (Presets.Preset preset : Presets.all()) {
+				context.setScreen(() -> new PresetScreen(null, preset.name(), preset.setup(), preset.own()));
+				context.takeScreenshot("looks-presets-" + preset.name().toLowerCase().replace(' ', '-'));
 			}
 			context.setScreen(() -> new MenuScreen(null));
 			context.takeScreenshot("looks-menu-world");
@@ -343,7 +342,7 @@ public final class LooksGameTest implements FabricClientGameTest {
 			context.getInput().resizeWindow(size[0], size[1]);
 			context.waitTicks(3);
 			context.takeScreenshot("looks-title-" + size[0] + "x" + size[1]);
-			context.setScreen(() -> new HudPresetScreen(null));
+			context.setScreen(() -> MenuScreen.presets(null));
 			context.takeScreenshot("looks-presets-" + size[0] + "x" + size[1]);
 			context.setScreen(() -> null);
 		}

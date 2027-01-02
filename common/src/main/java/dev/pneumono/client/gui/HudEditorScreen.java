@@ -49,7 +49,7 @@ public final class HudEditorScreen extends ClientScreen {
 		for (HudItem item : Modules.HUD) if (item.on()) stops.put(item, addRenderableWidget(new KeyStop(0, 0, 0, 0, () -> says(item), event -> key(item, event))));
 		Button done = addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose()).bounds(width / 2 + 2, height / 2 + 14, 80, 20).build());
 		ButtonLook.set(done, new ButtonLook(ButtonLook.Kind.MAIN, null, null));
-		addRenderableWidget(Button.builder(Component.literal("Presets"), b -> Game.setScreen(new HudPresetScreen(this))).bounds(width / 2 - 82, height / 2 + 14, 80, 20).build());
+		addRenderableWidget(Button.builder(Component.literal("Presets"), b -> Game.setScreen(MenuScreen.presets(this))).bounds(width / 2 - 82, height / 2 + 14, 80, 20).build());
 	}
 
 	private static String says(HudItem item) {

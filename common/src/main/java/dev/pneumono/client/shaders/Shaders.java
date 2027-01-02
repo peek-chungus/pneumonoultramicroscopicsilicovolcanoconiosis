@@ -33,6 +33,12 @@ public final class Shaders extends Module {
 		return MOD != null || onDemand;
 	}
 
+	/** It decides which mods the next start loads, and that is up to the player of this game alone. */
+	@Override
+	public boolean shared() {
+		return false;
+	}
+
 	/** Whether the shader mod is running, so its own screen can open. */
 	public boolean loaded() {
 		return MOD != null;

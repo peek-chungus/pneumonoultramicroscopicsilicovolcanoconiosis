@@ -2,7 +2,7 @@ package dev.pneumono.client.gui;
 
 import dev.pneumono.core.Theme;
 
-/** What the client's screens are made of: panels, switches, sliders and so on. All of it is as big as it looks good at 360 units of height. */
+/** What the client's screens are made of: panels, switches, sliders and so on. Their colors are flat, without gradients. All of it is as big as it looks good at 360 units of height. */
 final class Shapes {
 	/** Sizes of texts. */
 	static final float TEXT = 7.4F, SMALL = 6.6F, HEADING = 8.4F;
@@ -12,8 +12,8 @@ final class Shapes {
 
 	static void panel(Paint paint, Theme theme, float x, float y, float width, float height) {
 		paint.glow(x, y + 5, width, height, 11, 22, Theme.alpha(0, theme.light() ? 70 : 120));
-		paint.round(x, y, width, height, 11, Theme.alpha(theme.light() ? theme.panel : Theme.mix(theme.panel, theme.hover, 0.16), 246), Theme.alpha(Theme.mix(theme.panel, 0xFF000000, theme.light() ? 0.03 : 0.22), 250));
-		paint.ring(x, y, width, height, 11, paint.hair(), Theme.alpha(theme.text, 44), Theme.alpha(theme.text, 16));
+		paint.round(x, y, width, height, 11, Theme.alpha(theme.panel, 250));
+		paint.ring(x, y, width, height, 11, Theme.alpha(theme.text, 28));
 	}
 
 	/** A quiet field, like the one for the search. */
@@ -61,6 +61,20 @@ final class Shapes {
 	static void scrollBar(Paint paint, Theme theme, float x, float top, float height, float from, float to) {
 		paint.round(x, top, 2, height, 1, Theme.alpha(theme.text, 16));
 		paint.round(x, top + height * from, 2, Math.max(4, height * (to - from)), 1, Theme.alpha(theme.text, 90));
+	}
+
+	/** How many squares high the land of {@link #view} is, from left to right. */
+	private static final int[] FAR = {3, 3, 4, 4, 3, 3, 2, 2, 3, 3, 4, 5, 6, 7, 9, 9, 8, 9, 9, 7, 6, 5, 4, 3}, NEAR = {3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3};
+
+	/** A small land of blocks with a volcano, behind what a setup puts on the screen. */
+	static void view(Paint paint, Theme theme, float x, float y, float width, float height, float corner) {
+		float square = Math.min(width / FAR.length, height / 18), step = width / FAR.length, bottom = y + height, ground = Math.max(square, 2 * corner);
+		paint.round(x, y, width, height, corner, theme.sky(0.72));
+		// Each of them starts at the row of the one before, so that no gap shows between them.
+		for (int i = 0; i < FAR.length; i++) paint.rect(x + step * i, bottom - ground - square * FAR[i], step + (i < FAR.length - 1 ? paint.hair() : 0), square * FAR[i] + 0.5F, theme.ridge);
+		paint.rect(x + step * 16, bottom - ground - square * 8, step, square * 1.6F, theme.accent);
+		for (int i = 0; i < NEAR.length; i++) paint.rect(x + step * i, bottom - ground - square * (NEAR[i] - 1), step + (i < NEAR.length - 1 ? paint.hair() : 0), square * (NEAR[i] - 1) + 0.5F, theme.rockShade);
+		paint.round(x, bottom - ground - 2 * corner, width, ground + 2 * corner, corner, theme.rockShade);
 	}
 
 	/** A message that stays readable over whatever is under it. */

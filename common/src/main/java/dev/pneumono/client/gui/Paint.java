@@ -197,6 +197,17 @@ public final class Paint {
 		piece(solid(), left + r, up + h - r, w - 2 * r, r, lower, bottom);
 	}
 
+	/** Round on the left and straight on the right. */
+	public void roundLeft(float x, float y, float width, float height, float corner, int color) {
+		int left = dot(x), up = dot(y), w = dot(x + width) - left, h = dot(y + height) - up, r = Math.min(dot(corner), Math.min(w, h / 2));
+		if (r <= 0) return;
+		Spot s = spot(CORNER, 0, r, r, r);
+		add(left, up, left + r, up + r, s.x, s.y, s.x + s.width, s.y + s.height, color, color);
+		add(left, up + h - r, left + r, up + h, s.x, s.y + s.height, s.x + s.width, s.y, color, color);
+		piece(solid(), left, up + r, r, h - 2 * r, color, color);
+		piece(solid(), left + r, up, w - r, h, color, color);
+	}
+
 	/** Only the edge of it, just inside. */
 	public void ring(float x, float y, float width, float height, float corner, int color) {
 		ring(x, y, width, height, corner, hair(), color, color);
