@@ -1,5 +1,6 @@
 package dev.pneumono.test;
 
+import com.deathmotion.marlowcrystal.MarlowCrystal;
 import com.misterpemodder.shulkerboxtooltip.api.PreviewType;
 import com.misterpemodder.shulkerboxtooltip.api.ShulkerBoxTooltipApi;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -19,6 +20,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -27,6 +29,7 @@ import net.minecraft.world.item.TooltipFlag;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -61,6 +64,7 @@ public final class PackModsTest implements FabricClientGameTest {
 			tiles(context, there);
 			servers(context);
 			if (PackMods.SHIELDS.hasTile()) Walksy.popups(context);
+			if (PackMods.CRYSTALS.hasTile()) Marlow.line(context);
 			ownSwitches(context, there);
 			if (PackMods.SHULKERS.hasTile()) shulkers(context);
 			run(world, "clear @a");
@@ -148,6 +152,34 @@ public final class PackModsTest implements FabricClientGameTest {
 			context.waitTicks(3);
 			check(told(context).isEmpty(), "servers still hear of " + told(context) + " after switching off " + mod.name);
 		});
+	}
+
+	/** Only there with the mod. */
+	private static final class Marlow {
+		static void line(ClientGameTestContext context) {
+			PackMods.CRYSTALS.enabled.set(true);
+			context.runOnClient(mc -> Game.chat().clearMessages(true));
+			check(!context.computeOnClient(mc -> MarlowCrystal.get().serverSession().isOptedOut()), "the crystal optimizer is off although no server asked for it");
+			List<Object> answers = new ArrayList<>();
+			context.runOnClient(mc -> MarlowCrystal.get().serverSession().optOutReceived(mc, answers::add));
+			// Its line comes two seconds later.
+			context.waitTicks(60);
+			check(context.computeOnClient(mc -> MarlowCrystal.get().serverSession().isOptedOut()), "the crystal optimizer does not do what the server wants");
+			check(answers.size() == 1, "the server got " + answers.size() + " answers");
+			check(context.computeOnClient(mc -> lines()) == 0, "there is a line in chat about the server and the crystal optimizer");
+			context.runOnClient(mc -> MarlowCrystal.get().serverSession().disconnected());
+			PackMods.CRYSTALS.enabled.set(false);
+		}
+
+		private static int lines() {
+			try {
+				var field = ChatComponent.class.getDeclaredField("allMessages");
+				field.setAccessible(true);
+				return ((List<?>) field.get(Game.chat())).size();
+			} catch (ReflectiveOperationException e) {
+				throw new IllegalStateException(e);
+			}
+		}
 	}
 
 	/** Only there with the mods. */
