@@ -40,6 +40,7 @@ claims here until they have been measured against normal Minecraft.
   drop one anyway
 - A line in chat when you join Hypixel, MCC Island, DonutSMP or PikaNetwork with something on that their rules do not allow. It stays on until you turn it off
 - Motion blur that lasts equally long at any FPS, no fog in the distance (and in the Nether, a setting if you use Sodium), a live fog editor, and six moving capes that only you can see
+- Change your skin inside the game: add skins from a file, a link or a player's name, keep them in a collection, and wear one with a click. Your character stands on the title screen
 - Less input delay: the mouse is read again right before each frame is drawn. On 1.21.11 without VulkanMod, fewer finished frames wait in line too
 - Smooth motion: movement is drawn at the exact time of each frame, not rounded to a millisecond
 - Fewer freezes: gets menus, blocks, mobs and shaders ready while you are on the title screen, not the moment you first need them.
@@ -116,6 +117,8 @@ started and joined a server. With what the updater downloads, this is everything
 | `raw.githubusercontent.com` | Once while you play, and at some starts | Our client looks for a new version of itself. It only downloads a small file and sends nothing about you |
 | `cdn.modrinth.com` and `github.com` | At the first start and when there is an update | The updater downloads the mods and our client |
 | `api.modrinth.com` | At every start of the `1.21.11` pack | VulkanMod looks for a new version of itself. It sends your Minecraft version |
+| `api.minecraftservices.com` | When you press "Wear this skin" | The skin goes to Mojang with your sign-in, as on minecraft.net. The sign-in goes nowhere else and is never saved |
+| Mojang's servers, or the site of your link | When you add a skin by a player's name or by a link | The picture is downloaded. Nothing about you is sent |
 
 The EntityCulling mod can send crash reports to its author (`ingest.de.sentry.io`), but only if you allow it. It is off in our packs.
 The library of uku's Armor HUD (ukulib) can send a log to `api.mclo.gs`, but only if one of its settings files is broken and you press the button for it.

@@ -354,6 +354,7 @@ public final class MenuScreen extends ClientScreen {
 		if (m.category == Module.Category.HUD || m == Modules.SPRINT_TOGGLE) actions.add(new Action("Move things around", () -> Game.setScreen(new HudEditorScreen(this))));
 		if (m == Modules.ANTI_DROP && minecraft.player != null) actions.add(new Action("Pick items", () -> Game.setScreen(new AntiDropScreen(this))));
 		if (m == Modules.SCREENSHOTS) actions.add(new Action("See all", () -> Game.setScreen(new ScreenshotScreen(this))));
+		if (m == Modules.SKINS) actions.add(new Action("Change skin", () -> Game.setScreen(new SkinScreen(this))));
 		KeyMapping key = keyOf(m);
 		if (key != null) actions.add(new Action("Key: " + (key.isUnbound() ? "none" : key.getTranslatedKeyMessage().getString()), () -> {
 			waitingFor = key;
