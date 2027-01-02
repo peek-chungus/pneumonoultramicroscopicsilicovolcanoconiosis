@@ -36,6 +36,7 @@ claims here until they have been measured against normal Minecraft.
   using your inventory behind it, and singleplayer does not pause. Servers hear that their pack is loaded no sooner than from normal Minecraft
 - Auto clicker for farms, off until you switch it on: left or right click, your own pauses with a random part if you like, and ways to stop by itself. A key starts and stops it (K). It does not aim, and many servers do not allow it
 - Screenshots: F2 plays a short sound and shows the picture in the corner instead of a line in chat. F9 opens a menu with all of them: look at them large, copy, favorite and delete
+- Menu sounds, an experiment: every click in a menu sounds like a nice keyboard, and quiet music plays on the title screen. The music note there switches it off and on, and the tile has other clicks and the loudness of both
 - Anti-drop, off until you switch it on in the Mods tab: pick items with `/antidrop`, and they can't be dropped by accident. Hold Z to
   drop one anyway
 - Motion blur that lasts equally long at any FPS, no fog in the distance (and in the Nether, a setting if you use Sodium), a live fog editor, and six moving capes that only you can see
@@ -167,3 +168,7 @@ Each version's jar ends up in its own `build/libs/`.
 The smooth letters are the font [Rubik](https://github.com/googlefonts/rubik), under the SIL Open Font License, which comes along in the jar.
 
 The camera sound is [camera shutter click](https://pixabay.com/sound-effects/technology-camera-13695/) by irinairinafomicheva from Pixabay, made louder, under the [Pixabay Content License](https://pixabay.com/service/license-summary/). It is here as a part of the client and must not be passed on by itself.
+
+The clicks in the menus are recordings of keyboards (NovelKeys Cream, Gateron Ink Black, Topre and Drop Holy Panda switches) by Thomas Lai from [kbsim](https://github.com/tplai/kbsim), under the MIT License, which comes along in the jar. We took them from [Clackety](https://www.npmjs.com/package/clackety), which had cut them, and put a press and a release together.
+
+The music in the menus is in the public domain (CC0), made quieter: [First Snow](https://opengameart.org/content/lo-fi-and-chill-collection) by HoliznaCC0 and [Wintery loop](https://opengameart.org/content/wintery-loop) by Emma_MA.

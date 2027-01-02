@@ -136,6 +136,7 @@ public final class Modules {
 	public static final ToggleSprint SPRINT_TOGGLE = new ToggleSprint();
 	public static final SidebarAndChat SIDEBAR_AND_CHAT = new SidebarAndChat();
 	public static final Screenshots SCREENSHOTS = new Screenshots();
+	public static final MenuSounds MENU_SOUNDS = new MenuSounds();
 	public static final KeepPlaying KEEP_PLAYING = new KeepPlaying();
 	public static final NameChanger NAME_CHANGER = new NameChanger();
 	public static final AutoClicker AUTO_CLICKER = new AutoClicker();
@@ -154,7 +155,7 @@ public final class Modules {
 	public static final List<HudItem> HUD = Stream.concat(TextHuds.create().stream(), Stream.of(new KeystrokesHud(), ITEMS, SPRINT_STATUS)).toList();
 
 	public static final List<Module> ALL = Stream.of(
-			Stream.of(FAST_WORLD_LOAD, SMOOTH_MOTION, LOW_LATENCY, FEWER_FREEZES, QUICK_START, CROWDS, FAST_DRAWING, FAST_WORLDS, BACKGROUND_FPS, PARTICLES, ZOOM, FULLBRIGHT, CROSSHAIR, SPRINT_TOGGLE, CLEAR_VIEW, BLOCK_OUTLINE, MOTION_BLUR, NO_FOG, FOG, CAPES, SKINS, SHADERS, SIDEBAR_AND_CHAT, SCREENSHOTS, KEEP_PLAYING, AUTO_CLICKER, NAME_CHANGER, ANTI_DROP, FREELOOK, FREECAM, SATURATION, ARMOR, LOOK),
+			Stream.of(FAST_WORLD_LOAD, SMOOTH_MOTION, LOW_LATENCY, FEWER_FREEZES, QUICK_START, CROWDS, FAST_DRAWING, FAST_WORLDS, BACKGROUND_FPS, PARTICLES, ZOOM, FULLBRIGHT, CROSSHAIR, SPRINT_TOGGLE, CLEAR_VIEW, BLOCK_OUTLINE, MOTION_BLUR, NO_FOG, FOG, CAPES, SKINS, SHADERS, SIDEBAR_AND_CHAT, SCREENSHOTS, MENU_SOUNDS, KEEP_PLAYING, AUTO_CLICKER, NAME_CHANGER, ANTI_DROP, FREELOOK, FREECAM, SATURATION, ARMOR, LOOK),
 			PackMods.ALL.stream(),
 			HUD.stream().map(HudModule.class::cast)).flatMap(s -> s).map(Module.class::cast).toList();
 
