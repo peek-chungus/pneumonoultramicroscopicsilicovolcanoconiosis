@@ -17,7 +17,8 @@ class OwnSwitchMod extends OtherMod {
 	private final String settings, key;
 	private final Finder owner;
 	private Field field;
-	private Object object;
+	/** What has the mod's settings, from the first tick on. */
+	Object object;
 
 	/** The owner of the field is an object of the class that has the settings, or null if the field is static. */
 	OwnSwitchMod(String id, String name, String description, Category category, String mod, String settings, String field, Finder owner) {

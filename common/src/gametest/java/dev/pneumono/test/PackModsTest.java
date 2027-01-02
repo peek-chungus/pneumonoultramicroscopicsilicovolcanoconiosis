@@ -12,6 +12,7 @@ import dev.pneumono.client.mods.OtherMod;
 import dev.pneumono.client.mods.PackMods;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.Module;
+import dev.pneumono.core.Setting;
 import main.walksy.lib.core.WalksyLib;
 import main.walksy.lib.core.network.ServerControlPayload;
 import main.walksy.lib.core.network.ServerOptOuts;
@@ -20,6 +21,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.world.item.Item;
@@ -28,6 +30,7 @@ import net.minecraft.world.item.TooltipFlag;
 
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
@@ -118,18 +121,60 @@ public final class PackModsTest implements FabricClientGameTest {
 			click(context, mod, InputConstants.MOUSE_BUTTON_LEFT);
 			check(!mod.on(), "the tile does not switch off " + mod.name);
 		}
-		for (OtherMod mod : List.of(PackMods.TOTEMS, PackMods.SHULKERS, PackMods.SKINS, PackMods.SHIELDS)) {
+		for (OtherMod mod : List.of(PackMods.TOTEMS, PackMods.SHULKERS, PackMods.SKINS, PackMods.SHIELDS, PackMods.SHIELD_FIXES)) {
 			if (!mod.hasTile()) continue;
 			click(context, mod, InputConstants.MOUSE_BUTTON_RIGHT);
-			context.waitTicks(mod == PackMods.SHIELDS ? 20 : 3);
+			context.waitTicks(mod == PackMods.SHIELDS || mod == PackMods.SHIELD_FIXES ? 20 : 3);
 			check(context.computeOnClient(mc -> !(Game.screen() instanceof MenuScreen)), "the settings of " + mod.name + " do not open");
 			context.takeScreenshot("pack-mods-settings-" + mod.id);
 			context.runOnClient(mc -> Game.screen().onClose());
 			// Walksy's page fades in and out.
-			context.waitTicks(mod == PackMods.SHIELDS ? 20 : 3);
+			context.waitTicks(mod == PackMods.SHIELDS || mod == PackMods.SHIELD_FIXES ? 20 : 3);
 			check(context.computeOnClient(mc -> Game.screen() instanceof MenuScreen), "the settings of " + mod.name + " do not go back to our menu");
 		}
+		// These open in our own menu.
+		for (OtherMod mod : List.of(PackMods.CRYSTALS, PackMods.HITBOXES)) {
+			if (!mod.hasTile()) continue;
+			click(context, mod, InputConstants.MOUSE_BUTTON_RIGHT);
+			context.waitTicks(3);
+			MenuTest.settle(context);
+			context.takeScreenshot("pack-mods-settings-" + mod.id);
+			// The first one is the switch of the whole mod.
+			double[] row = context.computeOnClient(mc -> {
+				AbstractWidget stop = Game.screen().children().stream().filter(w -> w.getClass().getSimpleName().equals("KeyStop")).skip(1).map(AbstractWidget.class::cast).findFirst()
+						.orElseThrow(() -> new AssertionError("the settings of " + mod.name + " do not open"));
+				double scale = (double) mc.getWindow().getGuiScale() * Game.uiScale();
+				return new double[] {(stop.getX() + stop.getWidth() / 2.0) * scale, (stop.getY() + stop.getHeight() / 2.0) * scale};
+			});
+			context.getInput().setCursorPos(row[0], row[1]);
+			context.waitTick();
+			context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			context.waitTicks(3);
+			check(!mod.settings().getFirst().isDefault(), "a click does not change a setting of " + mod.name);
+			mod.settings().forEach(Setting::reset);
+		}
+		if (PackMods.HITBOXES.hasTile()) hitboxSettings(context);
 		context.setScreen(() -> null);
+	}
+
+	/** No arrow where somebody looks unless the player wants it, and the mod's own settings and ours are always the same. */
+	private static void hitboxSettings(ClientGameTestContext context) {
+		try {
+			Class<?> type = Class.forName("me.truewulf.box.Config");
+			Object config = type.getMethod("getInstance").invoke(null);
+			Field look = type.getField("renderLookDir"), width = type.getField("line1"), color = type.getField("hitBoxColor");
+			context.waitTicks(2);
+			check(!look.getBoolean(config), "the hitboxes have an arrow where somebody looks");
+			check(width.getFloat(config) == 2.5F && color.getInt(config) == -1, "the hitboxes look different from the mod's own");
+			PackMods.HITBOXES.look.set(true);
+			context.waitTicks(2);
+			check(look.getBoolean(config), "our setting does not bring the arrow back");
+			context.runOnClient(mc -> look.setBoolean(config, false));
+			context.waitTicks(2);
+			check(!PackMods.HITBOXES.look.get() && !look.getBoolean(config), "the mod's own setting does not reach ours");
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
 	}
 
 	private static void click(ClientGameTestContext context, OtherMod mod, int button) {
