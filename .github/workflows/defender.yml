@@ -1,0 +1,66 @@
+# Temporary, not for main: what Windows' own virus protection says about our installer when all of it is on, as on a PC at home.
+name: defender
+on:
+  push:
+    branches: [claude/project-thread-5nrwz4]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  defender:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      # GitHub switches most of it off to save time. These are the values that Windows has by itself.
+      - run: |
+          $p = Get-MpPreference
+          "BEFORE exclusions: $($p.ExclusionPath -join ' '), real time off: $($p.DisableRealtimeMonitoring), cloud: $($p.MAPSReporting)"
+          Remove-Item 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Advanced Threat Protection' -Recurse -ErrorAction SilentlyContinue
+          if ($p.ExclusionPath) { Remove-MpPreference -ExclusionPath $p.ExclusionPath }
+          Set-MpPreference -DisableRealtimeMonitoring $false -DisableBehaviorMonitoring $false -DisableIOAVProtection $false -DisableScriptScanning $false -DisableBlockAtFirstSeen $false -DisableArchiveScanning $false
+          Set-MpPreference -MAPSReporting Advanced -SubmitSamplesConsent SendSafeSamples -PUAProtection Enabled
+          $defender = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+          & $defender -SignatureUpdate | Select -Last 2
+          & $defender -ValidateMapsConnection | Select -Last 3
+          Start-Sleep 5
+          Get-MpComputerStatus | Select AMRunningMode, RealTimeProtectionEnabled, BehaviorMonitorEnabled, IoavProtectionEnabled, OnAccessProtectionEnabled, AMEngineVersion, AntivirusSignatureVersion | Format-List | Out-String
+          $p = Get-MpPreference; "AFTER exclusions: $($p.ExclusionPath -join ' '), real time off: $($p.DisableRealtimeMonitoring), cloud: $($p.MAPSReporting), samples: $($p.SubmitSamplesConsent)"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: launcher
+          run-id: 53316712466 # The one that the user got
+          github-token: ${{ github.token }}
+          path: got
+      - run: |
+          function Picture($name) { Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $s = [Windows.Forms.SystemInformation]::VirtualScreen; $b = New-Object Drawing.Bitmap $s.Width, $s.Height; [Drawing.Graphics]::FromImage($b).CopyFromScreen($s.Location, [Drawing.Point]::Empty, $s.Size); $b.Save("$pwd\$name.png") }
+          function Look($when) { "LOOK $when`: installer there $(Test-Path $file), launcher there $(Test-Path $program), running $(@(Get-Process Magma -ErrorAction SilentlyContinue).Count), found $(@(Get-MpThreatDetection).Count)" }
+          $program = "$env:LOCALAPPDATA\Programs\Magma Client\Magma.exe"
+          $file = "$env:USERPROFILE\Downloads\Magma-Client-Setup\Magma-Client-Setup.exe"
+          New-Item -Force -ItemType Directory (Split-Path $file) | Out-Null
+          Copy-Item got\Magma-Client-Setup.exe $file
+          # As if it came from the internet
+          Set-Content $file -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3"
+          Get-FileHash $file | % { "HASH $($_.Hash)" }
+          Start-Sleep 10; Look 'after the download'
+          & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File $file -DisableRemediation | Select -Last 2
+          # A click in Explorer, with the question of SmartScreen if there is one
+          (New-Object -ComObject Shell.Application).ShellExecute($file)
+          Start-Sleep 15; Look 'after a click on it'; Picture 'click'
+          Get-Process | ? { $_.Name -match 'smartscreen|Magma' } | % { "RUNS $($_.Name) $($_.MainWindowTitle)" }
+          Start-Sleep 30; Look 'a while later'; Picture 'later'
+          Get-Process Magma* -ErrorAction SilentlyContinue | Stop-Process -Force
+          # The same without the question
+          Unblock-File $file -ErrorAction SilentlyContinue
+          Start-Process $file /S; Start-Sleep 20; Look 'after installing'
+          Start-Process $program; Start-Sleep 45; Look 'after using the launcher'; Picture 'launcher'
+          Get-MpThreatDetection | Format-List | Out-String
+          Get-MpThreat | Format-List | Out-String
+          Get-WinEvent -LogName 'Microsoft-Windows-Windows Defender/Operational' -MaxEvents 40 | ? { $_.Id -in 1006, 1007, 1008, 1116, 1117, 1118, 1119, 1121, 1122, 1160, 2050, 2051 } | % { "EVENT $($_.Id) $($_.Message -replace '\s+', ' ')" }
+      - if: always()
+        shell: bash
+        run: |
+          for file in *.png; do [ -e "$file" ] || continue; echo "FILE $file"; base64 -w 4000 "$file"; done
+          echo "FILE end"
