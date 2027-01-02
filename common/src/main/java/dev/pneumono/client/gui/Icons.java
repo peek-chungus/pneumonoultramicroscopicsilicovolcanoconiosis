@@ -1,171 +1,118 @@
 package dev.pneumono.client.gui;
 
-import dev.pneumono.client.platform.Draw;
 import dev.pneumono.core.Module;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 
-/** The short label and pixel picture each feature has in the menu. A feature without one gets its name and first letter. */
+/** The short label that each feature has in the menu, and other words for it. Its picture has the feature's id in icons.txt. A feature without one gets its name and first letter. */
 final class Icons {
-	/** Pictures are this many cells wide and high. */
-	static final int SIZE = 13;
-
-	/** Cells in a row that share a color, so a picture takes few rectangles to draw. */
-	private record Run(int x, int y, int length, boolean second) {}
-
-	record Icon(String label, List<Run> runs) {}
-
-	/** '#' is drawn in the main color and '+' in the second one. */
-	private static Icon icon(String label, String... rows) {
-		List<Run> runs = new ArrayList<>();
-		for (int y = 0; y < rows.length; y++) {
-			String row = rows[y];
-			for (int x = 0; x < row.length(); ) {
-				char c = row.charAt(x);
-				int end = x;
-				while (end < row.length() && row.charAt(end) == c) end++;
-				if (c != '.') runs.add(new Run(x, y, end - x, c == '+'));
-				x = end;
-			}
-		}
-		return new Icon(label, List.copyOf(runs));
-	}
-
-	private static final Map<String, Icon> ALL = Map.ofEntries(
-			Map.entry("fast_world_load", icon("Fast loading",
-					"....+++++....", "..++##+++++..", ".+++###++##+.", ".++####+###+.", "+++###++####+", "++++#+++###++", "+#+++++++#+++",
-					"+###+++++++++", "+####+++##+++", ".####++###++.", ".+##+++##+++.", "..+++++++++..", "....+++++....")),
-			Map.entry("quick_start", icon("Quick start",
-					".............", "..#......#...", "..##.....##..", "..###....###.", "..####...####", "..#####..####", "..######.####",
-					"..#####..####", "..####...####", "..###....###.", "..##.....##..", "..#......#...", ".............")),
-			Map.entry("crowds", icon("Servers",
-					".............", "...###.......", "..#####.+++..", "..#####+++++.", "..#####+++++.", "...###..+++..", ".............",
-					"..#####.++++.", ".#######+++++", ".#######+++++", ".#######+++++", ".#######+++++", ".............")),
-			Map.entry("fast_drawing", icon("Fast draw",
-					".............", "......#......", "....##.##....", "..##.....##..", ".#.........#.", ".###.....###.", ".#..##.##..+.",
-					".#....#....+.", ".#....#....+.", ".#....#....+.", "..##..#..++..", "....###++....", ".............")),
-			Map.entry("smooth_motion", icon("Smoother",
-					".............", ".............", "..###........", ".##.##.....##", "##...##...##.", "......##.##..", ".......###...",
-					"..+++........", ".++.++.....++", "++...++...++.", "......++.++..", ".......+++...", ".............")),
-			Map.entry("low_latency", icon("Less delay",
-					"##...........", "###..........", "####.....+...", "#####.....+..", "######.+...+.", "#######.+..+.", "########.+..+",
-					"#####....+..+", "##.##...+..+.", "#...##.....+.", "....##....+..", ".....##......", ".....##......")),
-			Map.entry("background_fps", icon("Idle limit",
-					".....####....", "...###.......", "..###...+++++", ".###.......+.", ".###......+..", "###......+...", "###.....+++++",
-					"###..........", ".###.........", ".####.....##.", "..##########.", "...########..", ".....####....")),
-			Map.entry("particles", icon("Cut particles",
-					"..#..........", ".###.....+...", "..#..........", "......#......", ".....###.....", "....#####..+.", ".+...###.....",
-					"......#......", "..........#..", "..+......###.", "..........#..", "......+......", ".............")),
-			Map.entry("zoom", icon("Zoom",
-					"...####......", ".##++++##....", ".#++##++#....", "#+++##+++#...", "#+######+#...", "#+######+#...", "#+++##+++#...",
-					".#++##++#....", ".##++++###...", "...####.###..", ".........###.", "..........###", "...........##")),
-			Map.entry("fullbright", icon("Fullbright",
-					"......#......", ".#....#....#.", "..#.......#..", "....#####....", "...##+++##...", "...#+++++#...", "##.#+++++#.##",
-					"...#+++++#...", "...##+++##...", "....#####....", "..#.......#..", ".#....#....#.", "......#......")),
-			Map.entry("low_fire", icon("Low fire",
-					".............", "......+......", "......#......", ".....##...+..", "..+..###.....", ".....####.#..", "..#.#####.##.",
-					".##.##+######", ".#####++####.", "####+++++###.", ".###++++++##.", "..##++++++#..", "....######...")),
-			Map.entry("block_outline", icon("Block outline",
-					"......#......", "....##.##....", "..##.....##..", "##.........##", "#.##.....##.#", "#...##.##...#", "#.....#.....#",
-					"#.....#.....#", "#.....#.....#", "##....#....##", "..##..#..##..", "....#####....", "......#......")),
-			Map.entry("shaders", icon("Shaders",
-					"......#......", "..#...#...#..", "...#.....#...", ".....###.....", "....#####....", "##.#######.##", "...#######...",
-					".............", "+++++++++++++", ".............", "..+++++++++..", ".............", "....+++++....")),
-			Map.entry("title_screen", icon("Title screen",
-					"....++...+...", ".....++.++...", "......+++....", "......+......", ".....+++.....", "....##+##....", "....##+##....",
-					"...###++##...", "..####+###...", "..#########..", ".###########.", "#############", "#############")),
-			Map.entry("motion_blur", icon("Motion blur",
-					".............", ".......####..", "..++++######.", ".....########", "+++++########", "....#########", ".++++########",
-					"+++++########", "....+########", "..++++######.", ".......####..", ".............", ".............")),
-			Map.entry("fog", icon("Fog",
-					".............", "....####.....", "..########...", ".##########..", ".############", ".............", "+++++++++....",
-					".............", "..+++++++++++", ".............", "+++++++......", ".............", "....+++++++..")),
-			Map.entry("capes", icon("Capes",
-					"...##...##...", "...#######...", "..##+++++##..", "..#+++++++#..", "..#+++#+++#..", "..#++###++#..", ".##+#####+##.",
-					".#+++###+++#.", ".#+++#+#+++#.", ".#+++++++++#.", "##+++++++++##", "#############", "##.###.###.##")),
-			Map.entry("sprint_toggle", icon("Sprint toggle",
-					"........##...", "........##...", "....#####....", "+..#..###....", "......####.#.", "++....##.##..", ".....###.....",
-					"+....####....", "....##..##...", "####.....#...", "#........##..", ".............", ".............")),
-			Map.entry("crosshair", icon("Crosshair",
-					"......#......", "......#......", "......#......", "......#......", ".............", "......+......", "####.+++.####",
-					"......+......", ".............", "......#......", "......#......", "......#......", "......#......")),
-			Map.entry("server_lock", icon("Server lock",
-					"....#####....", "...##...##...", "...#.....#...", "...#.....#...", "...#.....#...", ".###########.", ".#+++++++++#.",
-					".#+++###+++#.", ".#+++###+++#.", ".#++++#++++#.", ".#++++#++++#.", ".#+++++++++#.", ".###########.")),
-			Map.entry("sidebar_and_chat", icon("Sidebar, chat",
-					".............", "......#######", "......#+++++#", "......#######", "......#.+++.#", "......#.....#", "......#.+++.#",
-					"......#######", ".............", "+++++++......", "+++++........", "++++++++.....", ".............")),
-			Map.entry("items", icon("Item counter",
-					"..........###", "..........+##", ".........+.+#", "........+....", ".......+.....", "......+......", ".....+.......",
-					"##..+........", ".##+.....#..#", "..##.....#..#", ".#.##.....##.", "#...#....#..#", ".........#..#")),
-			Map.entry("food", icon("Food",
-					".......####..", ".....##++++#.", "....#++++++#.", "...#+++++++#.", "...#+++++++#.", "...#++++++#..", "...#+++++#...",
-					"....#+++#....", "...#.###.....", ".###.........", "##.#.........", "####.........", ".##..........")),
-			Map.entry("fps", icon("FPS",
-					".............", "....#####....", "..##.....##..", ".#....+....#.", ".#......#..#.", "#......##...#", "#+....##...+#",
-					"#.....##....#", "#...........#", ".#.........#.", ".#..+++++..#.", ".............", ".............")),
-			Map.entry("cps", icon("CPS",
-					"...#######...", "..#+++#...#..", "..#+++#...#..", "..#+++#...#..", "..#+++#...#..", "..#########..", "..#.......#..",
-					"..#.......#..", "..#.......#..", "..#.......#..", "..#.......#..", "...#.....#...", "....#####....")),
-			Map.entry("coordinates", icon("Coords",
-					"....#####....", "..#########..", "..###+++###..", ".###+++++###.", ".###+++++###.", ".###+++++###.", "..###+++###..",
-					"..#########..", "...#######...", "....#####....", ".....###.....", ".....###.....", "......#......")),
-			Map.entry("ping", icon("Ping",
-					".............", "..........###", "..........###", "..........###", ".......##.###", ".......##.###", ".......##.###",
-					"....##.##.###", "....##.##.###", ".++.##.##.###", ".++.##.##.###", ".++.##.##.###", ".............")),
-			Map.entry("clock", icon("Clock",
-					"....#####....", "..##.....##..", ".#....+....#.", ".#....+....#.", "#.....+.....#", "#.....+.....#", "#.....++++..#",
-					"#...........#", "#...........#", ".#.........#.", ".#.........#.", "..##.....##..", "....#####....")),
-			Map.entry("effects", icon("Potions",
-					"....#####....", ".....#.#.....", ".....#.#.....", ".....#.#.....", "....#...#....", "...#.....#...", "..#.......#..",
-					".#+++++++++#.", ".#++#++++++#.", ".#+++++#+++#.", ".#+++++++++#.", "..#+++++++#..", "...#######...")),
-			Map.entry("keystrokes", icon("Keys",
-					"....#####....", "....#####....", "....#####....", "....#####....", ".............", "++++.####.+++", "++++.####.+++",
-					"++++.####.+++", "++++.####.+++", ".............", "..+++++++++..", "..+++++++++..", ".............")),
-			Map.entry("armor", icon("Armor",
-					".............", ".###.....###.", "#####...#####", "######.######", "#############", "###+#####+###", "##.+#####+.##",
-					"...+#####+...", "...+#####+...", "...+#####+...", "...+#####+...", "....#####....", ".............")));
+	private static final Map<String, String> LABELS = Map.ofEntries(
+			Map.entry("fast_world_load", "Fast loading"),
+			Map.entry("quick_start", "Quick start"),
+			Map.entry("crowds", "Servers"),
+			Map.entry("fast_drawing", "Fast draw"),
+			Map.entry("fast_worlds", "Own worlds"),
+			Map.entry("smooth_motion", "Smoother"),
+			Map.entry("low_latency", "Less delay"),
+			Map.entry("fewer_freezes", "Fewer freezes"),
+			Map.entry("background_fps", "Idle limit"),
+			Map.entry("particles", "Cut particles"),
+			Map.entry("zoom", "Zoom"),
+			Map.entry("fullbright", "Fullbright"),
+			Map.entry("clear_view", "Clear view"),
+			Map.entry("block_outline", "Block outline"),
+			Map.entry("shaders", "Shaders"),
+			Map.entry("title_screen", "Title screen"),
+			Map.entry("motion_blur", "Motion blur"),
+			Map.entry("fog", "Fog editor"),
+			Map.entry("no_fog", "No fog"),
+			Map.entry("capes", "Capes"),
+			Map.entry("sprint_toggle", "Toggle sprint"),
+			Map.entry("freelook", "Freelook"),
+			Map.entry("freecam", "Freecam"),
+			Map.entry("crosshair", "Crosshair"),
+			Map.entry("screenshots", "Screenshots"),
+			Map.entry("keep_playing", "Keep playing"),
+			Map.entry("auto_clicker", "Auto clicker"),
+			Map.entry("anti_drop", "Anti-drop"),
+			Map.entry("name_changer", "Name changer"),
+			Map.entry("sidebar_and_chat", "Sidebar, chat"),
+			Map.entry("items", "Item counter"),
+			Map.entry("saturation", "Saturation"),
+			Map.entry("fps", "FPS"),
+			Map.entry("cps", "CPS"),
+			Map.entry("coordinates", "Coords"),
+			Map.entry("ping", "Ping"),
+			Map.entry("tps", "TPS"),
+			Map.entry("clock", "Clock"),
+			Map.entry("effects", "Potion timer"),
+			Map.entry("keystrokes", "Keystrokes"),
+			Map.entry("armor", "Armor"),
+			Map.entry("crystal_optimizer", "Crystals"),
+			Map.entry("anchor_optimizer", "Anchors"),
+			Map.entry("consumable_optimizer", "Fast eating"),
+			Map.entry("shield_fixes", "Shield fixes"),
+			Map.entry("shield_status", "Shield status"),
+			Map.entry("totem_counter", "Totem counter"),
+			Map.entry("shulker_tooltip", "Shulkers"),
+			Map.entry("hitboxes", "Hitboxes"),
+			Map.entry("skin_layers", "3D skins"));
 
 	/** Other words players use for a feature, for the search. */
 	private static final Map<String, String> WORDS = Map.ofEntries(
 			Map.entry("crowds", "crowd lobby hypixel multiplayer fps lag"),
 			Map.entry("motion_blur", "smooth camera shader"),
 			Map.entry("fog", "mist haze render distance"),
-			Map.entry("capes", "cloak cosmetics skin"),
+			Map.entry("no_fog", "mist haze remove clear nether render distance"),
+			Map.entry("capes", "cloak cosmetics skin animated moving"),
 			Map.entry("shaders", "iris beryl pack graphics light sun shadow water"),
 			Map.entry("fast_world_load", "world load speed"),
 			Map.entry("quick_start", "startup launch boot loading screen"),
 			Map.entry("smooth_motion", "smooth stutter lag"),
 			Map.entry("low_latency", "low latency input lag response"),
+			Map.entry("fewer_freezes", "stutter lag spike hitch smooth"),
 			Map.entry("background_fps", "alt tab minimized afk max framerate"),
 			Map.entry("particles", "more fps boost lag effects"),
 			Map.entry("zoom", "optifine spyglass"),
 			Map.entry("fullbright", "night vision brightness gamma dark light"),
-			Map.entry("low_fire", "burning flames"),
-			Map.entry("block_outline", "overlay highlight selection colour"),
+			Map.entry("clear_view", "low fire lowfire burning flames no explosion particles smaller small totem pop animation shield sword swords explosion sounds mute texture pack"),
+			Map.entry("block_outline", "overlay highlight selection colour xray x-ray hidden edges"),
 			Map.entry("title_screen", "theme color colour main menu background"),
-			Map.entry("sprint_toggle", "auto sprint run running sneak crouch hold"),
+			Map.entry("sprint_toggle", "auto sprint toggle run running sneak crouch hold"),
+			Map.entry("freelook", "free look alt look around perspective 360 camera f5 third person"),
+			Map.entry("freecam", "free cam camera fly spectator drone detach"),
 			Map.entry("crosshair", "aim cursor reticle dot"),
+			Map.entry("name_changer", "namechanger nick nickname hide name alias streamer username"),
 			Map.entry("sidebar_and_chat", "scoreboard score history messages"),
-			Map.entry("server_lock", "rules ban allowed hypixel mcc"),
+			Map.entry("screenshots", "screenshot picture photo camera gallery viewer f2 copy folder"),
+			Map.entry("keep_playing", "loading screen resource texture pack reload transparent background pause"),
+			Map.entry("anti_drop", "antidrop lock items throw keep sword"),
+			Map.entry("auto_clicker", "autoclicker click macro afk farm attack use"),
 			Map.entry("items", "items totem golden apple pearl arrow count inventory"),
-			Map.entry("food", "saturation hunger eat"),
+			Map.entry("saturation", "food hunger eat appleskin"),
 			Map.entry("fps", "frames performance counter framerate"),
 			Map.entry("cps", "clicks per second mouse"),
 			Map.entry("coordinates", "coords xyz position direction"),
 			Map.entry("ping", "ms delay latency"),
+			Map.entry("tps", "ticks per second server lag speed"),
 			Map.entry("clock", "real time"),
-			Map.entry("effects", "potions potion effects status"),
+			Map.entry("effects", "potions potion effects status effect timer"),
 			Map.entry("keystrokes", "wasd keyboard mouse"),
-			Map.entry("armor", "armour durability gear"));
+			Map.entry("armor", "armour durability gear uku"),
+			Map.entry("crystal_optimizer", "marlow marlows crystal optimizer end cpvp pvp"),
+			Map.entry("anchor_optimizer", "hero heros anchor optimizer respawn glowstone cpvp pvp"),
+			Map.entry("consumable_optimizer", "walksy consumable optimizer food eat golden apple gapple ping pvp"),
+			Map.entry("shield_fixes", "walksy block sound pvp"),
+			Map.entry("shield_status", "walksy shield statuses color broken disabled axe pvp"),
+			Map.entry("totem_counter", "uku totems undying pops pvp"),
+			Map.entry("shulker_tooltip", "shulker box tooltip preview inside chest"),
+			Map.entry("hitboxes", "hit box combat f3 b aim red pvp"),
+			Map.entry("skin_layers", "3d skin layers hat jacket"));
 
 	private Icons() {}
 
 	static String label(Module m) {
-		Icon icon = ALL.get(m.id);
-		return icon == null ? m.name : icon.label;
+		return LABELS.getOrDefault(m.id, m.name);
 	}
 
 	/** The label and everything else the search should find this feature by. */
@@ -174,17 +121,9 @@ final class Icons {
 		return m.category == Module.Category.HUD ? words + " hud size bigger smaller" : words;
 	}
 
-	/** Draws the picture with its top left corner at x, y and cells of the given size. */
-	static void draw(Draw draw, Module m, int x, int y, int cell, int color, int second) {
-		Icon icon = ALL.get(m.id);
-		if (icon == null) {
-			draw.push(x + SIZE * cell / 2 - 3 * cell / 2, y + 2 * cell, cell);
-			draw.plainText(m.name.substring(0, 1), 0, 0, color);
-			draw.pop();
-			return;
-		}
-		for (Run run : icon.runs) {
-			draw.fill(x + run.x * cell, y + run.y * cell, x + (run.x + run.length) * cell, y + (run.y + 1) * cell, run.second ? second : color);
-		}
+	/** Paints the picture with its top left corner at x, y. Some of its lines have the second color. */
+	static void paint(Paint paint, Module m, float x, float y, float size, int color, int second) {
+		if (paint.hasIcon(m.id)) paint.icon(m.id, x, y, size, color, second);
+		else paint.centered(m.name.substring(0, 1), x + size / 2, y + size / 2, size, true, color);
 	}
 }

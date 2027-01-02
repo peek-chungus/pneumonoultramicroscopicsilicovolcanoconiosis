@@ -15,13 +15,14 @@ public enum CrosshairShape {
 	 * and see-through colors get darker where two of them meet.
 	 *
 	 * @param gap between the middle and the arms. The circle and the dot have none
+	 * @param outline how many pixels it is thick, or 0 for none
 	 */
-	public List<Part> parts(int size, int thickness, int gap, boolean dot, boolean outline) {
-		int reach = size + thickness + gap + 1;
+	public List<Part> parts(int size, int thickness, int gap, boolean dot, int outline) {
+		int reach = size + thickness + gap + outline;
 		int[][] pixels = new int[2 * reach][2 * reach];
 		for (int y = -reach; y < reach; y++) {
 			for (int x = -reach; x < reach; x++) {
-				pixels[y + reach][x + reach] = covers(x, y, 0, size, thickness, gap, dot) ? 1 : outline && covers(x, y, 1, size, thickness, gap, dot) ? 2 : 0;
+				pixels[y + reach][x + reach] = covers(x, y, 0, size, thickness, gap, dot) ? 1 : outline > 0 && covers(x, y, outline, size, thickness, gap, dot) ? 2 : 0;
 			}
 		}
 		return blocks(pixels, reach);

@@ -5,9 +5,11 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.WideView;
 import dev.pneumono.client.vulkan.DrawLists;
+import dev.pneumono.client.vulkan.Rebuilds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.vulkanmod.render.chunk.WorldRenderer;
+import net.vulkanmod.render.chunk.graph.SectionGraph;
 import net.vulkanmod.vulkan.Renderer;
 import net.vulkanmod.vulkan.shader.Pipeline;
 import net.vulkanmod.vulkan.shader.descriptor.UBO;
@@ -22,10 +24,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Mixin(value = WorldRenderer.class, remap = false)
-abstract class WorldRendererMixin {
+abstract class WorldRendererMixin implements Rebuilds.Has {
 	@Shadow private ClientLevel level;
+	@Shadow private SectionGraph sectionGraph;
+	@Unique private boolean pneumono$searched;
 	/** The values that the pieces of land share, while they get drawn. */
 	@Unique private final List<UBO> pneumono$shared = new ArrayList<>();
+
+	@Shadow
+	public abstract void scheduleGraphUpdate();
 
 	/**
 	 * With every respawn and every way into another world, VulkanMod made its grid for all the chunks in view twice. The first one
@@ -40,6 +47,28 @@ abstract class WorldRendererMixin {
 	@Inject(method = "allChanged", at = @At("RETURN"))
 	private void pneumono$made(CallbackInfo info) {
 		DrawLists.worldIsReady();
+	}
+
+	@Override
+	public Rebuilds pneumono$rebuilds() {
+		return (Rebuilds) sectionGraph;
+	}
+
+	/** Parts of the world that left at one end were just put to the other end, so what the last search found is wrong. */
+	@Inject(method = "setupRenderer", at = @At(value = "INVOKE", target = "Lnet/vulkanmod/render/chunk/SectionGrid;repositionCamera(DD)V"))
+	private void pneumono$searchAfterMove(CallbackInfo info) {
+		scheduleGraphUpdate();
+	}
+
+	@Inject(method = "setupRenderer", at = @At(value = "INVOKE", target = "Lnet/vulkanmod/render/chunk/graph/SectionGraph;update"))
+	private void pneumono$search(CallbackInfo info) {
+		pneumono$searched = true;
+	}
+
+	@Inject(method = "setupRenderer", at = @At("RETURN"))
+	private void pneumono$rebuildWithoutSearch(CallbackInfo info) {
+		if (!pneumono$searched) pneumono$rebuilds().pneumono$withoutSearch();
+		pneumono$searched = false;
 	}
 
 	/** VulkanMod draws the land in pieces, and wrote down the camera, the fog and so on again for each piece. Now all pieces use the first one's. */

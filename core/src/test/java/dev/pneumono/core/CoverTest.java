@@ -71,7 +71,7 @@ class CoverTest {
 			int[] limits = {random.nextInt(LOWEST, HIGHEST), random.nextInt(LOWEST, HIGHEST)};
 			IntPredicate heights = y -> y >= limits[0] && y <= limits[1];
 			Rule<String> rules = rule(random, 5, heights);
-			Set<Integer> biomes = new HashSet<>(IntStream.range(0, random.nextInt(1, 4)).mapToObj(n -> random.nextInt(5)).toList());
+			Set<Integer> biomes = new HashSet<>(IntStream.range(0, random.nextInt(4)).mapToObj(n -> random.nextInt(5)).toList());
 			Cover<String> cover = new Cover<>(rules, biomes, LOWEST, HIGHEST);
 			for (int column = 0; column < 10; column++) {
 				Block block = new Block();
@@ -85,7 +85,7 @@ class CoverTest {
 					block.above = 1 + random.nextInt(random.nextInt(1, 40));
 					block.below = 1 + random.nextInt(random.nextInt(1, 40));
 					block.water = random.nextBoolean() ? Cover.DRY : block.y + block.above + random.nextInt(12);
-					block.biome = List.copyOf(biomes).get(random.nextInt(biomes.size()));
+					block.biome = biomes.isEmpty() ? random.nextInt(5) : List.copyOf(biomes).get(random.nextInt(biomes.size()));
 					block.cold = random.nextBoolean();
 					for (int i = 0; i < 3; i++) {
 						block.noises[i] = random.nextDouble() * 2 - 1;

@@ -12,20 +12,33 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import com.mojang.blaze3d.platform.Window;
 import dev.pneumono.core.UiScale;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.minecraft.client.CameraType;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.debug.DebugScreenEntries;
+import net.minecraft.client.gui.components.debug.DebugScreenEntryStatus;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Util;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Unit;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.ChatVisiblity;
 
 import java.lang.reflect.Field;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -55,10 +68,24 @@ public final class Game {
 		return Minecraft.getInstance().gui.getChat();
 	}
 
+	/** What a text says, without its looks. */
+	public static String plain(FormattedText text) {
+		return text.getString();
+	}
+
+	/** Goes through the parts of a text with their looks. */
+	public static void visit(FormattedText text, FormattedText.StyledContentConsumer<Unit> parts) {
+		text.visit(parts, Style.EMPTY);
+	}
+
 	/** Has the game look again whether VSync should be on. A benchmark runs without it, whatever the player has set. */
 	public static void vsyncChanged() {
-		Minecraft minecraft = Minecraft.getInstance();
-		minecraft.getWindow().updateVsync(!Benchmark.running() && minecraft.options.enableVsync().get());
+		Minecraft.getInstance().getWindow().updateVsync(Benchmark.vsync());
+	}
+
+	/** Draws all land from scratch. */
+	public static void redrawLand() {
+		Minecraft.getInstance().levelRenderer.allChanged();
 	}
 
 	/** Whether the loading screen with the logo is still up. */
@@ -87,6 +114,16 @@ public final class Game {
 		minecraft.getNarrator().saySystemQueued(Component.literal(title + ". " + text));
 	}
 
+	/** Plays one of the client's own sounds, to this player only. */
+	public static void playSound(Identifier sound, float volume) {
+		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(sound), 1, volume));
+	}
+
+	/** Shows a folder in the file manager. */
+	public static void openFolder(Path folder) {
+		Util.getPlatform().openPath(folder);
+	}
+
 	/** Shows a line above the hotbar for a moment. An empty one takes it away. */
 	public static void showStatus(String text) {
 		Minecraft.getInstance().gui.setOverlayMessage(Component.literal(text), false);
@@ -98,6 +135,16 @@ public final class Game {
 	/** Whether the F3 screen is open. It fills the corners, so the HUD makes way. Hitboxes and chunk borders alone do not. */
 	public static boolean debugScreen() {
 		return Minecraft.getInstance().debugEntries.isOverlayVisible();
+	}
+
+	/** Whether the player has the boxes on that {@link #showHitboxes} switches. */
+	public static boolean hitboxes() {
+		return Minecraft.getInstance().debugEntries.getStatus(DebugScreenEntries.ENTITY_HITBOXES) == DebugScreenEntryStatus.ALWAYS_ON;
+	}
+
+	/** The boxes around everything that moves, the same as F3 and B. The game saves this. */
+	public static void showHitboxes(boolean show) {
+		Minecraft.getInstance().debugEntries.setStatus(DebugScreenEntries.ENTITY_HITBOXES, show ? DebugScreenEntryStatus.ALWAYS_ON : DebugScreenEntryStatus.NEVER);
 	}
 
 	/** The size of the client's menus and HUD next to the game's own GUI. */
@@ -125,6 +172,15 @@ public final class Game {
 		return Minecraft.getInstance().gameRenderer.getMainCamera().entity();
 	}
 
+	/** What F5 does, but to this view. */
+	public static void setView(CameraType view) {
+		Minecraft minecraft = Minecraft.getInstance();
+		boolean first = minecraft.options.getCameraType().isFirstPerson();
+		minecraft.options.setCameraType(view);
+		if (first != view.isFirstPerson()) minecraft.gameRenderer.checkEntityPostEffect(view.isFirstPerson() ? minecraft.getCameraEntity() : null);
+		minecraft.levelRenderer.needsUpdate();
+	}
+
 	public static float fov() {
 		return ZoomState.lastFov();
 	}
@@ -132,6 +188,26 @@ public final class Game {
 	/** The key or mouse button the player put this on. */
 	public static InputConstants.Key boundKey(KeyMapping mapping) {
 		return KeyBindingHelper.getBoundKeyOf(mapping);
+	}
+
+	/** Whether the key is down right now, also while a screen is open. */
+	public static boolean held(KeyMapping mapping) {
+		InputConstants.Key key = boundKey(mapping);
+		int value = key.getValue();
+		if (key.equals(InputConstants.UNKNOWN)) return false;
+		return switch (key.getType()) {
+			case MOUSE -> GLFW.glfwGetMouseButton(Minecraft.getInstance().getWindow().handle(), value) == GLFW.GLFW_PRESS;
+			case KEYSYM -> InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), value);
+			default -> false;
+		};
+	}
+
+	/** A command for the chat that the server never hears of. */
+	public static void registerCommand(String name, Runnable run) {
+		ClientCommandRegistrationCallback.EVENT.register((commands, registries) -> commands.register(ClientCommandManager.literal(name).executes(context -> {
+			run.run();
+			return 1;
+		})));
 	}
 
 	/** Whether a boss is thickening the fog. */

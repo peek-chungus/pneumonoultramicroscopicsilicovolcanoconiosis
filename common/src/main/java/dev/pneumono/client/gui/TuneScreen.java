@@ -117,16 +117,18 @@ public final class TuneScreen extends ClientScreen {
 		int full = right() - left();
 		button("Low-end mode: " + (lowEnd ? "On" : "Off"), left(), narrow ? y - BUTTON_ROW : y, narrow ? full : 108, 20, () -> AutoTune.setLowEnd(!lowEnd));
 		if (!changed && !lines.isEmpty()) {
-			button("Use these settings", narrow ? left() : left() + 112, narrow ? y - 2 * BUTTON_ROW : y, narrow ? full : 108, 20, () -> AutoTune.tune(pick.level()));
+			Button use = button("Use these settings", narrow ? left() : left() + 112, narrow ? y - 2 * BUTTON_ROW : y, narrow ? full : 108, 20, () -> AutoTune.tune(pick.level()));
+			ButtonLook.set(use, new ButtonLook(ButtonLook.Kind.MAIN, null, null));
 		}
 		int close = narrow ? full : 80;
-		addRenderableWidget(Button.builder(Component.literal(changed || lines.isEmpty() ? "Done" : "Not now"), b -> onClose()).bounds(right() - close, y, close, 20).build());
+		Button done = addRenderableWidget(Button.builder(Component.literal(changed || lines.isEmpty() ? "Done" : "Not now"), b -> onClose()).bounds(right() - close, y, close, 20).build());
+		if (changed || lines.isEmpty()) ButtonLook.set(done, new ButtonLook(ButtonLook.Kind.MAIN, null, null));
 		if (!narrow) button(list ? "Hide details" : "Details", right() - 72, top() + 4, 72, 16, () -> details = !details);
 		if (changed) button("Undo everything", list ? right() - 172 : right() - 96, list || narrow ? top() + 4 : textTop() + 20, 96, 16, AutoTune::undoAll);
 	}
 
-	private void button(String label, int x, int y, int width, int height, Runnable action) {
-		addRenderableWidget(Button.builder(Component.literal(label), b -> {
+	private Button button(String label, int x, int y, int width, int height, Runnable action) {
+		return addRenderableWidget(Button.builder(Component.literal(label), b -> {
 			action.run();
 			scroll = 0;
 			rebuildWidgets();
@@ -146,39 +148,52 @@ public final class TuneScreen extends ClientScreen {
 
 	@Override
 	protected void drawUnder(Draw draw, int mouseX, int mouseY) {
-		Backdrop.window(draw, left() - 6, top(), right() + 6, buttonTop() + 25);
+		Paint paint = Paint.on(draw);
+		Shapes.panel(paint, Theme.current(), left() - 8, top(), right() - left() + 16, buttonTop() + 27 - top());
+		paint.done();
 	}
 
 	@Override
 	protected void drawOver(Draw draw, int mouseX, int mouseY) {
 		Theme theme = Theme.current();
-		draw.plainText("Auto-tune", left(), top() + 8, theme.accent);
-		if (narrow()) {
-			draw.plainText(suggested, left(), top() + 23, theme.accent);
-			draw.plainText(heading, left(), top() + 33, theme.text);
+		Paint paint = Paint.on(draw);
+		boolean narrow = narrow();
+		// "Undo everything" needs the room.
+		if (!narrow) paint.icon("boost", left(), top() + 7, 10, theme.accent, theme.text);
+		paint.text("Auto-tune", narrow ? left() : left() + 14, top() + 12, Shapes.HEADING, true, theme.text);
+		if (narrow) {
+			Shapes.line(paint, suggested, left(), top() + 23, theme.accent);
+			Shapes.line(paint, heading, left(), top() + 33, theme.text);
+			paint.done();
 			return;
 		}
-		draw.plainText(gpuLine, left(), top() + 22, theme.text);
-		if (details) draw.plainText(restLine, left(), top() + 33, theme.dim);
-		draw.plainText(suggested, left(), textTop(), theme.accent);
-		draw.plainText(reasonsLine, left(), textTop() + 11, theme.dim);
-		draw.plainText(heading, left(), textTop() + 24, theme.text);
+		Shapes.line(paint, gpuLine, left(), top() + 22, theme.text);
+		if (details) Shapes.line(paint, restLine, left(), top() + 33, theme.dim);
+		Shapes.line(paint, suggested, left(), textTop(), theme.accent);
+		Shapes.line(paint, reasonsLine, left(), textTop() + 11, theme.dim);
+		Shapes.line(paint, heading, left(), textTop() + 24, theme.text);
+		int track = bottom() - listTop();
+		if (details && maxScroll() > 0) {
+			float all = lines.size() * ROW, from = (float) (scroll / all);
+			Shapes.scrollBar(paint, theme, right() + 3, listTop(), track, from, from + track / all);
+		}
+		paint.done();
 		if (!details) return;
 		draw.clip(left(), listTop(), right(), bottom());
+		paint = Paint.on(draw);
 		int y = listTop() - (int) scroll;
 		for (AutoTune.Line line : lines) {
-			draw.fill(left(), y, right(), y + ROW - 1, Theme.mix(theme.panel, theme.hover, 0.45));
-			draw.plainText(line.name(), left() + 4, y + 2, theme.text);
-			draw.plainText(line.after(), right() - 4 - draw.textWidth(line.after()), y + 2, theme.text);
-			draw.plainText(line.before(), left() + 170, y + 2, theme.dim);
+			if (y > listTop() - ROW && y < bottom()) {
+				paint.round(left(), y, right() - left(), ROW - 1, 3, Theme.alpha(theme.text, 14));
+				float middle = y + (ROW - 1) / 2F;
+				paint.text(line.name(), left() + 5, middle, Shapes.TEXT, false, theme.text);
+				paint.text(line.after(), right() - 5 - paint.width(line.after(), Shapes.TEXT, false), middle, Shapes.TEXT, false, theme.accent);
+				paint.text(line.before(), left() + 170, middle, Shapes.TEXT, false, theme.dim);
+			}
 			y += ROW;
 		}
+		paint.done();
 		draw.unclip();
-		if (maxScroll() == 0) return;
-		int track = bottom() - listTop();
-		int bar = track * track / (lines.size() * ROW);
-		int at = listTop() + (int) (scroll / maxScroll() * (track - bar));
-		draw.fill(right() + 2, at, right() + 4, at + bar, theme.accent);
 	}
 
 	private int maxScroll() {
@@ -190,8 +205,7 @@ public final class TuneScreen extends ClientScreen {
 	}
 
 	private String fit(String text) {
-		int max = right() - left();
-		return font.width(text) <= max ? text : font.plainSubstrByWidth(text, max - font.width("...")) + "...";
+		return Paint.fit(text, Shapes.TEXT, false, right() - left(), dots());
 	}
 
 	@Override

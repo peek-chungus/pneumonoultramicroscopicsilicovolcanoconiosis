@@ -35,6 +35,7 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Predicate;
 
 /** Makes the ground of single chunks, with no world around them. */
@@ -66,15 +67,26 @@ final class GroundMaker {
 		// Below zero, a root is not a number
 		DensityFunction root = DensityFunctions.linearUpscale(DensityFunctions.sqrt(hills), 4, 8);
 		OreVeinRule veins = OreVeinRule.VeinType.COPPER.create(DensityFunctions.add(root, DensityFunctions.constant(-0.2F)), DensityFunctions.constant(0.2F), caves);
-		return Map.of("roots_on_top", with(usual, DensityFunctions.max(root, land), usual.materialRule().value()),
-				"roots_below", with(usual, DensityFunctions.min(land, root), usual.materialRule().value()),
-				"roots_choose", with(usual, DensityFunctions.rangeChoice(root, 0, 5, land, higher), MaterialRules.sequence(veins, usual.materialRule().value())));
+		MaterialRule rules = usual.materialRule().value();
+		// Far below the height where the game looks for grass, everywhere or in some places. Only the pillars of the badlands get up there.
+		DensityFunction low = DensityFunctions.yClampedGradient(-64, 96, 1, -1), flat = DensityFunctions.yClampedGradient(-64, 204, 1, -1);
+		return Map.of("sunken", with(usual, low, rules, false),
+				"holes", with(usual, DensityFunctions.rangeChoice(DensityFunctions.noise(noises.getOrThrow(Noises.SURFACE), 6, 0), -9, 0, low, flat), rules, false),
+				"roots_on_top", with(usual, DensityFunctions.max(root, land), rules),
+				"roots_below", with(usual, DensityFunctions.min(land, root), rules),
+				"roots_choose", with(usual, DensityFunctions.rangeChoice(root, 0, 5, land, higher), MaterialRules.sequence(veins, rules)));
 	}
 
 	private static NoiseGeneratorSettings with(NoiseGeneratorSettings usual, DensityFunction land, MaterialRule rules) {
+		return with(usual, land, rules, true);
+	}
+
+	/** @param water the pillars of the badlands don't stand in water */
+	private static NoiseGeneratorSettings with(NoiseGeneratorSettings usual, DensityFunction land, MaterialRule rules, boolean water) {
 		NoiseRouter router = usual.noiseRouter();
 		NoiseRouter other = new NoiseRouter(router.temperature(), router.vegetation(), router.continents(), router.erosion(), router.depth(), router.ridges(), router.chunkSurfaceLevel(), land);
-		return new NoiseGeneratorSettings(usual.noiseSettings(), usual.defaultFluid(), other, Holder.direct(rules), usual.spawnTarget(), usual.seaLevel(), false, usual.aquifers(), false, usual.debugFunctions());
+		return new NoiseGeneratorSettings(usual.noiseSettings(), usual.defaultFluid(), other, Holder.direct(rules), usual.spawnTarget(),
+				water ? usual.seaLevel() : usual.noiseSettings().minY(), false, water ? usual.aquifers() : Optional.empty(), false, usual.debugFunctions());
 	}
 
 	ProtoChunk make(ChunkPos place, List<StructureStart> buildings, GroundTest.Mix biomes) {

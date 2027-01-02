@@ -38,8 +38,11 @@ python3 compare.py LAB/ours.jsonl LAB/normal-1.jsonl LAB/normal-2.jsonl
 - `--mobs` uses items on 19 kinds of mobs, such as villagers, piglins and allays. The game swings the arm at once if it
   expects the mob to take the item, and it works that out from its own copy of the mob.
 - `--toggle` adds 13 situations with the sprint and sneak keys set to Toggle, such as opening the inventory, chatting and
-  dying. Normal Minecraft uses its own Toggle options for them. Our client uses its sprint toggle, which
-  `launch-ours-toggle-26.4.1.json` switches on.
+  dying. Normal Minecraft gets them from its options. In our client the sprint toggle of
+  `launch-ours-toggle-26.4.1.json` switches the same options on.
+- `--always-sprint` holds the sprint key down from before joining until the end, and adds 17 situations for it, such as walls,
+  eating, menus, being too hungry and dying. Our client does not press the key. It has to send the same with "Always sprint",
+  which `launch-ours-always-26.4.1.json` switches on.
 - `--crowd` adds a fight between dropped items, item displays, stained glass and thousands of particles. Without a graphics
   card the game gets slow there and bunches up ticks, so compare it with runs that draw the same way.
 - `--duel` adds a fight against a player-like target that runs around the player at the edge of their reach, while the
@@ -87,10 +90,11 @@ ours --out LAB/ours-3.jsonl --only idle --foe
 | Check | What would fail it |
 |---|---|
 | Joining | Different packets or contents while logging in, or while being moved to another server |
-| Custom payloads | A mod announcing itself or its channels |
+| Custom payloads | A mod announcing itself or its channels, except the three channels of AppleSkin (`ALLOWED_CHANNELS`) |
 | Packets per action | A missing or extra attack, click, sprint or movement packet |
 | Order | Packets in an order the normal game never uses, within an action or a tick |
 | Keys and sprinting | Other keys down than in the normal game, or a sprint that starts or stops at another point |
+| Teleports | A teleport of the server that gets two answers, or none |
 | Packets in one tick | Several movements squeezed into one tick |
 | Tick timing | Ticks that run fast, slow or in bursts |
 | Mouse turns | Look angles a real mouse could not produce |
@@ -98,6 +102,9 @@ ours --out LAB/ours-3.jsonl --only idle --foe
 
 The normal game never sends exactly the same packets twice, because keys land on different ticks. So several normal
 recordings set the limits. A change smaller than that spread is not noticed.
+
+The answer to a teleport is left out of the order and the number of packets in a tick. It leaves when the teleport arrives, so
+whether it comes before or after another packet of that tick is chance.
 
 ## Reading Grim's flags
 

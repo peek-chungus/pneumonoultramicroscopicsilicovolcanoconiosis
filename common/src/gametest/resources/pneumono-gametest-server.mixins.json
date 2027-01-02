@@ -2,6 +2,6 @@
 	"required": true,
 	"package": "dev.pneumono.test.server",
 	"compatibilityLevel": "JAVA_21",
-	"mixins": ["ChunkStepMixin", "CreateWorldScreenAccess", "DistanceManagerAccess", "EarlyWorldMixin", "GameTestDataMixin", "PackAnswerProbe", "PlantLightMixin", "PlantOrderMixin", "ServerTimeMixin", "ThrottlingChunkTaskDispatcherAccess"],
+	"mixins": ["BlockChangeProbe", "ChunkStepMixin", "CreateWorldScreenAccess", "DistanceManagerAccess", "EarlyWorldMixin", "GameTestDataMixin", "PackAnswerProbe", "PlantLightMixin", "PlantOrderMixin", "ServerTimeMixin", "ThrottlingChunkTaskDispatcherAccess"],
 	"injectors": {"defaultRequire": 1}
 }

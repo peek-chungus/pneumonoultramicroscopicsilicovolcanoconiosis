@@ -55,6 +55,11 @@ public enum Theme {
 		this.ground = ground;
 	}
 
+	/** Whether its text is dark on a light panel. */
+	public boolean light() {
+		return this == PUMICE;
+	}
+
 	/** The theme every client screen draws with. */
 	public static Theme current() {
 		return source.get();

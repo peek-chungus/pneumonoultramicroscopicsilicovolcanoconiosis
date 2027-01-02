@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -52,6 +53,10 @@ public final class KeptClasses implements IMixinTransformer {
 	private static final String MAIN = "net.minecraft.client.main.Main";
 	/** MixinExtras makes a class in this package when it first needs it. The set has a list of the needed ones under this name. */
 	static final String REFS = "com.llamalad7.mixinextras.sugar.impl.ref.generated.";
+	/** The set has a list under this name of all classes that used lambdas, and behind each the classes that {@link KeptLambdas} made for it. */
+	static final String LAMBDAS = "lambdas";
+	/** The log of the next start says this after a crash that a kept class may have caused. */
+	private static final String BAD_CLASS = "The last game that used them could not use a class: ";
 	/** What the log says about the set. When it is made, the log is closed already. */
 	static final String NOTE = "note";
 	private static final int MAKE_SECONDS = 8;
@@ -198,7 +203,7 @@ public final class KeptClasses implements IMixinTransformer {
 	@Override
 	public byte[] transformClassBytes(String name, String transformedName, byte[] bytes) {
 		if (!begun && name.equals(MAIN)) begin();
-		loaded.incrementAndGet();
+		if (bytes != null) loaded.incrementAndGet();
 		if (!used) return mixin.transformClassBytes(name, transformedName, bytes);
 		ByteBuffer kept = set.get(name);
 		if (kept != null && kept.getInt() == check(bytes)) return kept.hasRemaining() ? copy(kept) : bytes;
@@ -220,7 +225,7 @@ public final class KeptClasses implements IMixinTransformer {
 
 	/** The kept classes that Mixin made up. The names of the ones in this start may be others. */
 	List<String> madeUp() {
-		return set.names().stream().filter(name -> !name.equals(REFS) && !name.equals(NOTE) && set.get(name).getInt() == 0).toList();
+		return set.names().stream().filter(name -> !name.equals(REFS) && !name.equals(NOTE) && !name.equals(LAMBDAS) && set.get(name).getInt() == 0).toList();
 	}
 
 	private boolean left(String name) {
@@ -234,6 +239,12 @@ public final class KeptClasses implements IMixinTransformer {
 	static boolean needsMixin(String name) {
 		KeptClasses kept = installed;
 		return kept != null && kept.used ? kept.left(name) : EarlyStart.changedByMods(name);
+	}
+
+	/** Whether this start doesn't need Mixin for any class of the game. */
+	static boolean complete() {
+		KeptClasses kept = installed;
+		return kept != null && kept.used && kept.left.isEmpty();
 	}
 
 	static int check(byte[] bytes) {
@@ -288,32 +299,77 @@ public final class KeptClasses implements IMixinTransformer {
 		if (kept != null && kept.fingerprint != null && !kept.stopping.getAndSet(true)) Runtime.getRuntime().addShutdownHook(new Thread(kept::stopped, "pneumono kept classes"));
 	}
 
-	public static void crashed() {
+	public static void crashed(Throwable problem) {
 		KeptClasses kept = installed;
-		if (kept != null) kept.crashed = true;
+		if (kept == null) return;
+		kept.crashed = true;
+		int depth = 0;
+		for (Throwable cause = problem; kept.used && cause != null && depth < 20; cause = cause.getCause(), depth++) {
+			if (!(cause instanceof LinkageError)) continue;
+			try {
+				kept.set.fail(kept.fingerprint, BAD_CLASS + cause);
+			} catch (IOException e) {
+				// The next start notices that this game didn't end well.
+			}
+			return;
+		}
 	}
 
 	private void stopped() {
 		if (crashed) return;
 		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(END_SECONDS);
 		try {
-			if (broken) set.fail(fingerprint, "A class wasn't what it was when the changes to it were kept");
-			else if (used) set.giveBack();
-			else if (set.wanted(fingerprint)) make();
-			if (set.fits(fingerprint) && !broken) ArchiveRequest.send(this, loaded.get(), deadline);
+			if (broken) {
+				set.fail(fingerprint, "A class wasn't what it was when the changes to it were kept");
+				return;
+			}
+			if (used) set.giveBack();
+			Set<String> hosts = hosts();
+			if (used ? tooFew(hosts) : set.wanted(fingerprint)) make(hosts);
+			if (set.fits(fingerprint)) ArchiveRequest.send(this, loaded.get(), deadline);
 		} catch (IOException | InterruptedException | JMException | RuntimeException e) {
 			// The next start does without, and tries again when it stops.
 		}
 	}
 
-	private void make() throws IOException, InterruptedException {
+	private void make(Set<String> hosts) throws IOException, InterruptedException {
 		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(MAKE_SECONDS);
 		try {
-			set.save(fingerprint, inBackground(() -> new KeptClassesMaker(mixin, targets).make(deadline)).get(MAKE_SECONDS + 1, TimeUnit.SECONDS));
+			set.save(fingerprint, inBackground(() -> new KeptClassesMaker(mixin, targets).make(hosts, deadline)).get(MAKE_SECONDS + 1, TimeUnit.SECONDS));
 			findLeft();
 		} catch (ExecutionException | TimeoutException e) {
 			set.fail(fingerprint, "They could not be made: " + (e.getCause() == null ? e : e.getCause()));
 		}
+	}
+
+	/** The classes that used lambdas in this game or an earlier one. None after a game that crashed because of a class, in case it was one of theirs. */
+	private Set<String> hosts() {
+		String failure = set.failure(fingerprint);
+		if (failure != null && failure.startsWith(BAD_CLASS) || "false".equals(System.getProperty("pneumono.keepLambdas"))) return Set.of();
+		Set<String> hosts = new TreeSet<>(lambdas().keySet());
+		try {
+			hosts.addAll(KeptLambdas.hosts(ArchiveRequest.inMemory().getOrDefault("knot", List.of())));
+		} catch (JMException | RuntimeException e) {
+			// Not every Java can say which classes it has. Then no lambdas are added, and the changed classes are kept all the same.
+		}
+		return hosts;
+	}
+
+	/** The first games may not get further than the title screen, and later ones use more lambdas. A set without any has none for a reason. */
+	private static boolean tooFew(Set<String> hosts) {
+		int kept = lambdas().size();
+		return kept > 0 && hosts.size() > kept * 1.1;
+	}
+
+	/** All classes that used lambdas, and for each the classes with those that are kept. */
+	static Map<String, List<String>> lambdas() {
+		Map<String, List<String>> all = new TreeMap<>();
+		KeptClasses kept = installed;
+		if (kept != null && kept.used) kept.text(LAMBDAS).lines().forEach(line -> {
+			String[] names = line.split(" ");
+			all.put(names[0], List.of(names).subList(1, names.length));
+		});
+		return all;
 	}
 
 	static Object get(Object from, String name) throws ReflectiveOperationException {

@@ -11,12 +11,32 @@
 EntityCulling starts with `tickCulling` off. When it is on, hidden mobs and minecarts update less often, so one can briefly be in an old
 position when you turn around. Turning it off costs some speed near big mob farms.
 
+AppleSkin shows the saturation. Our Saturation tile switches it through the part of AppleSkin that is made for other mods
+(`AppleSkinSwitch`), so the player's own settings in `config/appleskin.json5` stay as they are.
+
+uku's Armor HUD shows the armor. Our Armor tile switches it (`UkuArmorMixin`), and the dots on the tile open its own settings. It
+starts on the right of the hotbar, with a number above each piece that says how much durability is left. Its library ukulib starts with
+`buttonInOptions` off. That button would be in Minecraft's menus, and on 1.21.11 it asks Mojang for the skin of the mod's author.
+
+The mods for PvP are switched by the classes in `client/mods`. Off means that the game is as if the mod was not there. Where a mod has a switch
+of its own, ours sets it. Three of them tell servers about themselves, and only do so while they are on. Things to know:
+
+- WalksyLib (for Consumable Optimizer, Shield Fixes and Shield Statuses) would look for updates at every start and could install them. The client stops that.
+- Shulker Box Tooltip would ask servers for more than they send to normal Minecraft, such as what is in your ender chest. The client keeps that part off.
+  In our packs Alt alone shows everything in a box, instead of Shift and Alt.
+- Shield Statuses starts with half see-through colors (`"a": 128`). One looks through the front and the back of a shield, so it looks 75% solid.
+- Status Effect Timer and Marlow's Crystal Optimizer are not listed for 26.4.1, only for 26.4. `statuseffecttimer:26.4` in `mods.json` takes that file.
+- Hero's Anchor Optimizer, Consumable Optimizer and Shield Fixes have no version for 26.4.1.
+
 ## Mods that players add
 
-The `1.21.11` pack draws with VulkanMod, and a mod that draws with OpenGL itself can't run there. These were tried and crash the game: Xaero's
-Minimap, Xaero's World Map, Physics Mod and Cubes Without Borders at the start, Flashback and Distant Horizons when a world opens, and Essential
-as soon as it shows something of its own. The client stops before that and says in a window what to do. All of them work in the `1.21.11-sodium`
-pack. The list is in `VulkanClash`. To try a newer version of one, add `-Dpneumono.allowClashes=true` to the Java options.
+The `1.21.11` pack draws with VulkanMod, and a mod that draws with OpenGL itself can't run there. These were tried and crash the game: Physics
+Mod and Cubes Without Borders at the start, Flashback and Distant Horizons when a world opens, and Essential as soon as it shows something of
+its own. The client stops before that and says in a window what to do. All of them work in the `1.21.11-sodium` pack. The list is in
+`VulkanClash`. To try a newer version of one, add `-Dpneumono.allowClashes=true` to the Java options.
+
+Xaero's Minimap and World Map draw with OpenGL too, but the client does that part with Vulkan for them (`MapPictures`), so they run. If a
+future version of them works in another way inside, the window comes for it as well.
 
 ## Shaders
 
@@ -87,6 +107,10 @@ That makes a GitHub release and updates the `pack` branch, which installed copie
 after that, so a player usually gets a new version the second time they click Launch. The [launcher](../launcher/README.md) is part of the
 release too. It has its own list of the mods inside, made from the same `lock.json`.
 A version can only be published once.
+
+This only works while the repository is public. Installed copies download our jar from its releases and look for updates on its `pack`
+branch, without signing in. If it becomes private, those have to move to a public place first (`REPO` in `build_pack.py`). Packs made with
+`--private` download nothing from it.
 
 ## How updating works
 

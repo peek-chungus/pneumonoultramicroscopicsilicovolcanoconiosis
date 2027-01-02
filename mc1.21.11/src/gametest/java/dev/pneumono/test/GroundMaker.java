@@ -67,7 +67,11 @@ final class GroundMaker {
 		DensityFunction higher = DensityFunctions.add(DensityFunctions.yClampedGradient(-64, 320, 1, -1), hills);
 		// Far out these are not numbers
 		DensityFunction islands = DensityFunctions.interpolated(DensityFunctions.endIslands(0));
-		return Map.of("islands_on_top", with(usual, DensityFunctions.max(land, DensityFunctions.add(islands, DensityFunctions.yClampedGradient(0, 200, 0.5, -0.5))), veins),
+		// Far below the height where the game looks for grass, everywhere or in some places. Only the pillars of the badlands get up there.
+		DensityFunction low = DensityFunctions.yClampedGradient(-64, 96, 1, -1), flat = DensityFunctions.yClampedGradient(-64, 204, 1, -1);
+		return Map.of("sunken", with(usual, low, veins, false),
+				"holes", with(usual, DensityFunctions.rangeChoice(DensityFunctions.noise(noises.getOrThrow(Noises.SURFACE), 6, 0), -9, 0, low, flat), veins, false),
+				"islands_on_top", with(usual, DensityFunctions.max(land, DensityFunctions.add(islands, DensityFunctions.yClampedGradient(0, 200, 0.5, -0.5))), veins),
 				"islands_choose", with(usual, DensityFunctions.rangeChoice(islands, -1, 1, land, higher), DensityFunctions.add(veins, DensityFunctions.mul(islands, zero))),
 				// Without a number in the layer where it starts and ends
 				"gap", with(usual, DensityFunctions.max(land, DensityFunctions.yClampedGradient(60, 60, 1, 0.5)), veins),
@@ -78,11 +82,16 @@ final class GroundMaker {
 	}
 
 	private static NoiseGeneratorSettings with(NoiseGeneratorSettings usual, DensityFunction land, DensityFunction veins) {
+		return with(usual, land, veins, true);
+	}
+
+	/** @param water the pillars of the badlands don't stand in water */
+	private static NoiseGeneratorSettings with(NoiseGeneratorSettings usual, DensityFunction land, DensityFunction veins, boolean water) {
 		NoiseRouter router = usual.noiseRouter();
 		NoiseRouter other = new NoiseRouter(router.barrierNoise(), router.fluidLevelFloodednessNoise(), router.fluidLevelSpreadNoise(), router.lavaNoise(), router.temperature(), router.vegetation(),
 				router.continents(), router.erosion(), router.depth(), router.ridges(), router.preliminarySurfaceLevel(), land, veins, router.veinRidged(), router.veinGap());
-		return new NoiseGeneratorSettings(usual.noiseSettings(), usual.defaultBlock(), usual.defaultFluid(), other, usual.surfaceRule(), usual.spawnTarget(), usual.seaLevel(),
-				false, usual.aquifersEnabled(), usual.oreVeinsEnabled(), false);
+		return new NoiseGeneratorSettings(usual.noiseSettings(), usual.defaultBlock(), usual.defaultFluid(), other, usual.surfaceRule(), usual.spawnTarget(),
+				water ? usual.seaLevel() : usual.noiseSettings().minY(), false, water && usual.aquifersEnabled(), usual.oreVeinsEnabled(), false);
 	}
 
 	ProtoChunk make(ChunkPos place, List<StructureStart> buildings, GroundTest.Mix mix) {

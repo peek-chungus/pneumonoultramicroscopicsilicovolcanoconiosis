@@ -31,7 +31,7 @@ abstract class DrawProbe {
 	}
 
 	@Inject(method = "push", at = @At("HEAD"))
-	private void pneumono$push(int x, int y, float scale, CallbackInfo info) {
+	private void pneumono$push(float x, float y, float scale, CallbackInfo info) {
 		Drawn.push(x, y, scale);
 	}
 

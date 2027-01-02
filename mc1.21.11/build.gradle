@@ -4,26 +4,20 @@ plugins {
 
 apply from: rootProject.file('gradle/client.gradle')
 
-repositories {
-	exclusiveContent {
-		forRepository {
-			maven {
-				name = 'Modrinth'
-				url = 'https://api.modrinth.com/maven'
-			}
-		}
-		filter {
-			includeGroup 'maven.modrinth'
-		}
-	}
-}
-
 dependencies {
 	mappings loom.officialMojangMappings()
 	// VulkanMod 0.6.8 and the Vulkan and shader parts of the graphics library in it. Only names from it are used, our jar contains none of it.
 	modCompileOnly 'maven.modrinth:vulkanmod:hWKRTXbQ'
 	compileOnly 'org.lwjgl:lwjgl-vulkan:3.3.3'
 	compileOnly 'org.lwjgl:lwjgl-shaderc:3.3.3'
+	modCompileOnly 'maven.modrinth:appleskin:59ti1rvg'
+	modCompileOnly 'maven.modrinth:ukus-armor-hud:ZDZWmIsH'
+	modCompileOnly 'maven.modrinth:ukulib:t9ZJ7RPT'
+	modCompileOnly 'maven.modrinth:marlow-crystal-optimizer:Wzw6RsOc'
+	modCompileOnly 'maven.modrinth:3dskinlayers:3hDVDLMp'
+	modCompileOnly 'maven.modrinth:walksylib:rmyD3CZv'
+	modCompileOnly 'maven.modrinth:totemcounter:eRAPu7Ge'
+	modCompileOnly 'maven.modrinth:shulkerboxtooltip:rZovgkWT'
 	modImplementation "net.fabricmc:fabric-loader:${loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
 }

@@ -19,6 +19,9 @@ public final class ItemSize {
 	/** Models go away when the game loads its resources again. */
 	private static final Map<Vector3fc[], Known> KNOWN = new WeakHashMap<>();
 
+	/** The parts of an item that the game has gone through, and those of them that have a size nobody knows. For {@link Displays}. */
+	public static int parts, unknown;
+
 	private ItemSize() {}
 
 	/** The corners that are the farthest to one of the six sides. */

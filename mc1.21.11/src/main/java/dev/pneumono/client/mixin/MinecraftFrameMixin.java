@@ -19,10 +19,10 @@ abstract class MinecraftFrameMixin {
 		FrameQueue.beforeFrame();
 	}
 
-	/** Waiting for the graphics card and running a tick both happen after the game read the mouse. */
+	/** Waiting for the graphics card and running a tick both happen after the game read the mouse. Often there was nothing to wait for. */
 	@Inject(method = "runTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/MouseHandler;handleAccumulatedMovement()V"))
 	private void pneumono$newestMouse(boolean advanceGameTime, CallbackInfo info) {
-		if (advanceGameTime && Modules.LOW_LATENCY.shouldReadMouse()) NewestMouse.read();
+		if (advanceGameTime && Modules.LOW_LATENCY.shouldReadMouse() && !NewestMouse.isFresh(250_000)) NewestMouse.read();
 	}
 
 	@WrapOperation(method = "runTick", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;limitDisplayFPS(I)V"))

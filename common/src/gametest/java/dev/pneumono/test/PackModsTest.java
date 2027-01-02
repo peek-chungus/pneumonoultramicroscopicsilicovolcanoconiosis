@@ -1,0 +1,245 @@
+package dev.pneumono.test;
+
+import com.misterpemodder.shulkerboxtooltip.api.PreviewType;
+import com.misterpemodder.shulkerboxtooltip.api.ShulkerBoxTooltipApi;
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.pneumono.client.Modules;
+import dev.pneumono.client.PneumonoClient;
+import dev.pneumono.client.gui.MenuScreen;
+import dev.pneumono.client.mods.OtherMod;
+import dev.pneumono.client.mods.PackMods;
+import dev.pneumono.client.platform.Game;
+import dev.pneumono.core.Module;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.gui.components.debug.DebugScreenEntries;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
+
+/** The tiles of the mods that come with our packs. With all of them off, the game looks and says the same as without them. Only runs next to those that are there. */
+public final class PackModsTest implements FabricClientGameTest {
+	/** The mods that tell servers about themselves, and how the names of their channels start. */
+	private static final Map<OtherMod, String> TELL = Map.of(PackMods.CRYSTALS, "marlowcrystal:", PackMods.FOOD, "walksylib:", PackMods.SHIELDS, "walksylib:");
+
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		if (WorldLoadTest.requested() || PneumonoClient.BASELINE) return;
+		List<OtherMod> there = PackMods.ALL.stream().filter(OtherMod::hasTile).toList();
+		for (OtherMod mod : PackMods.ALL) {
+			mod.enabled.reset();
+			check(!mod.on(), mod.name + " is on although nobody switched it on");
+		}
+		if (there.isEmpty()) return;
+		boolean edge = context.computeOnClient(mc -> mc.options.vignette().get());
+		context.runOnClient(mc -> mc.options.vignette().set(false));
+		List<Boolean> boxes = Modules.HUD.stream().map(Module::on).toList();
+		Modules.HUD.forEach(box -> box.enabled.set(false));
+		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+			Chunks.waitFor(world);
+			// In a bright box, so that nothing behind the HUD moves.
+			run(world, "gamemode survival @a", "fill -3 199 -3 3 204 3 white_concrete hollow", "fill -2 203 -2 2 203 2 light", "tp @a 0.5 200 0.5 0 0", "difficulty peaceful",
+					"item replace entity @a weapon.mainhand with shulker_box[container=[{slot:0,item:{id:\"minecraft:diamond\",count:3}}]]");
+			context.waitTicks(140);
+			tiles(context, there);
+			servers(context);
+			ownSwitches(context, there);
+			if (PackMods.SHULKERS.hasTile()) shulkers(context);
+			run(world, "clear @a");
+			context.waitTicks(60);
+			// Only the inside of the picture in the corner, because the potion's bubbles fly around the player.
+			if (PackMods.EFFECTS.hasTile()) shows(context, world, PackMods.EFFECTS, "effect give @a speed 3000 1", i -> new Rectangle(i.getWidth() - 46, 6, 40, 40));
+			run(world, "effect clear @a");
+			if (PackMods.TOTEMS.hasTile()) shows(context, world, PackMods.TOTEMS, "item replace entity @a hotbar.4 with totem_of_undying", i -> new Rectangle(i.getWidth() / 4, i.getHeight() * 3 / 4, i.getWidth() / 2, i.getHeight() / 4));
+			run(world, "clear @a");
+			if (PackMods.SHIELDS.hasTile()) shows(context, world, PackMods.SHIELDS, "item replace entity @a weapon.offhand with shield", i -> new Rectangle(0, 0, i.getWidth(), i.getHeight()));
+			run(world, "clear @a", "summon armor_stand 0.5 200 2.5 {NoGravity:1b}");
+			if (PackMods.HITBOXES.hasTile()) {
+				shows(context, world, PackMods.HITBOXES, "time set noon", i -> new Rectangle(0, 0, i.getWidth(), i.getHeight()));
+				check(!context.computeOnClient(mc -> mc.debugEntries.isCurrentlyEnabled(DebugScreenEntries.ENTITY_HITBOXES)), "the game's hitboxes stay on after switching them off");
+				// Somebody who had them on before still has them on after that.
+				context.runOnClient(mc -> Game.showHitboxes(true));
+				for (boolean on : new boolean[] {true, false}) {
+					PackMods.HITBOXES.enabled.set(on);
+					context.waitTicks(3);
+				}
+				check(context.computeOnClient(mc -> Game.hitboxes()), "switching the hitboxes on and off took the game's own ones away");
+				context.runOnClient(mc -> Game.showHitboxes(false));
+			}
+			if (PackMods.SKINS.hasTile()) {
+				run(world, "kill @e[type=armor_stand]");
+				context.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+				for (boolean on : new boolean[] {false, true}) {
+					PackMods.SKINS.enabled.set(on);
+					context.waitTicks(10);
+					context.takeScreenshot("pack-mods-skins-" + (on ? "on" : "off"));
+				}
+				context.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+			}
+		} finally {
+			context.setScreen(() -> null);
+			for (int i = 0; i < boxes.size(); i++) Modules.HUD.get(i).enabled.set(boxes.get(i));
+			PackMods.ALL.forEach(mod -> mod.enabled.reset());
+			context.waitTicks(3);
+			context.runOnClient(mc -> mc.options.vignette().set(edge));
+		}
+	}
+
+	/** Every one has a tile that switches it, and the dots on it open the mod's own settings. */
+	private static void tiles(ClientGameTestContext context, List<OtherMod> there) {
+		for (OtherMod mod : there) {
+			click(context, mod, InputConstants.MOUSE_BUTTON_LEFT);
+			check(mod.on(), "the tile does not switch on " + mod.name);
+		}
+		context.takeScreenshot("pack-mods-tiles");
+		for (OtherMod mod : there) {
+			click(context, mod, InputConstants.MOUSE_BUTTON_LEFT);
+			check(!mod.on(), "the tile does not switch off " + mod.name);
+		}
+		for (OtherMod mod : List.of(PackMods.TOTEMS, PackMods.SHULKERS, PackMods.SKINS, PackMods.SHIELDS)) {
+			if (!mod.hasTile()) continue;
+			click(context, mod, InputConstants.MOUSE_BUTTON_RIGHT);
+			context.waitTicks(mod == PackMods.SHIELDS ? 20 : 3);
+			check(context.computeOnClient(mc -> !(Game.screen() instanceof MenuScreen)), "the settings of " + mod.name + " do not open");
+			context.takeScreenshot("pack-mods-settings-" + mod.id);
+			context.runOnClient(mc -> Game.screen().onClose());
+			// Walksy's page fades in and out.
+			context.waitTicks(mod == PackMods.SHIELDS ? 20 : 3);
+			check(context.computeOnClient(mc -> Game.screen() instanceof MenuScreen), "the settings of " + mod.name + " do not go back to our menu");
+		}
+		context.setScreen(() -> null);
+	}
+
+	private static void click(ClientGameTestContext context, OtherMod mod, int button) {
+		context.setScreen(() -> new MenuScreen(null));
+		context.clickScreenButton("Mods");
+		MenuTest.settle(context);
+		MenuTest.click(context, mod.name, button);
+	}
+
+	/** The names of all channels that a server gets to see. */
+	private static void servers(ClientGameTestContext context) {
+		check(told(context).isEmpty(), "servers hear of " + told(context) + " with everything off");
+		TELL.forEach((mod, start) -> {
+			if (!mod.hasTile()) return;
+			mod.enabled.set(true);
+			context.waitTicks(3);
+			Set<String> told = told(context);
+			check(!told.isEmpty() && told.stream().allMatch(name -> name.startsWith(start)), "with " + mod.name + " on, servers hear of " + told);
+			mod.enabled.set(false);
+			context.waitTicks(3);
+			check(told(context).isEmpty(), "servers still hear of " + told(context) + " after switching off " + mod.name);
+		});
+	}
+
+	private static Set<String> told(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> {
+			Set<String> names = new TreeSet<>();
+			ClientPlayNetworking.getGlobalReceivers().forEach(id -> names.add(id.toString()));
+			ClientPlayNetworking.getReceived().forEach(id -> names.add(id.toString()));
+			names.removeIf(name -> name.startsWith("fabric") || name.startsWith("appleskin:") || name.startsWith("c:"));
+			return names;
+		});
+	}
+
+	/** Walksy's mods and Combat Hitboxes+ have a switch of their own, which is always the same as our tile. */
+	private static void ownSwitches(ClientGameTestContext context, List<OtherMod> there) {
+		Map<OtherMod, String> fields = Map.of(PackMods.FOOD, "walksy.consumableoptimizer.config.ConsumableOptimizerConfig", PackMods.SHIELD_FIXES, "walksy.shieldfixes.config.ShieldFixesConfig",
+				PackMods.SHIELDS, "walksy.shieldstatus.config.ShieldStatusConfig");
+		fields.forEach((mod, type) -> {
+			if (!there.contains(mod)) return;
+			try {
+				var field = Class.forName(type).getField("modEnabled");
+				check(!field.getBoolean(null), mod.name + " works although our tile is off");
+				mod.enabled.set(true);
+				context.waitTicks(2);
+				check(field.getBoolean(null), mod.name + " does not work although our tile is on");
+				context.runOnClient(mc -> field.setBoolean(null, false));
+				context.waitTicks(2);
+				check(!mod.on(), "switching off " + mod.name + " in its own settings leaves our tile on");
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError(e);
+			}
+		});
+	}
+
+	private static void shulkers(ClientGameTestContext context) {
+		List<String> off = described(context);
+		check(off.stream().anyMatch(line -> line.contains("Diamond")), "without the mod, the game lists what is in a shulker box, but here it says " + off);
+		check(!preview(context), "the preview shows although our tile is off");
+		PackMods.SHULKERS.enabled.set(true);
+		context.waitTicks(3);
+		check(!described(context).equals(off), "nothing changes in the description of a shulker box after switching the preview on");
+		context.getInput().holdKey(InputConstants.KEY_LALT);
+		context.waitTicks(3);
+		check(preview(context), "there is no preview with Alt");
+		check(context.computeOnClient(mc -> ShulkerBoxTooltipApi.getCurrentPreviewType(true)) == PreviewType.FULL, "Alt alone does not show everything in a shulker box");
+		context.getInput().releaseKey(InputConstants.KEY_LALT);
+		PackMods.SHULKERS.enabled.set(false);
+		context.waitTicks(3);
+		check(described(context).equals(off), "switched off again, a shulker box says " + described(context) + " and not " + off);
+	}
+
+	private static boolean preview(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> mc.player.getMainHandItem().getTooltipImage().isPresent());
+	}
+
+	private static List<String> described(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> {
+			ItemStack box = mc.player.getMainHandItem();
+			return box.getTooltipLines(Item.TooltipContext.of(mc.level), mc.player, TooltipFlag.NORMAL).stream().map(line -> line.getString()).toList();
+		});
+	}
+
+	/** Something shows only while the tile is on. */
+	private static void shows(ClientGameTestContext context, TestSingleplayerContext world, OtherMod mod, String command, Function<BufferedImage, Rectangle> where) {
+		run(world, command);
+		context.waitTicks(60);
+		BufferedImage without = part(context, mod.id + "-1-off", where);
+		mod.enabled.set(true);
+		context.waitTicks(5);
+		check(Pictures.differences(without, part(context, mod.id + "-2-on", where)) > 0, "nothing shows after switching on " + mod.name);
+		mod.enabled.set(false);
+		context.waitTicks(5);
+		int left = Pictures.differences(without, part(context, mod.id + "-3-off-again", where));
+		check(left == 0, left + " pixels are left after switching off " + mod.name);
+	}
+
+	private static BufferedImage part(ClientGameTestContext context, String name, Function<BufferedImage, Rectangle> where) {
+		BufferedImage image;
+		if (name.startsWith(PackMods.HITBOXES.id)) {
+			// Fabric's screenshots leave out the game's debug shapes, because they are not collected like in a real frame.
+			CompletableFuture<BufferedImage> drawn = context.computeOnClient(mc -> {
+				Frames.drawWithShapes(mc);
+				return Pictures.drawn(mc);
+			});
+			context.waitFor(mc -> drawn.isDone());
+			image = drawn.join();
+			Pictures.save(image, "pack-mods-" + name);
+		} else {
+			image = Pictures.take(context, "pack-mods-" + name);
+		}
+		Rectangle at = where.apply(image);
+		return image.getSubimage(at.x, at.y, at.width, at.height);
+	}
+
+	private static void run(TestSingleplayerContext world, String... commands) {
+		for (String command : commands) world.getServer().runCommand(command);
+	}
+
+	private static void check(boolean ok, String problem) {
+		if (!ok) throw new AssertionError(problem);
+	}
+}

@@ -1,6 +1,7 @@
 package dev.pneumono.client.mixin.vulkan;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -9,10 +10,12 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.vulkan.VulkanClouds;
+import dev.pneumono.core.QuadTiles;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
 import net.vulkanmod.render.VBO;
 import net.vulkanmod.render.sky.CloudRenderer;
+import net.vulkanmod.vulkan.shader.GraphicsPipeline;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -22,7 +25,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Keeps the clouds on screen a bit longer while {@link VulkanClouds} makes new ones in the background. */
+/** Keeps the clouds on screen a bit longer while {@link VulkanClouds} makes new ones in the background, and draws only those in view. */
 @Mixin(value = CloudRenderer.class, remap = false)
 abstract class CloudRendererMixin {
 	@Shadow private int prevCloudX;
@@ -38,6 +41,10 @@ abstract class CloudRendererMixin {
 	@Unique private int pneumono$margin;
 	/** The cloud distance in the settings, or 0 before the first clouds. */
 	@Unique private int pneumono$range;
+	/** The order of the clouds on screen, or null if VulkanMod draws them its own way. */
+	@Unique private QuadTiles pneumono$tiles;
+	/** How many groups of them are in view, or -1 if VulkanMod draws all of them. */
+	@Unique private int pneumono$inView;
 
 	@Shadow
 	public abstract void resetBuffer();
@@ -97,10 +104,32 @@ abstract class CloudRendererMixin {
 	@WrapOperation(method = "renderClouds", at = @At(value = "INVOKE", target = "Lnet/vulkanmod/render/sky/CloudRenderer;buildClouds"))
 	private MeshData pneumono$takeClouds(CloudRenderer renderer, Tesselator memory, int x, int z, double height, Operation<MeshData> make) {
 		pneumono$margin = Modules.FEWER_FREEZES.on() ? VulkanClouds.MARGIN : 0;
-		MeshData clouds = pneumono$takeNext ? pneumono$next.take() : make.call(renderer, memory, x, z, height);
+		VulkanClouds.Made clouds;
+		if (pneumono$takeNext) clouds = pneumono$next.take();
+		else if (Modules.FEWER_FREEZES.on() || Modules.FAST_DRAWING.on()) clouds = VulkanClouds.Made.of(make.call(renderer, memory, x, z, height));
+		else clouds = new VulkanClouds.Made(make.call(renderer, memory, x, z, height), null);
 		pneumono$takeNext = false;
-		pneumono$none = clouds == null;
-		return clouds;
+		pneumono$tiles = clouds.tiles();
+		pneumono$none = clouds.mesh() == null;
+		return clouds.mesh();
+	}
+
+	@Inject(method = "renderClouds", at = @At(value = "INVOKE", target = "Lnet/vulkanmod/vulkan/VRenderSystem;calculateMVP()V", shift = At.Shift.AFTER))
+	private void pneumono$look(CallbackInfo info) {
+		boolean ours = pneumono$tiles != null && (Modules.FAST_DRAWING.on() || Modules.FEWER_FREEZES.on());
+		pneumono$inView = ours ? VulkanClouds.find(pneumono$tiles) : -1;
+	}
+
+	/** Choosing how to draw takes time too, so not if there is nothing to draw. */
+	@WrapWithCondition(method = "renderClouds", at = @At(value = "INVOKE", target = "Lnet/vulkanmod/render/VBO;bind(Lnet/vulkanmod/vulkan/shader/GraphicsPipeline;)V"))
+	private boolean pneumono$anyInView(VBO clouds, GraphicsPipeline pipeline) {
+		return pneumono$inView != 0;
+	}
+
+	@WrapWithCondition(method = "renderClouds", at = @At(value = "INVOKE", target = "Lnet/vulkanmod/render/VBO;draw()V"))
+	private boolean pneumono$drawInView(VBO clouds) {
+		if (pneumono$inView > 0) VulkanClouds.draw(clouds, pneumono$tiles, pneumono$inView);
+		return pneumono$inView < 0;
 	}
 
 	/** Also runs before VulkanMod makes new ones itself, and when the settings change. */

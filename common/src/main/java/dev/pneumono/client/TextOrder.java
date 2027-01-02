@@ -38,6 +38,11 @@ public final class TextOrder {
 		return KNOWN.get(text);
 	}
 
+	/** Texts look another way from now on. */
+	static void forget() {
+		KNOWN.clear();
+	}
+
 	/** Only right after {@link #get}, which notices a new language. */
 	public static void put(String text, FormattedCharSequence order) {
 		if (KNOWN.size() >= MOST) KNOWN.clear();

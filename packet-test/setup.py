@@ -103,8 +103,10 @@ if own:
     # Java starts as in the packs. There must be no first-launch question over the title screen.
     options = [*JAVA_OPTIONS.get(v, "").split(), *JAVA_ARCHIVE.split(), "-Dpneumono.askToTune=false"]
     launch("ours", api + sodium + own, jvm=options, files=files)
-    toggles = {"version": 2, "sprint_toggle": {"enabled": True, "sprint": True, "sneak": True}}   # for run.py --toggle
-    launch("ours-toggle", api + sodium + own, jvm=options, files=files | {"config/pneumono.json": toggles})
+    # For run.py --toggle, and for "Always sprint", which has to send what a player sends who never lets go of the sprint key
+    for name, toggles in (("toggle", {"sneak": True}), ("always", {"always": True})):
+        config = {"version": 2, "sprint_toggle": {"enabled": True, **toggles}}
+        launch(f"ours-{name}", api + sodium + own, jvm=options, files=files | {"config/pneumono.json": config})
 if "grimac" in found:
     def find(jar, name):   # Grim's default settings sit in a jar inside a jar
         z = zipfile.ZipFile(io.BytesIO(jar))

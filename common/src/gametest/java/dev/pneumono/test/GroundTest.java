@@ -42,9 +42,14 @@ public final class GroundTest implements FabricClientGameTest {
 	/** The badlands and the frozen oceans build something on top of the ground. */
 	private static final List<ResourceKey<Biome>> PLACES = List.of(Biomes.PLAINS, Biomes.ERODED_BADLANDS, Biomes.FROZEN_OCEAN, Biomes.DEEP_FROZEN_OCEAN);
 
-	/** Which biome is where: in every cube of this size it is another one of the list. */
-	record Mix(List<? extends Holder<Biome>> biomes, int size) {
+	/** Which biome is where: in every cube of this size it is another one of the list. In layers, they take turns from the bottom to the top. */
+	record Mix(List<? extends Holder<Biome>> biomes, int size, boolean layers) {
+		Mix(List<? extends Holder<Biome>> biomes, int size) {
+			this(biomes, size, false);
+		}
+
 		Holder<Biome> at(int blockX, int blockY, int blockZ) {
+			if (layers) return biomes.get(Math.floorMod(Math.floorDiv(blockY, size), biomes.size()));
 			int cube = (Math.floorDiv(blockX, size) * 31 + Math.floorDiv(blockY, size)) * 31 + Math.floorDiv(blockZ, size);
 			return biomes.get(Math.floorMod(cube * 0x9E3779B9 >> 16, biomes.size()));
 		}
@@ -81,7 +86,11 @@ public final class GroundTest implements FabricClientGameTest {
 			GroundMaker maker = n % 10 == 0 ? new GroundMaker(server, settings, random.nextLong(), n % 20 == 0 ? 64 : -32) : usual;
 			List<StructureStart> buildings = n % 5 == 0 ? buildings(server, random, place) : List.of();
 			boolean time = n % 5 == 1 || n % 5 == 2;
-			Mix mix = n % 10 == 0 ? places.get((n / 10 + 1) % places.size()) : time ? places.get(n / 2 % places.size()) : new Mix(random.ints(random.nextInt(2, 6), 0, all.size()).mapToObj(all::get).toList(), 4 << random.nextInt(3));
+			Mix mix = n % 10 == 0 ? places.get((n / 10 + 1) % places.size())
+					: time ? places.get(n / 2 % places.size())
+					// The pillars of the badlands start at the land, however low it is, and go through other biomes on their way up
+					: n % 5 == 3 ? new Mix(List.of(biomes.getOrThrow(Biomes.ERODED_BADLANDS), all.get(random.nextInt(all.size()))), 40, true)
+					: new Mix(random.ints(random.nextInt(2, 6), 0, all.size()).mapToObj(all::get).toList(), 4 << random.nextInt(3));
 			time &= n >= chunks / 3;
 			if (time) timed++;
 			ChunkAccess[] made = new ChunkAccess[2];

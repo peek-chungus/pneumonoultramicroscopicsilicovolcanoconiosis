@@ -9,8 +9,6 @@ import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.platform.Pipelines;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.CloudStatus;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.vulkanmod.interfaces.shader.ExtendedRenderPipeline;
 import net.vulkanmod.render.engine.VkCommandEncoder;
@@ -67,9 +65,8 @@ public final class VulkanPipelines {
 
 	private record Made(GraphicsPipeline pipeline, PipelineState state, long handle) {}
 
-	/** What the game's own clouds need at most, seen from inside. Two megabytes and a half on the graphics card. */
-	private static final int CLOUD_CORNERS = 430_000;
-	private static final boolean BERYL = FabricLoader.getInstance().isModLoaded("beryl");
+	/** Whether the shader mod is there, which swaps VulkanMod's shaders for its own and draws the world on other pictures first. */
+	public static final boolean BERYL = FabricLoader.getInstance().isModLoaded("beryl");
 	private static final BackgroundJobs JOBS = new BackgroundJobs("Vulkan pipelines");
 	private static final Queue<Made> MADE = new ConcurrentLinkedQueue<>();
 	/** Which time the game loaded its shaders these were done for. */
@@ -104,10 +101,7 @@ public final class VulkanPipelines {
 		if (effectLoads == Pipelines.loads() || !Frames.calm()) return;
 		if (loads != Pipelines.loads()) {
 			loads = Pipelines.loads();
-			if (Modules.FEWER_FREEZES.on()) {
-				JOBS.add(blocksMobsAndMenus());
-				makeRoomForClouds();
-			}
+			if (Modules.FEWER_FREEZES.on()) JOBS.add(blocksMobsAndMenus());
 		}
 		if (Pipelines.passes() != null) {
 			effectLoads = Pipelines.loads();
@@ -183,11 +177,6 @@ public final class VulkanPipelines {
 				add(jobs, PipelineManager.getCloudsPipeline(), onScreen);
 			}
 		}
-	}
-
-	/** Clouds and blocks share one list of which corners belong together. VulkanMod makes a longer one when clouds first need it, which takes 10 ms. */
-	private static void makeRoomForClouds() {
-		if (Minecraft.getInstance().options.getCloudsType() != CloudStatus.OFF) Renderer.getDrawer().getQuadsIndexBuffer().checkCapacity(CLOUD_CORNERS);
 	}
 
 	/** Adds one with the settings that VulkanMod has right now. */

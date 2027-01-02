@@ -14,13 +14,17 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.resources.Identifier;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 
 /** Checks fog, motion blur and capes on real screenshots. */
 public final class VisualTest implements FabricClientGameTest {
@@ -119,16 +123,6 @@ public final class VisualTest implements FabricClientGameTest {
 		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
 		check(Modules.FOG.on() && Modules.FOG.color.get() && Modules.FOG.red.get() == 255, "moving a fog slider did nothing");
-		// On a server that does not allow the feature, the same clicks must not change what is saved.
-		Modules.FOG.lock("a test server");
-		context.waitTick();
-		context.getInput().setCursorPos(slider[0] / 2, slider[1]);
-		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
-		context.waitTicks(2);
-		context.takeScreenshot("fog-editor-locked");
-		check(Modules.FOG.red.get() == 255 && Modules.FOG.enabled.get(), "the locked fog editor changed a setting");
-		Modules.FOG.lock(null);
-		context.waitTick();
 		context.clickScreenButton("Done");
 		context.waitForScreen(MenuScreen.class);
 		context.setScreen(() -> null);
@@ -179,7 +173,41 @@ public final class VisualTest implements FabricClientGameTest {
 		});
 	}
 
+	/** Shows what every cape looks like, and takes the one that is clicked. */
+	private static void capeSettings(ClientGameTestContext context) {
+		int width = context.computeOnClient(mc -> mc.getWindow().getScreenWidth()), height = context.computeOnClient(mc -> mc.getWindow().getScreenHeight());
+		context.setScreen(() -> new MenuScreen(null));
+		context.getInput().typeChars("capes");
+		context.waitTick();
+		MenuTest.click(context, "Capes", InputConstants.MOUSE_BUTTON_RIGHT);
+		MenuTest.settle(context);
+		for (int[] size : new int[][] {{640, 480}, {854, 480}, {1920, 1080}}) {
+			context.getInput().resizeWindow(size[0], size[1]);
+			context.waitTicks(3);
+			for (Capes.Design design : new Capes.Design[] {Capes.Design.FROST, Capes.Design.EMBER}) {
+				double[] at = context.computeOnClient(mc -> {
+					Button back = Game.screen().children().stream().filter(c -> c instanceof Button b && b.getMessage().getString().equals("< Back")).map(Button.class::cast).findFirst().orElseThrow();
+					double unit = (double) mc.getWindow().getGuiScale() * Game.uiScale(), all = Math.min(Game.screen().width - 16, 396) - 20;
+					return new double[] {(back.getX() + all * (design.ordinal() + 0.5) / Capes.Design.values().length) * unit, (back.getY() + 23 + 3 * 17 + 40) * unit};
+				});
+				context.getInput().setCursorPos(at[0], at[1]);
+				context.waitTick();
+				context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+				context.waitTicks(2);
+				check(Modules.CAPES.design.get() == design, "a click on the picture of the " + design + " cape chose " + Modules.CAPES.design.get());
+				check(Modules.CAPES.on(), "a click on the picture of a cape does not put it on");
+			}
+			context.takeScreenshot("cape-settings-" + size[0] + "x" + size[1]);
+		}
+		Modules.CAPES.design.reset();
+		Modules.CAPES.enabled.set(false);
+		context.setScreen(() -> null);
+		context.getInput().resizeWindow(width, height);
+		context.waitTicks(3);
+	}
+
 	private static void capes(ClientGameTestContext context, TestSingleplayerContext world) {
+		capeSettings(context);
 		world.getServer().runCommand("gamemode creative @a");
 		world.getServer().runCommand("fill -5 109 -5 5 109 5 stone");
 		world.getServer().runCommand("tp @a 0 110 0 0 0");
@@ -192,12 +220,32 @@ public final class VisualTest implements FabricClientGameTest {
 			context.waitTicks(3);
 			BufferedImage worn = shot(context, "cape-" + design.name().toLowerCase(Locale.ROOT));
 			check(middle(plain, worn) > 5, "no " + design + " cape on the player");
+			moves(context, design);
 		}
 		world.getServer().runCommand("item replace entity @a armor.chest with elytra");
 		context.waitTicks(20);
 		context.takeScreenshot("cape-elytra");
 		Modules.CAPES.enabled.set(false);
 		context.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+	}
+
+	/** Every picture of the cape is there, and they come one after the other. */
+	private static void moves(ClientGameTestContext context, Capes.Design design) {
+		context.runOnClient(mc -> {
+			for (int i = 0; i < Capes.FRAMES; i++) {
+				Identifier picture = Identifier.fromNamespaceAndPath("pneumono", "textures/cape/" + design.name().toLowerCase(Locale.ROOT) + "/" + i + ".png");
+				check(mc.getResourceManager().getResource(picture).isPresent(), picture + " is missing");
+			}
+		});
+		Set<Identifier> seen = new HashSet<>();
+		for (int i = 0; i < 20; i++) {
+			seen.add(context.computeOnClient(mc -> mc.player.getSkin().cape().id()));
+			context.waitTick();
+		}
+		check(seen.size() > 2, "the " + design + " cape does not move: " + seen);
+		Modules.CAPES.animated.set(false);
+		check(context.computeOnClient(mc -> mc.player.getSkin().cape().id().getPath()).equals("cape/" + design.name().toLowerCase(Locale.ROOT)), "the " + design + " cape still moves with Animated off");
+		Modules.CAPES.animated.reset();
 	}
 
 	private static BufferedImage shot(ClientGameTestContext context, String name) {

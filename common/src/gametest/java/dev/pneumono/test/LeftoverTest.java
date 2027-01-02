@@ -70,6 +70,7 @@ public final class LeftoverTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (WorldLoadTest.requested()) return;
+		ZoomKey.onC(context);
 		this.context = context;
 		Modules.ALL.forEach(m -> m.enabled.set(false));
 		boolean vignette = context.computeOnClient(mc -> mc.options.vignette().get());
@@ -91,7 +92,6 @@ public final class LeftoverTest implements FabricClientGameTest {
 			});
 			context.getInput().resizeWindow(854, 480);
 			for (Module m : Modules.ALL) {
-				m.lock(null);
 				m.enabled.reset();
 				Snapshot.reset(m);
 			}
@@ -180,15 +180,6 @@ public final class LeftoverTest implements FabricClientGameTest {
 			inMenu(s::reset);
 			if (on != null) same(m.name + ": changing \"" + s.name + "\" and changing it back", on, false);
 		}
-		// What joining a server that does not allow the feature does, and leaving it again.
-		inMenu(() -> m.lock("Test"));
-		play();
-		same(m.name + ": locking it", normal.own, false);
-		sameState(m.name + ": locking it", state());
-		inMenu(() -> m.lock(null));
-		play();
-		if (on != null) same(m.name + ": unlocking it", on, false);
-
 		inMenu(() -> far(m));
 		play();
 		BufferedImage far = settled(false);
@@ -311,8 +302,11 @@ public final class LeftoverTest implements FabricClientGameTest {
 	}
 
 	private static void far(Setting<?> setting) {
+		// The game's own option, which stays as it is when the rest of the feature goes off.
+		if (setting == Modules.SPRINT_TOGGLE.sneak) return;
 		switch (setting) {
 			case Setting.Bool b -> b.set(!b.defaultValue);
+			case Setting.Text t -> t.set("Someone else");
 			case Setting.Choice<?> c -> c.cycle(-1);
 			case Setting.Num n -> n.set(n.max - n.defaultValue >= n.defaultValue - n.min ? n.max : n.min);
 		}

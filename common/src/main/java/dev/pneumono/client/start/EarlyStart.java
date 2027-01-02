@@ -1,8 +1,6 @@
 package dev.pneumono.client.start;
 
 import dev.pneumono.core.ClassArchive;
-import dev.pneumono.core.Config;
-import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
 import net.minecraft.util.datafix.DataFixers;
 import org.slf4j.Logger;
@@ -37,9 +35,8 @@ public final class EarlyStart implements PreLaunchEntrypoint {
 
 	@Override
 	public void onPreLaunch() {
-		// -Dpneumono.startAhead=false leaves the game's own start alone, and a number sets how many threads load classes.
-		quick = !"false".equals(System.getProperty("pneumono.startAhead")) && !Boolean.getBoolean("pneumono.baseline")
-				&& !Config.turnedOff(FabricLoader.getInstance().getConfigDir().resolve("pneumono.json"), "quick_start");
+		quick = JarsAhead.wanted();
+		JarsAhead.complete();
 		if (quick && !"false".equals(System.getProperty("pneumono.keepClasses"))) KeptClasses.install();
 	}
 

@@ -1,6 +1,7 @@
 package dev.pneumono.client;
 
 import dev.pneumono.client.platform.Game;
+import dev.pneumono.client.shots.PictureReader;
 import dev.pneumono.core.Calm;
 import dev.pneumono.core.RecentLow;
 import net.minecraft.client.Minecraft;
@@ -22,6 +23,8 @@ public final class Frames {
 		if (last != 0) length = now - last;
 		CALM.frame(now);
 		TickCache.frame(now);
+		PictureReader.frame();
+		Modules.SCREENSHOTS.frame();
 		boolean before = playing;
 		playing = playing();
 		if (!playing) LOW.clear();

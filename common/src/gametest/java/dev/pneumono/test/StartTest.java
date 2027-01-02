@@ -9,10 +9,18 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SupportType;
+import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.WallSide;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -39,6 +47,7 @@ public final class StartTest implements FabricClientGameTest {
 		}
 		if ("again".equals(WorldLoadTest.START)) archive();
 		fullSpeed(context);
+		context.runOnClient(mc -> walls());
 		context.runOnClient(mc -> {
 			for (BlockState state : Block.BLOCK_STATE_REGISTRY) {
 				for (Direction side : Direction.values()) {
@@ -49,6 +58,34 @@ public final class StartTest implements FabricClientGameTest {
 				}
 			}
 		});
+	}
+
+	/** All kinds of wall share their shapes, which have to be the ones that the game puts together for each of them. */
+	private static void walls() {
+		BlockGetter nothing = EmptyBlockGetter.INSTANCE;
+		int walls = 0;
+		for (BlockState state : Block.BLOCK_STATE_REGISTRY) {
+			if (state.getBlock().getClass() != WallBlock.class) continue;
+			walls++;
+			VoxelShape shape = wall(state, 16, 14), collision = wall(state, 24, 24);
+			check(!Shapes.joinIsNotEmpty(shape, state.getShape(nothing, BlockPos.ZERO), BooleanOp.NOT_SAME), state + " has the wrong shape");
+			check(!Shapes.joinIsNotEmpty(collision, state.getCollisionShape(nothing, BlockPos.ZERO), BooleanOp.NOT_SAME), state + " has the wrong shape to walk into");
+			BlockState other = Blocks.BRICK_WALL.withPropertiesOf(state);
+			check(state.getShape(nothing, BlockPos.ZERO) == other.getShape(nothing, BlockPos.ZERO), "the shape of " + state + " was worked out more than once");
+		}
+		check(walls > 324 * 10, "only " + walls + " states of walls");
+	}
+
+	private static VoxelShape wall(BlockState state, double post, double low) {
+		VoxelShape shape = state.getValue(BlockStateProperties.UP) ? Block.box(4, 0, 4, 12, post, 12) : Shapes.empty();
+		VoxelShape[] parts = {side(state.getValue(BlockStateProperties.NORTH_WALL), post, low, 5, 0, 11, 11), side(state.getValue(BlockStateProperties.EAST_WALL), post, low, 5, 5, 16, 11),
+				side(state.getValue(BlockStateProperties.SOUTH_WALL), post, low, 5, 5, 11, 16), side(state.getValue(BlockStateProperties.WEST_WALL), post, low, 0, 5, 11, 11)};
+		for (VoxelShape part : parts) shape = Shapes.or(shape, part);
+		return shape;
+	}
+
+	private static VoxelShape side(WallSide side, double tall, double low, double x1, double z1, double x2, double z2) {
+		return side == WallSide.NONE ? Shapes.empty() : Block.box(x1, 0, z1, x2, side == WallSide.LOW ? low : tall, z2);
 	}
 
 	/** Windows is only asked for full speed while the game loads something, and loading the resource packs again brings the loading screen back. */

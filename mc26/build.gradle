@@ -5,6 +5,14 @@ plugins {
 apply from: rootProject.file('gradle/client.gradle')
 
 dependencies {
+	compileOnly 'maven.modrinth:appleskin:isur8gjV'
+	compileOnly 'maven.modrinth:ukus-armor-hud:30nb8nS2'
+	compileOnly 'maven.modrinth:ukulib:TlU2wfsm'
+	compileOnly 'maven.modrinth:marlow-crystal-optimizer:bGsf0NJz'
+	compileOnly 'maven.modrinth:3dskinlayers:FkP6Rsat'
+	compileOnly 'maven.modrinth:walksylib:jBmbgMW1'
+	compileOnly 'maven.modrinth:totemcounter:euyzCT8P'
+	compileOnly 'maven.modrinth:shulkerboxtooltip:KdyofmCJ'
 	implementation "net.fabricmc:fabric-loader:${loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
 }

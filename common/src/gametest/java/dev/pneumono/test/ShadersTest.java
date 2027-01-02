@@ -155,6 +155,17 @@ public final class ShadersTest implements FabricClientGameTest {
 			clickTile(context);
 			context.takeScreenshot("shaders-clash");
 			check(!Modules.SHADERS.on() && Files.readString(list).equals(OnDemandMod.OTHERWISE), "the tile asks for a start that can't work");
+			// Sodium and Iris refuse old versions of many mods. The start works if they refuse other versions than the one that is there.
+			mod(jar, "a-renderer");
+			Path shaderMod = FabricLoader.getInstance().getGameDir().resolve(OnDemandMod.FOLDER).resolve("refuses.jar");
+			mod(shaderMod, "a-shader-mod", ", \"breaks\": {\"fabric-api\": [\"<0.0.1\", \"*\"]}");
+			clickTile(context);
+			check(!Modules.SHADERS.on() && Files.readString(list).equals(OnDemandMod.OTHERWISE), "the tile asks for a shader mod that refuses a mod which is there");
+			mod(shaderMod, "a-shader-mod", ", \"breaks\": {\"fabric-api\": \"<0.0.1\", \"not-there\": \"*\"}");
+			clickTile(context);
+			check(Modules.SHADERS.on() && Files.readString(list).equals(OnDemandMod.FOLDER), "the tile sees a clash where there is none");
+			clickTile(context);
+			Files.delete(shaderMod);
 			Files.delete(jar);
 			Files.delete(jar.getParent());
 			Files.delete(list);
@@ -189,9 +200,13 @@ public final class ShadersTest implements FabricClientGameTest {
 	}
 
 	private static void mod(Path jar, String id) throws IOException {
+		mod(jar, id, "");
+	}
+
+	private static void mod(Path jar, String id, String more) throws IOException {
 		try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(jar))) {
 			out.putNextEntry(new ZipEntry("fabric.mod.json"));
-			out.write("{\"schemaVersion\": 1, \"id\": \"%s\", \"version\": \"1.0.0\"}".formatted(id).getBytes(StandardCharsets.UTF_8));
+			out.write("{\"schemaVersion\": 1, \"id\": \"%s\", \"version\": \"1.0.0\"%s}".formatted(id, more).getBytes(StandardCharsets.UTF_8));
 		}
 	}
 

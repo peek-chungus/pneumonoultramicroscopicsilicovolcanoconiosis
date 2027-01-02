@@ -26,7 +26,7 @@ public final class HudScreensTest implements FabricClientGameTest {
 	public void runTest(ClientGameTestContext context) {
 		if (WorldLoadTest.requested()) return;
 		HudPreset before = HudPreset.of(Modules.HUD);
-		context.runOnClient(mc -> HudPreset.defaults(Modules.HUD, "fps", "armor", "keystrokes").apply(Modules.HUD));
+		context.runOnClient(mc -> HudPreset.defaults(Modules.HUD, "fps", "items", "keystrokes").apply(Modules.HUD));
 		context.setScreen(() -> new HudPresetScreen(null));
 		context.waitTicks(3);
 		context.takeScreenshot("hud-presets-before-any-world");
@@ -77,11 +77,11 @@ public final class HudScreensTest implements FabricClientGameTest {
 
 	/** It shows the boxes it does not know as they are now, and it counts as used once it is. */
 	private static void presetFromBeforeABox(ClientGameTestContext context) {
-		context.runOnClient(mc -> HudPreset.defaults(Modules.HUD, "clock", "food").apply(Modules.HUD));
+		context.runOnClient(mc -> HudPreset.defaults(Modules.HUD, "clock", "items").apply(Modules.HUD));
 		Path file = FabricLoader.getInstance().getConfigDir().resolve("pneumono-presets.json");
 		try {
 			byte[] saved = Files.exists(file) ? Files.readAllBytes(file) : null;
-			HudPreset old = new HudPreset(HudPreset.defaults(Modules.HUD, "fps").boxes().stream().filter(b -> !b.id().equals("food")).toList());
+			HudPreset old = new HudPreset(HudPreset.defaults(Modules.HUD, "fps").boxes().stream().filter(b -> !b.id().equals("items")).toList());
 			Files.writeString(file, "{\"Old one\": \"" + old.code() + "\"}");
 			context.setScreen(() -> new HudPresetScreen(null));
 			clickRow(context, 1 + HudPresetScreen.builtIn().size());
@@ -91,7 +91,7 @@ public final class HudScreensTest implements FabricClientGameTest {
 			context.waitTick();
 			boolean used = context.computeOnClient(mc -> Game.screen().children().stream().noneMatch(c -> c instanceof Button b && b.active && b.getMessage().getString().equals("Use this")));
 			if (!used) throw new AssertionError("a preset from before a box existed never counts as used");
-			if (!Modules.FOOD.enabled.get() || !Modules.HUD.getFirst().on()) throw new AssertionError("the old preset changed a box it does not know, or not the one it does");
+			if (!Modules.ITEMS.enabled.get() || !Modules.HUD.getFirst().on()) throw new AssertionError("the old preset changed a box it does not know, or not the one it does");
 			context.setScreen(() -> null);
 			if (saved == null) Files.delete(file);
 			else Files.write(file, saved);

@@ -21,20 +21,25 @@ public final class ZoomState {
 	public static boolean held() {
 		boolean down = Modules.ZOOM.on() && PneumonoClient.ZOOM_KEY.isDown() && Game.screen() == null;
 		// Looked up once for each press, not for each frame, because it goes through all keys.
-		if (down && !wasDown) taken = taken();
+		if (down && !wasDown) taken = takenBy() != null;
 		wasDown = down;
 		return down && !taken;
 	}
 
 	/**
-	 * Whether another mod zooms with the same key. Zoomify, OK Zoomer, Logical Zoom and Essential all start out on C, like this
-	 * one, and both zooms at once would multiply. The player added that mod to zoom with it, so this one steps back.
+	 * What has the key instead of this zoom, or null. Zoomify, OK Zoomer, Logical Zoom and Essential all start out on C, which
+	 * many pick for this one too, and both zooms at once would multiply. The player added that mod to zoom with it, so this one steps back.
 	 */
-	public static boolean taken() {
+	public static KeyMapping takenBy() {
 		for (KeyMapping other : Minecraft.getInstance().options.keyMappings) {
-			if (other != PneumonoClient.ZOOM_KEY && other.getName().toLowerCase(Locale.ROOT).endsWith("zoom") && PneumonoClient.ZOOM_KEY.same(other)) return true;
+			if (other != PneumonoClient.ZOOM_KEY && zooms(other) && PneumonoClient.ZOOM_KEY.same(other)) return other;
 		}
-		return false;
+		return null;
+	}
+
+	/** Whether this is the zoom of another mod. */
+	private static boolean zooms(KeyMapping other) {
+		return other.getName().toLowerCase(Locale.ROOT).endsWith("zoom");
 	}
 
 	/** Whether the player is zooming with the key that this other action is on as well. */

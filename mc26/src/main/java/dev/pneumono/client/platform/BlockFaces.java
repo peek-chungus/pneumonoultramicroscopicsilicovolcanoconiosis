@@ -37,6 +37,8 @@ public final class BlockFaces {
 	/** Whether Fabric rounds the way the faces of such a block point to a byte, like Sodium. It does since it collects the faces first. */
 	public static final boolean ROUNDED = true;
 	private static final Direction[] SIDES = Direction.values();
+	/** Stands for a part with a picture that moves. The game writes its faces one by one, because Sodium has to see them, see {@link ItemFaces.Face#moves}. */
+	private static final ItemFaces.Face[] MOVES = {};
 
 	private BlockFaces() {}
 
@@ -70,15 +72,29 @@ public final class BlockFaces {
 		List<ItemFaces.Face> faces = new ArrayList<>();
 		for (Direction side : SIDES) for (BakedQuad quad : quads.getQuads(side)) faces.add(((ItemFaces.Quad) (Object) quad).pneumono$face());
 		for (BakedQuad quad : quads.getQuads(null)) faces.add(((ItemFaces.Quad) (Object) quad).pneumono$face());
-		for (ItemFaces.Face face : faces) if (face.moves()) return null;
+		for (ItemFaces.Face face : faces) if (face.moves()) return MOVES;
 		return faces.toArray(new ItemFaces.Face[0]);
+	}
+
+	/** The same as the game has them, or null if a mod has to draw them. */
+	static List<BakedQuad> quads(BlockStateModelPart part) {
+		if (!(part instanceof Part known) || known.pneumono$faces() == null) return null;
+		List<BakedQuad> quads = new ArrayList<>();
+		for (Direction side : SIDES) quads.addAll(part.getQuads(side));
+		quads.addAll(part.getQuads(null));
+		return quads;
+	}
+
+	/** Whether this part has a picture that moves. */
+	public static boolean moves(BlockStateModelPart part) {
+		return part instanceof Part known && known.pneumono$faces() == MOVES;
 	}
 
 	/** Writes one part of a block. False if the game has to do that. */
 	public static boolean write(BlockStateModelPart part, BlockModelFeatureRenderer.Submit block, VertexConsumer out) {
 		if (!ItemFaces.on() || block.tintColor() != -1 || !(part instanceof Part known) || !(out instanceof Corners.Room room) || room.pneumono$corner() != Corners.WHOLE) return false;
 		ItemFaces.Face[] faces = known.pneumono$faces();
-		if (faces == null) return false;
+		if (faces == null || faces == MOVES) return false;
 		RenderPipeline pipeline = ((RenderTypeAccessor) block.renderType()).pneumono$pipeline();
 		boolean culled = pipeline.isCull() && pipeline.getLocation().getNamespace().equals("minecraft") && BackFaces.start(block.pose().pose());
 		for (ItemFaces.Face face : faces) ItemFaces.add(face, culled);

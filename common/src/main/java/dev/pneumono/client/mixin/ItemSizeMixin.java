@@ -5,9 +5,11 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.systems.RenderSystem;
+import dev.pneumono.client.Displays;
 import dev.pneumono.client.ItemSize;
 import dev.pneumono.client.Modules;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import org.joml.Matrix4f;
 import org.joml.Vector3fc;
 import org.spongepowered.asm.mixin.Mixin;
@@ -30,7 +32,10 @@ abstract class ItemSizeMixin {
 	}
 
 	@ModifyExpressionValue(method = "visitExtents", at = @At(value = "INVOKE", target = "Ljava/util/function/Supplier;get()Ljava/lang/Object;"), require = 0)
-	private Object pneumono$outermost(Object corners, @Local Matrix4f turn) {
+	private Object pneumono$outermost(Object corners, @Local Matrix4f turn, @Local ItemStackRenderState.LayerRenderState layer) {
+		SpecialModelRenderer<?> special = ((ItemLayerAccessor) layer).pneumono$special();
+		ItemSize.parts++;
+		if (!(corners instanceof Vector3fc[] known) || known.length == 0 || special != null && !Displays.exact(special)) ItemSize.unknown++;
 		return pneumono$size && corners instanceof Vector3fc[] all ? ItemSize.outermost(all, turn) : corners;
 	}
 }

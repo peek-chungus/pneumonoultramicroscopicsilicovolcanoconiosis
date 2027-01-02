@@ -2,7 +2,6 @@ package dev.pneumono.client.platform;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.textures.GpuTexture;
 import dev.pneumono.client.Skins;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -17,15 +16,14 @@ public final class SkinPage {
 	private static final int SIDE = 1024, ROW = SIDE / Skins.SIDE;
 	public static final int PLACES = ROW * ROW;
 
-	private final GpuTexture picture;
+	private final TextureResources resources;
 	/** The same shader as the game uses for players. It only doesn't mix the colors with what is behind. */
 	private final RenderType type;
 
 	public SkinPage(int number) {
 		Identifier name = Identifier.fromNamespaceAndPath("pneumono", "skins/" + number);
 		try (NativeImage empty = new NativeImage(SIDE, SIDE, true)) {
-			TextureResources resources = TextureResources.from2dImage(name::toString, empty);
-			picture = resources.texture();
+			resources = TextureResources.from2dImage(name::toString, empty);
 			Minecraft.getInstance().getTextureManager().registerProvider(name, new ExternalTextureProvider(resources));
 		}
 		type = RenderTypes.entityCutout(name);
@@ -35,6 +33,10 @@ public final class SkinPage {
 		return new Place(this, i % ROW * Skins.SIDE, i / ROW * Skins.SIDE);
 	}
 
+	public void close() {
+		resources.close();
+	}
+
 	/** One player or head in it. */
 	public record Place(SkinPage page, int x, int y) implements UvMapping {
 		public RenderType type() {
@@ -42,7 +44,7 @@ public final class SkinPage {
 		}
 
 		public void write(NativeImage image) {
-			image.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), page.picture, 0, 0, x, y);
+			image.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), page.resources.texture(), 0, 0, x, y);
 		}
 
 		@Override

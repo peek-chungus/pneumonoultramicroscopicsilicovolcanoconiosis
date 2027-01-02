@@ -33,7 +33,7 @@ public final class Cover<B> {
 
 	/**
 	 * @param rules the whole list
-	 * @param biomes all biomes that the blocks can be in
+	 * @param biomes all biomes that the blocks can be in, none if nobody knows
 	 */
 	@SuppressWarnings("unchecked")
 	public Cover(Rule<B> rules, Set<?> biomes, int lowest, int highest) {
@@ -334,7 +334,7 @@ public final class Cover<B> {
 					case NO -> Answer.YES;
 					case DEPENDS -> Answer.DEPENDS;
 				};
-				case InBiome(Set<?> biomes) -> biomes.containsAll(place.biomes) ? Answer.YES : place.biomes.stream().noneMatch(biomes::contains) ? Answer.NO : Answer.DEPENDS;
+				case InBiome(Set<?> biomes) -> place.biomes.isEmpty() ? Answer.DEPENDS : biomes.containsAll(place.biomes) ? Answer.YES : place.biomes.stream().noneMatch(biomes::contains) ? Answer.NO : Answer.DEPENDS;
 				case Fading(int number, int all, int none) -> place.highest <= all ? Answer.YES : place.lowest >= none ? Answer.NO : Answer.DEPENDS;
 				case High(int from, int perDepth, boolean plusAbove) when perDepth == 0 && !plusAbove -> place.lowest >= from ? Answer.YES : place.highest < from ? Answer.NO : Answer.DEPENDS;
 				case Close ignored when place.inside -> Answer.NO;

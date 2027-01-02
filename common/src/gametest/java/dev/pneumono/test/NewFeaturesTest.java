@@ -1,10 +1,12 @@
 package dev.pneumono.test;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.ToggleSprint;
 import dev.pneumono.client.gui.HudEditorScreen;
 import dev.pneumono.client.gui.MenuScreen;
+import dev.pneumono.client.hud.HudItem;
 import dev.pneumono.client.hud.HudRenderer;
-import dev.pneumono.client.hud.TextHud;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.CrosshairShape;
 import dev.pneumono.core.HudLayout;
@@ -15,14 +17,13 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.OptionInstance;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.network.Connection;
 import net.minecraft.server.network.ServerConfigurationPacketListenerImpl;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.TooltipFlag;
 
 import javax.imageio.ImageIO;
 import java.awt.Rectangle;
@@ -34,7 +35,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
 
-/** The sprint toggle, crosshair, server lock, food info, item counter, sidebar and chat. */
+/** The sprint toggle, crosshair, rules of servers, item counter, sidebar and chat. */
 public final class NewFeaturesTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -44,7 +45,6 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		context.getInput().resizeWindow(1920, 1080);
 		// Boxes with items must also open where no world has been loaded yet.
 		Modules.HUD.forEach(m -> m.enabled.set(true));
-		Modules.ARMOR.enabled.set(false);
 		context.setScreen(() -> new HudEditorScreen(null));
 		context.waitTicks(3);
 		context.takeScreenshot("features-0-editor-without-world");
@@ -61,12 +61,14 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		reset();
 		try (TestDedicatedServerContext server = context.worldBuilder().createServer(RobotTest.onFreePort()); var connection = server.connect()) {
 			Chunks.waitFor(connection);
+			indicator(context);
 			toggle(context, server, "sprint", o -> o.keySprint, () -> context.getInput().holdKey(o -> o.keyUp));
 			hungry(context, server);
 			context.getInput().releaseKey(o -> o.keyUp);
-			Modules.SPRINT_TOGGLE.sneak.set(true);
+			always(context, server);
+			context.runOnClient(NewFeaturesTest::staysOff);
 			toggle(context, server, "sneak", o -> o.keyShift, () -> {});
-			lock(context, server);
+			rules(context, server);
 		} finally {
 			reset();
 			for (int i = 0; i < before.size(); i++) Modules.ALL.get(i).enabled.set(before.get(i));
@@ -90,6 +92,10 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 			context.takeScreenshot("features-1-crosshair-" + shape.name().toLowerCase());
 		}
 		Modules.CROSSHAIR.shape.reset();
+		Modules.CROSSHAIR.dynamic.set(true);
+		context.waitTick();
+		context.takeScreenshot("features-1-crosshair-dynamic");
+		Modules.CROSSHAIR.dynamic.reset();
 		withoutGap(context);
 		context.setScreen(() -> new MenuScreen(null));
 		context.clickScreenButton("Game");
@@ -115,6 +121,11 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 	/** Every pixel of the color must be there. The game sorts what it draws by whole GUI units, which depends on the window. */
 	private static void withoutGap(ClientGameTestContext context) {
 		Modules.CROSSHAIR.gap.set(0.0);
+		Modules.CROSSHAIR.size.set(8.0);
+		Modules.CROSSHAIR.outline.set(1.0);
+		// A color that nothing else has.
+		Modules.CROSSHAIR.red.set(80.0);
+		Modules.CROSSHAIR.blue.set(120.0);
 		for (int[] size : new int[][] {{1280, 720}, {854, 480}, {1920, 1080}}) {
 			context.getInput().resizeWindow(size[0], size[1]);
 			context.waitTicks(3);
@@ -122,12 +133,11 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 				Modules.CROSSHAIR.thickness.set((double) thickness);
 				context.waitTick();
 				int found = count(context.takeScreenshot("features-1-crosshair-no-gap-" + size[0] + "-" + thickness), 0x50FF78);
-				int expected = CrosshairShape.CROSS.parts(8, thickness, 0, false, true).stream().filter(p -> !p.outline()).mapToInt(p -> (p.x2() - p.x1()) * (p.y2() - p.y1())).sum();
+				int expected = CrosshairShape.CROSS.parts(8, thickness, 0, false, 1).stream().filter(p -> !p.outline()).mapToInt(p -> (p.x2() - p.x1()) * (p.y2() - p.y1())).sum();
 				check(found == expected, "a crosshair without a gap, " + thickness + " thick, has " + found + " pixels of its color and not " + expected + " at " + size[0] + "x" + size[1]);
 			}
 		}
-		Modules.CROSSHAIR.gap.reset();
-		Modules.CROSSHAIR.thickness.reset();
+		Modules.CROSSHAIR.settings().forEach(Setting::reset);
 	}
 
 	private static int count(Path screenshot, int color) {
@@ -144,34 +154,15 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 	}
 
 	private static void items(ClientGameTestContext context, TestSingleplayerContext world) {
-		Modules.FOOD.enabled.set(true);
 		Modules.ITEMS.enabled.set(true);
 		for (String command : List.of("give @a arrow 100", "give @a spectral_arrow 5", "give @a totem_of_undying", "give @a ender_pearl 16",
 				"give @a golden_apple 3", "item replace entity @a weapon.mainhand with cooked_beef 5", "item replace entity @a weapon.offhand with shield")) world.getServer().runCommand(command);
 		context.waitTicks(20);
-		context.takeScreenshot("features-2-food-and-items");
+		context.takeScreenshot("features-2-items");
 		world.getServer().runCommand("give @a ender_pearl 112");
 		world.getServer().runCommand("give @a arrow 993");
-		// The game tells the client nothing about this change.
-		world.getServer().runOnServer(s -> s.getPlayerList().getPlayers().getFirst().getFoodData().setSaturation(3.5F));
 		context.waitTicks(20);
 		context.takeScreenshot("features-2-many-items");
-		check(shown(Modules.FOOD).contains("Saturation 3.5"), "the food box says " + shown(Modules.FOOD) + " when it is 3.5");
-		List<String> lines = context.computeOnClient(mc -> new ItemStack(Items.COOKED_BEEF)
-				.getTooltipLines(Item.TooltipContext.of(mc.level), mc.player, TooltipFlag.NORMAL).stream().map(l -> l.getString()).toList());
-		check(lines.contains("+8 food, +12.8 saturation"), "steak says " + lines);
-		check(context.computeOnClient(mc -> new ItemStack(Items.STICK)
-				.getTooltipLines(Item.TooltipContext.of(mc.level), mc.player, TooltipFlag.NORMAL).size()) == 1, "a stick has a food line");
-	}
-
-	private static List<String> shown(TextHud box) {
-		try {
-			var field = TextHud.class.getDeclaredField("lines");
-			field.setAccessible(true);
-			return ((List<?>) field.get(box)).stream().map(String::valueOf).toList();
-		} catch (ReflectiveOperationException e) {
-			throw new AssertionError(e);
-		}
 	}
 
 	/** The window the launcher opens has the least room for the boxes. */
@@ -179,7 +170,9 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		List<Boolean> before = Modules.HUD.stream().map(m -> m.enabled.get()).toList();
 		Modules.HUD.forEach(m -> m.enabled.set(true));
 		Modules.SPRINT_TOGGLE.enabled.set(true);
+		Modules.SPRINT_TOGGLE.status.set(true);
 		context.getInput().resizeWindow(854, 480);
+		context.waitTicks(2);
 		context.getInput().pressKey(o -> o.keySprint);
 		for (boolean items : new boolean[] {true, false}) {
 			Modules.ITEMS.enabled.set(items);
@@ -236,7 +229,7 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		check(chatLines(context, 1) == 100, "turned off, chat should be back to 100 lines");
 	}
 
-	/** In a small window, the armor beside the hotbar was over the lower rows of a long sidebar. */
+	/** In a low window, a big box in the corner was over the lower rows of a long sidebar. */
 	private static void besideTheSidebar(ClientGameTestContext context, TestSingleplayerContext world) {
 		run(world, "tp @a 0 120 0 0 0", "fill -4 118 -4 4 126 4 white_concrete hollow", "fill -3 119 -3 3 125 3 light", "gamemode spectator @a");
 		context.getInput().resizeWindow(854, 480);
@@ -249,23 +242,34 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		sidebarIsThere(context, world, "smaller and moved");
 		Modules.SIDEBAR_AND_CHAT.enabled.set(false);
 
-		run(world, "scoreboard objectives setdisplay sidebar", "gamemode survival @a", "item replace entity @a armor.head with diamond_helmet",
-				"item replace entity @a armor.chest with diamond_chestplate", "item replace entity @a armor.legs with diamond_leggings",
-				"item replace entity @a armor.feet with diamond_boots", "item replace entity @a weapon.mainhand with diamond_sword");
-		Modules.ARMOR.enabled.set(true);
+		run(world, "scoreboard objectives setdisplay sidebar", "gamemode survival @a");
+		HudItem timers = Modules.HUD.stream().filter(m -> m.id.equals("clock")).findFirst().orElseThrow();
+		timers.enabled.set(true);
+		timers.scale.set(3.0);
+		// The clock is in the corner below the sidebar, so the sidebar moves down to it.
+		Modules.SIDEBAR_AND_CHAT.settings().forEach(Setting::reset);
+		Modules.SIDEBAR_AND_CHAT.enabled.set(true);
+		Modules.SIDEBAR_AND_CHAT.down.set(40.0);
+		// Wide enough for this box beside the hotbar, and as low as before.
+		context.getInput().resizeWindow(1280, 480);
 		context.waitFor(mc -> !sidebarShown(), 2400);
-		int[] alone = armor(context);
+		int[] alone = timers(context);
 		run(world, "scoreboard objectives setdisplay sidebar kills");
 		context.waitFor(mc -> sidebarShown(), 200);
-		int[] next = armor(context), sidebar = sidebar(context);
-		context.takeScreenshot("features-3-armor-and-sidebar");
-		check(alone[2] > sidebar[0] && alone[1] < sidebar[3], "the sidebar at " + Arrays.toString(sidebar) + " is not in the way of the armor at " + Arrays.toString(alone) + ", so this tests nothing");
-		check(next[2] <= sidebar[0] || next[1] >= sidebar[3], "the armor at " + Arrays.toString(next) + " is over the sidebar at " + Arrays.toString(sidebar));
+		int[] next = timers(context), sidebar = sidebar(context);
+		context.takeScreenshot("features-3-timers-and-sidebar");
+		check(alone[2] > sidebar[0] && alone[1] < sidebar[3], "the sidebar at " + Arrays.toString(sidebar) + " is not in the way of the clock at " + Arrays.toString(alone) + ", so this tests nothing");
+		check(next[2] <= sidebar[0] || next[1] >= sidebar[3], "the clock at " + Arrays.toString(next) + " is over the sidebar at " + Arrays.toString(sidebar));
 		run(world, "scoreboard objectives setdisplay sidebar");
 		context.waitTicks(5);
-		check(Arrays.equals(armor(context), next), "the armor jumps while the server changes its sidebar");
+		check(Arrays.equals(timers(context), next), "the clock jumps while the server changes its sidebar");
 		context.waitFor(mc -> !sidebarShown(), 2400);
-		check(Arrays.equals(armor(context), alone), "the armor does not go back after the sidebar is gone");
+		check(Arrays.equals(timers(context), alone), "the clock does not go back after the sidebar is gone");
+		timers.enabled.reset();
+		timers.scale.reset();
+		Modules.SIDEBAR_AND_CHAT.down.reset();
+		Modules.SIDEBAR_AND_CHAT.enabled.set(false);
+		context.getInput().resizeWindow(854, 480);
 	}
 
 	/** Compares a picture with the sidebar and one without. How far it goes to the left depends on its texts. */
@@ -301,11 +305,11 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		return Modules.SIDEBAR_AND_CHAT.covered()[2] > 0;
 	}
 
-	/** Left, top, right and bottom of the armor box, in units of the game's GUI. */
-	private static int[] armor(ClientGameTestContext context) {
+	/** Left, top, right and bottom of the clock, in units of the game's GUI. */
+	private static int[] timers(ClientGameTestContext context) {
 		context.waitTicks(3);
 		return context.computeOnClient(mc -> {
-			HudLayout.Box box = HudRenderer.OWN.box(Modules.ARMOR);
+			HudLayout.Box box = HudRenderer.OWN.box(Modules.HUD.stream().filter(m -> m.id.equals("clock")).findFirst().orElseThrow());
 			float unit = Game.uiScale();
 			return new int[] {Math.round(box.left() * unit), Math.round(box.top() * unit), Math.round((box.left() + box.fullWidth()) * unit), Math.round((box.top() + box.fullHeight()) * unit)};
 		});
@@ -340,7 +344,11 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		context.getInput().pressKey(key);
 		context.waitTicks(10);
 		check(!doing(context, server, what), what + " stayed on with the feature off");
-		Modules.SPRINT_TOGGLE.enabled.set(true);
+		boolean sprint = what.equals("sprint");
+		Setting.Bool ours = sprint ? Modules.SPRINT_TOGGLE.enabled : Modules.SPRINT_TOGGLE.sneak;
+		ours.set(true);
+		context.waitTicks(2);
+		check(context.computeOnClient(mc -> game(mc.options, sprint).get()), "Minecraft's own option for " + what + " did not go on with ours");
 		context.getInput().pressKey(key);
 		context.waitTicks(20);
 		check(doing(context, server, what), what + " did not stay on after one press");
@@ -358,7 +366,66 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		walk.run();
 		context.waitTicks(20);
 		check(!doing(context, server, what), what + " did not stop after the second press");
+		context.runOnClient(mc -> game(mc.options, sprint).set(false));
+		context.waitTicks(2);
+		check(!ours.get(), "ours did not go off with Minecraft's own option for " + what);
+	}
+
+	private static OptionInstance<Boolean> game(Options options, boolean sprint) {
+		return sprint ? options.toggleSprint() : options.toggleCrouch();
+	}
+
+	/** Does what holding the sprint key does, and no more. */
+	private static void always(ClientGameTestContext context, TestDedicatedServerContext server) {
+		Modules.SPRINT_TOGGLE.always.set(true);
+		context.waitTicks(3);
+		check(Modules.SPRINT_TOGGLE.on(), "always sprint does nothing, because the feature is off");
+		check(!doing(context, server, "sprint"), "sprinting without walking");
+		for (boolean ahead : new boolean[] {true, false}) {
+			Function<Options, KeyMapping> key = ahead ? o -> o.keyUp : o -> o.keyDown;
+			context.getInput().holdKey(key);
+			context.waitTicks(20);
+			check(doing(context, server, "sprint") == ahead, "always sprint, walking " + (ahead ? "ahead: does not sprint" : "back: sprints"));
+			context.getInput().releaseKey(key);
+			context.waitTicks(10);
+		}
+		// Dying switches the game's own toggle off.
+		server.runCommand("kill @a");
+		context.waitForScreen(DeathScreen.class);
+		context.runOnClient(mc -> mc.player.respawn());
+		context.waitFor(mc -> mc.player != null && mc.player.isAlive() && Game.screen() == null, 400);
+		context.waitTicks(20);
+		context.getInput().holdKey(o -> o.keyUp);
+		context.waitTicks(20);
+		check(doing(context, server, "sprint"), "always sprint does not sprint after dying");
+		context.getInput().releaseKey(o -> o.keyUp);
+		context.waitTicks(10);
+		Modules.SPRINT_TOGGLE.always.set(false);
 		Modules.SPRINT_TOGGLE.enabled.set(false);
+		context.waitTicks(10);
+	}
+
+	/** At the next start of the game, "Always sprint" must not switch the feature on again for a player who switched it off. */
+	private static void staysOff(Minecraft mc) {
+		try {
+			var make = ToggleSprint.class.getDeclaredConstructor();
+			var tick = ToggleSprint.class.getDeclaredMethod("tick", Minecraft.class);
+			make.setAccessible(true);
+			tick.setAccessible(true);
+			ToggleSprint started = make.newInstance();
+			started.always.set(true);
+			for (int i = 0; i < 3; i++) tick.invoke(started, mc);
+			check(!started.enabled.get(), "always sprint switched itself on at the start of the game");
+			started.always.set(false);
+			tick.invoke(started, mc);
+			started.always.set(true);
+			tick.invoke(started, mc);
+			check(started.enabled.get(), "always sprint does nothing when the player switches it on");
+			started.enabled.set(false);
+			tick.invoke(started, mc);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
 	}
 
 	private static boolean doing(ClientGameTestContext context, TestDedicatedServerContext server, String what) {
@@ -372,39 +439,30 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		return client;
 	}
 
-	/** Pretends that the test server has Hypixel's address. */
-	private static void lock(ClientGameTestContext context, TestDedicatedServerContext server) {
-		Modules.FOOD.enabled.set(true);
-		context.waitTicks(2);
-		check(Modules.FOOD.on(), "food info should work on other servers");
-		context.waitTicks(5);
-		check(shown(Modules.FOOD).stream().anyMatch(line -> line.startsWith("Saturation up to ")), "on a server the food box says " + shown(Modules.FOOD));
-		context.takeScreenshot("features-5-food-on-a-server");
+	/** Pretends that the test server has Hypixel's address. Nothing goes off there, but the player is told once what its rules do not allow. */
+	private static void rules(ClientGameTestContext context, TestDedicatedServerContext server) {
+		Modules.SATURATION.enabled.set(true);
+		Modules.SPRINT_TOGGLE.enabled.set(true);
+		Modules.SPRINT_TOGGLE.always.set(true);
+		context.waitTicks(7);
+		check(told(context) == 0, "the player hears of rules on a server that the client does not know");
 		String real = context.computeOnClient(mc -> mc.getCurrentServer().ip);
 		context.runOnClient(mc -> mc.getCurrentServer().ip = "mc.hypixel.net:25565");
 		context.waitTicks(3);
-		check(!Modules.FOOD.on() && Modules.FOOD.enabled.get(), "food info should be locked, and stay chosen");
-		check(Modules.CROSSHAIR.lockedBy() == null, "the crosshair should not be locked");
-		check(told(context) == 1, "the lock should say so once");
+		check(told(context) == 1, "the player should hear once what the rules of Hypixel do not allow");
+		context.takeScreenshot("features-5-rules");
+		check(Modules.SATURATION.on(), "saturation should stay on");
+		context.getInput().holdKey(o -> o.keyUp);
+		context.waitTicks(20);
+		check(doing(context, server, "sprint"), "always sprint should stay on");
+		context.getInput().releaseKey(o -> o.keyUp);
 		changeLobby(context, server);
-		check(!Modules.FOOD.on(), "food info should stay locked after a change of lobby");
-		check(told(context) == 1, "the lock said so again after a change of lobby");
-		context.setScreen(() -> new MenuScreen(null));
-		context.clickScreenButton("HUD");
-		context.takeScreenshot("features-5-locked");
-		context.setScreen(() -> null);
-		context.takeScreenshot("features-5-locked-message");
-		Modules.SERVER_LOCK.enabled.set(false);
-		context.waitTicks(2);
-		check(Modules.FOOD.on(), "turning the lock off should unlock it");
-		Modules.SERVER_LOCK.enabled.set(true);
+		check(told(context) == 1, "the player heard it again after a change of lobby");
 		context.runOnClient(mc -> mc.getCurrentServer().ip = real);
-		context.waitTicks(2);
-		check(Modules.FOOD.on(), "leaving the server should unlock it");
 	}
 
 	private static int told(ClientGameTestContext context) {
-		return context.computeOnClient(mc -> (int) messages().stream().filter(m -> m.toString().contains("Off while you are on")).count());
+		return context.computeOnClient(mc -> (int) messages().stream().filter(m -> m.toString().contains("The rules of Hypixel do not allow: ")).count());
 	}
 
 	/** What a network does to move a player to another of its servers. */
@@ -421,14 +479,49 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		context.waitTicks(10);
 	}
 
+	/** The text says whether the toggle is on while the player stands still, and also while the chat is open. */
+	private static void indicator(ClientGameTestContext context) {
+		context.waitTicks(3);
+		check(!Modules.SPRINT_TOGGLE.on() && Modules.SPRINT_STATUS.lines().isEmpty(), "the sprint box shows while it is off");
+		Modules.HUD.stream().filter(m -> m.id.equals("coordinates")).forEach(m -> m.enabled.set(true));
+		Modules.SPRINT_TOGGLE.status.set(true);
+		context.waitTicks(5);
+		check(Modules.SPRINT_TOGGLE.on(), "the sprint box does nothing, because the feature is off");
+		check(Modules.SPRINT_STATUS.lines().equals(List.of("Walking")), "before the key is pressed, the sprint box says " + Modules.SPRINT_STATUS.lines());
+		context.takeScreenshot("features-4-indicator-off");
+		context.getInput().pressKey(o -> o.keySprint);
+		context.waitTicks(5);
+		check(context.computeOnClient(mc -> !mc.player.isSprinting()), "the player sprints without walking");
+		check(Modules.SPRINT_STATUS.lines().equals(List.of("Sprinting")), "after the key was pressed, the sprint box says " + Modules.SPRINT_STATUS.lines());
+		context.takeScreenshot("features-4-indicator-on");
+		check(Modules.SPRINT_TOGGLE.shownSettings().contains(Modules.SPRINT_STATUS.background), "the settings of Toggle sprint have no switch for the background of its text");
+		Modules.SPRINT_STATUS.background.set(false);
+		context.waitTicks(2);
+		context.takeScreenshot("features-4-indicator-no-background");
+		Modules.SPRINT_STATUS.background.reset();
+		context.getInput().pressKey(InputConstants.KEY_T);
+		context.waitTicks(5);
+		check(Modules.SPRINT_STATUS.lines().equals(List.of("Sprinting")), "in the chat, the sprint box says " + Modules.SPRINT_STATUS.lines());
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitTicks(5);
+		check(Modules.SPRINT_STATUS.lines().equals(List.of("Sprinting")), "after the chat, the sprint box says " + Modules.SPRINT_STATUS.lines());
+		context.getInput().pressKey(o -> o.keySprint);
+		context.waitTicks(5);
+		check(Modules.SPRINT_STATUS.lines().equals(List.of("Walking")), "after the key was pressed again, the sprint box says " + Modules.SPRINT_STATUS.lines());
+		Modules.HUD.stream().filter(m -> m.id.equals("coordinates")).forEach(m -> m.enabled.set(false));
+		Modules.SPRINT_TOGGLE.enabled.set(false);
+		context.waitTicks(3);
+	}
+
 	/** The toggle stays on while the player is too hungry to sprint, but the box must not claim a sprint. */
 	private static void hungry(ClientGameTestContext context, TestDedicatedServerContext server) {
 		Modules.SPRINT_TOGGLE.enabled.set(true);
+		context.waitTicks(2);
 		context.getInput().pressKey(o -> o.keySprint);
 		for (int food : new int[] {20, 5}) {
 			server.runOnServer(s -> s.getPlayerList().getPlayers().getFirst().getFoodData().setFoodLevel(food));
 			context.waitTicks(10);
-			check(shown(Modules.SPRINT_STATUS).equals(List.of(food == 5 ? "Too hungry" : "Sprint on")), "the sprint box says " + shown(Modules.SPRINT_STATUS) + " with food " + food);
+			check(Modules.SPRINT_STATUS.lines().equals(List.of(food == 5 ? "Too hungry" : "Sprinting")), "the sprint box says " + Modules.SPRINT_STATUS.lines() + " with food " + food);
 		}
 		server.runOnServer(s -> s.getPlayerList().getPlayers().getFirst().getFoodData().setFoodLevel(20));
 		context.getInput().pressKey(o -> o.keySprint);

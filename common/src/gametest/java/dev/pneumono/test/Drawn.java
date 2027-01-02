@@ -43,6 +43,10 @@ public final class Drawn {
 	private static List<Text> screen = List.of();
 	private static List<Text> hud = List.of();
 
+	public static boolean seenBefore;
+	/** How often the client painted something of its own. */
+	public static int painted;
+
 	private Drawn() {}
 
 	/** On the open screen, in its last picture. */
@@ -69,13 +73,17 @@ public final class Drawn {
 	}
 
 	public static void text(String text, int x, int y) {
-		if (now == null || text.isBlank()) return;
 		// The font leaves one empty pixel after the last letter.
-		Area a = area(x, y, x + Minecraft.getInstance().font.width(text) - 1, y + 8).visible();
+		if (!seenBefore) text(text, x, y, x + Minecraft.getInstance().font.width(text) - 1, y + 8);
+	}
+
+	public static void text(String text, float x1, float y1, float x2, float y2) {
+		if (now == null || text.isBlank()) return;
+		Area a = area(x1, y1, x2, y2).visible();
 		if (a != null) now.add(new Text(text, a.left, a.top, a.right, a.bottom, false));
 	}
 
-	public static void fill(int x1, int y1, int x2, int y2, int color) {
+	public static void fill(float x1, float y1, float x2, float y2, int color) {
 		if (now == null || color >>> 24 < 255) return;
 		Area a = area(x1, y1, x2, y2).visible();
 		if (a == null) return;
@@ -83,12 +91,12 @@ public final class Drawn {
 		now.replaceAll(t -> t.overlaps(a.left, a.top, a.right, a.bottom) ? new Text(t.text, t.left, t.top, t.right, t.bottom, true) : t);
 	}
 
-	private static Area area(int x1, int y1, int x2, int y2) {
+	private static Area area(float x1, float y1, float x2, float y2) {
 		Pose p = POSES.peek();
 		return new Area(p.x + x1 * p.scale, p.y + y1 * p.scale, p.x + x2 * p.scale, p.y + y2 * p.scale);
 	}
 
-	public static void push(int x, int y, float scale) {
+	public static void push(float x, float y, float scale) {
 		Pose p = POSES.peek();
 		POSES.push(new Pose(p.x + x * p.scale, p.y + y * p.scale, p.scale * scale));
 	}

@@ -46,7 +46,7 @@ public final class ItemsHud extends HudItem {
 	private long next;
 
 	public ItemsHud() {
-		super("items", "Item counter", "How many totems, golden apples, ender pearls and arrows you have left", false, Anchor.CENTER, Anchor.END, -210, -32);
+		super("items", "Item counter", "How many totems, golden apples, ender pearls and arrows you have left", false, Anchor.CENTER, Anchor.END, -210, -4);
 	}
 
 	private Kind kind(String id, String name, Predicate<ItemStack> is, Supplier<Item> sample, int sampleCount) {

@@ -34,6 +34,10 @@ public final class ClassesAhead {
 	private final boolean[] isParent;
 	/** For a class that the game loads after one of its nested classes: those nested classes. */
 	private final Map<Integer, List<String>> nestedBefore = new HashMap<>();
+	/** Getting a class ready can load any other one, also one that mods change. So this has to wait for a start in which Mixin has nothing to do. */
+	private final boolean makeReady = KeptClasses.complete();
+	/** For each class the ones with its lambdas. */
+	private final Map<String, List<String>> lambdas = makeReady ? KeptClasses.lambdas() : Map.of();
 	private final AtomicIntegerArray state;
 	private final AtomicInteger running;
 	private final AtomicInteger loaded = new AtomicInteger(), missing = new AtomicInteger();
@@ -112,11 +116,28 @@ public final class ClassesAhead {
 				state.set(i, CHANGED);
 				continue;
 			}
-			(EarlyStart.load(names[i], false) ? loaded : missing).incrementAndGet();
+			(load(names[i]) ? loaded : missing).incrementAndGet();
+			for (String extra : lambdas.getOrDefault(names[i], List.of())) load(extra);
 			state.set(i, LOADED);
 			done++;
 		}
 		return done > 0;
+	}
+
+	private boolean load(String name) {
+		Class<?> type;
+		try {
+			type = Class.forName(name, false, ClassesAhead.class.getClassLoader());
+		} catch (ClassNotFoundException | LinkageError e) {
+			return false;
+		}
+		try {
+			// Java gets a class ready to run when it is first used, which takes half as long as loading it. Asking for the constructors does that now.
+			if (makeReady) type.getConstructors();
+		} catch (LinkageError e) {
+			// The game finds that out by itself if it uses this class.
+		}
+		return true;
 	}
 
 	/** When a mod adds a class of its own to a nested one, the class around it changes too, unless it is loaded already. */

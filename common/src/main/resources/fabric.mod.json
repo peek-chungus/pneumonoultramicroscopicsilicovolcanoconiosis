@@ -2,7 +2,7 @@
 	"schemaVersion": 1,
 	"id": "pneumono",
 	"version": "${version}",
-	"name": "Pneumonoultramicroscopicsilicovolcanoconiosis Client",
+	"name": "Magma Client",
 	"description": "Makes the game faster and adds a HUD you can arrange, zoom, your own crosshair, capes, motion blur and more. Press Right Shift to open the menu.",
 	"authors": ["peek-chungus"],
 	"license": "All-Rights-Reserved",
@@ -11,9 +11,13 @@
 	"entrypoints": {
 		"preLaunch": ["dev.pneumono.client.start.VulkanClash", "dev.pneumono.client.shaders.ShaderStart", "dev.pneumono.client.start.EarlyStart"],
 		"client": ["dev.pneumono.client.PneumonoClient"],
+		"appleskin": ["dev.pneumono.client.AppleSkinSwitch"],
 		"modmenu": [{"adapter": "pneumono-modmenu", "value": "settings"}]
 	},
-	"languageAdapters": {"pneumono-modmenu": "dev.pneumono.client.ModMenuButton"},
+	"languageAdapters": {
+		"pneumono-start": "dev.pneumono.client.start.JarsAhead",
+		"pneumono-modmenu": "dev.pneumono.client.ModMenuButton"
+	},
 	"mixins": ["pneumono.mixins.json"],
 	"depends": {
 		"fabricloader": ">=0.20.1",

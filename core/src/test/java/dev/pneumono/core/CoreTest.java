@@ -252,6 +252,43 @@ class CoreTest {
 		assertFalse(sprintToggle(f).on(), "the player turned it off again");
 	}
 
+	/** Who had low fire on keeps it, as high as it was, and gets nothing else with it. */
+	@Test void lowFireMovesIntoClearView(@TempDir Path dir) throws Exception {
+		Path f = dir.resolve("c.json");
+		Files.writeString(f, "{\"version\":2,\"low_fire\":{\"enabled\":true,\"drop\":0.4}}");
+		Config config = new Config(f);
+		ClearViewSettings view = new ClearViewSettings();
+		assertEquals(List.of(), config.load(List.of(view)));
+		assertTrue(view.on());
+		assertEquals(0.4, view.drop.get());
+		assertFalse(view.noExplosions.get());
+		assertEquals(100, view.totem.get());
+		view.enabled.set(false);
+		config.save(List.of(view));
+		assertFalse(Files.readString(f).contains("low_fire"));
+		view = new ClearViewSettings();
+		new Config(f).load(List.of(view));
+		assertFalse(view.on(), "the player turned it off again");
+		assertEquals(0.4, view.drop.get());
+
+		Files.writeString(f, "{\"version\":2,\"low_fire\":{\"drop\":0.4}}");
+		view = new ClearViewSettings();
+		new Config(f).load(List.of(view));
+		assertFalse(view.on(), "low fire was off");
+		assertTrue(view.noExplosions.get(), "who had it off gets all of it when they switch it on");
+		assertEquals(0.4, view.drop.get());
+	}
+
+	private static final class ClearViewSettings extends Module {
+		private final Setting.Num drop = add(new Setting.Num("drop", "d", 0.25, 0.05, 0.5, 0.05));
+		private final Setting.Bool noExplosions = add(new Setting.Bool("no_explosions", "n", true));
+		private final Setting.Num totem = add(new Setting.Num("totem", "t", 50, 10, 100, 5));
+
+		private ClearViewSettings() {
+			super(Config.CLEAR_VIEW, "c", "c", Module.Category.VISUAL, false);
+		}
+	}
+
 	private static Module sprintToggle(Path file) {
 		Module toggle = new Module("sprint_toggle", "t", "t", Module.Category.GAMEPLAY, false);
 		assertEquals(List.of(), new Config(file).load(List.of(toggle)));
@@ -266,13 +303,28 @@ class CoreTest {
 
 	@Test void oneSwitchCanBeReadBeforeTheModulesExist(@TempDir Path dir) throws Exception {
 		Path file = dir.resolve("config.json");
-		assertFalse(Config.turnedOff(file, "quick_start"));
-		for (String on : List.of("{}", "{\"quick_start\":{}}", "{\"quick_start\":{\"enabled\":true}}", "{\"other\":{\"enabled\":false}}", "[]", "", "{", "{\"quick_start\":{\"enabled\":[]}}")) {
+		assertFalse(EarlySwitch.turnedOff(file, "quick_start"));
+		for (String on : List.of("{}", "{\"quick_start\":{}}", "{\"quick_start\":{\"enabled\":true}}", "{\"other\":{\"enabled\":false}}", "[]", "", "{", "{\"quick_start\":{\"enabled\":[]}}",
+				"{\"quick_start\":{},\"other\":{\"enabled\":false}}", "{\"no_quick_start\":{\"enabled\":false}}", "{\"text\":\"\\\"quick_start\\\":{\\\"enabled\\\":false}\"}")) {
 			Files.writeString(file, on);
-			assertFalse(Config.turnedOff(file, "quick_start"), on);
+			assertFalse(EarlySwitch.turnedOff(file, "quick_start"), on);
 		}
-		Files.writeString(file, "{\"version\":2,\"quick_start\":{\"enabled\":false}}");
-		assertTrue(Config.turnedOff(file, "quick_start"));
+		for (String off : List.of("{\"version\":2,\"quick_start\":{\"enabled\":false}}", "{ \"quick_start\" : {\r\n \"new\": 1, \"enabled\"\t: false } }")) {
+			Files.writeString(file, off);
+			assertTrue(EarlySwitch.turnedOff(file, "quick_start"), off);
+		}
+	}
+
+	@Test void theSwitchIsFoundInASavedFile(@TempDir Path dir) throws Exception {
+		Module quick = new Module("quick_start", "Quick start", "Starts sooner", Module.Category.PERFORMANCE, true), other = new Module("other", "Other", "Something else", Module.Category.PERFORMANCE, true);
+		Path file = dir.resolve("config.json");
+		Config config = new Config(file);
+		for (boolean on : new boolean[] {true, false, true}) {
+			quick.enabled.set(on);
+			other.enabled.set(!on);
+			config.save(List.of(other, quick));
+			assertEquals(!on, EarlySwitch.turnedOff(file, "quick_start"), Files.readString(file));
+		}
 	}
 
 	@Test void searchKnowsOtherWords() {
@@ -327,7 +379,7 @@ class CoreTest {
 		assertTrue(Search.matches("Auto-tune low-end mode", "low end"));
 		assertFalse(Search.matches("Auto-tune low-end mode", "tune up"));
 		assertFalse(Search.matches("Auto-tune", "-"));
-		Module effects = new Module("effects", "Potion timers", "Your active effects", Module.Category.HUD, false);
+		Module effects = new Module("effects", "Potion timer", "Your active effects", Module.Category.HUD, false);
 		assertEquals(List.of(effects), Search.find(List.of(effects), "potion effects", m -> ""));
 		assertEquals(List.of(), Search.find(List.of(effects), "?", m -> ""));
 	}
@@ -348,6 +400,15 @@ class CoreTest {
 		assertEquals(1, UiScale.of(1, 2560, 1440));
 		assertEquals(6 / 9f, UiScale.of(9, 3840, 2160));
 		assertEquals(640, UiScale.units(427, 4 / 6f), 1);
+	}
+
+	@Test void screensThatNeedMoreRoomAreDrawnSmaller() {
+		assertEquals(1, UiScale.fitting(1, 427, 240, 320, 218));
+		assertEquals(3 / 4f, UiScale.fitting(3 / 4f, 480, 270, 320, 218));
+		for (int[] game : new int[][] {{892, 170}, {160, 120}, {200, 450}, {319, 217}}) {
+			float scale = UiScale.fitting(1, game[0], game[1], 320, 218);
+			assertTrue(scale < 1 && UiScale.units(game[0], scale) >= 320 && UiScale.units(game[1], scale) >= 218, game[0] + " by " + game[1]);
+		}
 	}
 
 	@Test void unreadableConfigIsBackedUp(@TempDir Path dir) throws Exception {

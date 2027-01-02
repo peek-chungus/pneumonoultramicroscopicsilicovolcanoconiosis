@@ -7,6 +7,17 @@ version = "${rootProject.version}+mc${minecraft_version}"
 
 repositories {
 	mavenCentral()
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Modrinth'
+				url = 'https://api.modrinth.com/maven'
+			}
+		}
+		filter {
+			includeGroup 'maven.modrinth'
+		}
+	}
 }
 
 sourceSets {
@@ -94,7 +105,11 @@ tasks.matching { it.name == 'runClientGameTest' }.configureEach {
 	def folder = file('build/run/clientGameTest/shader-mod')
 	def making = file('build/run/clientGameTest/.pneumono/new-classes.txt')
 	def again = project.findProperty('startTest') == 'again'
+	// As in our packs. Its library puts a button into the game's menus otherwise.
+	def packed = ['ukulib/ukulib.toml', 'ukus-armor-hud/ukus-armor-hud.toml', 'shulkerboxtooltip/shulkerboxtooltip.json5', 'shield-statuses/shieldstatus.json'].collect { rootProject.file("pack/config/$it") }, played = file('build/run/clientGameTest/config')
 	doFirst {
+		played.mkdirs()
+		packed.each { new File(played, it.name).bytes = it.bytes }
 		folder.mkdirs()
 		new File(folder, 'waiting.jar').createNewFile()
 		// After the last game is gone, its class archive is still being made.

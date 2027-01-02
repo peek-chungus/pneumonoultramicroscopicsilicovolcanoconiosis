@@ -13,6 +13,10 @@ MOVES = {"move_player_pos", "move_player_pos_rot", "move_player_rot", "move_play
 RIDES = {"move_vehicle", "paddle_boat"}
 # Replies to the server or housekeeping: their moment depends on the network, not on the player.
 LOOSE = {"keep_alive", "pong", "chunk_batch_received", "ping_request", "client_tick_end"}
+# The one exception to "no payload channels", see CONTRIBUTING.md: our packs have AppleSkin, which announces these.
+# Any other name, or one of these in any other payload, is still reported.
+ALLOWED_CHANNELS = {b"appleskin:saturation", b"appleskin:exhaustion", b"appleskin:natural_regeneration"}
+REGISTER = b"\x12minecraft:register"   # its length, then the name of the payload
 
 
 def load(path):
@@ -39,6 +43,15 @@ def contents(e):
     if e["name"] != "intention": return e["data"]
     raw = bytes.fromhex(e["data"])
     return (raw[:-3].replace(str(int.from_bytes(raw[-3:-1], "big")).encode(), b"PORT") + raw[-1:]).hex()
+
+
+def without_allowed(payload):
+    """The same payload without the channels our packs may announce. The rest stays as it was, also its order."""
+    state, data = payload
+    raw = bytes.fromhex(data)
+    if state != "play" or not raw.startswith(REGISTER): return payload
+    names = raw[len(REGISTER):].split(b"\0")
+    return state, (REGISTER + b"\0".join(n for n in names if n not in ALLOWED_CHANNELS)).hex()
 
 
 def lateness(path, events):
@@ -81,7 +94,8 @@ def summarise(path):
     r["join"] = {}   # by step, because a server can also send the player to another one later
     r["steps"], r["order"], r["per_tick"] = {}, set(), collections.Counter()
     r["tick_gaps"], r["angles"] = [], []
-    step, tick, last_tick, last_rot = "join", [], None, None
+    r["teleports"] = r["answers"] = 0
+    step, tick, last_tick, last_rot, place = "join", [], None, None, False
     for e in events:
         if "mark" in e:
             if not e["mark"].startswith("closed"):
@@ -89,7 +103,7 @@ def summarise(path):
             continue
         if e["side"] == "clientbound":
             if e["name"] == "player_position":
-                last_rot = None
+                last_rot = None; r["teleports"] += 1
             continue
         n = e["name"]
         if e["state"] != "play":
@@ -107,8 +121,13 @@ def summarise(path):
             if last_tick is not None and step not in ("join", "end"):
                 r["tick_gaps"].append(e["t"] - last_tick)
             last_tick, tick = e["t"], []
+        elif n == "accept_teleportation":
+            # The answer leaves when the teleport arrives, not with the tick, so it says nothing about the order inside one.
+            # 1.21.11 only answers with a number, and sends the new place right after it as a move.
+            r["answers"] += 1; place = len(e["data"]) <= 10
         elif n not in LOOSE:
-            tick.append(n)
+            if not (place and n in MOVES): tick.append(n)
+            place = False
         c = r["steps"].setdefault(step, collections.Counter())
         c[n] += 1
         rot = rotation(e) if n in MOVES else None
@@ -163,7 +182,7 @@ def main(ours, *normal):
                 p.append(f"{step}, packet {i}: normal {show(a)}, ours {show(b)}")
     check("joining: packets and contents", p)
     known = set().union(*(v["payloads"] for v in vs))
-    check("custom payloads", [f"{s}: {text(d)}" for s, d in sorted(o["payloads"] - known)])
+    check("custom payloads", [f"{s}: {text(d)}" for s, d in sorted(o["payloads"]) if without_allowed((s, d)) not in known])
 
     p = []
     for step in steps:
@@ -188,6 +207,8 @@ def main(ours, *normal):
     normal_order = set().union(*(v["order"] for v in vs))
     check("order inside a tick", [f"{a} before {b}, normal game only does the reverse"
                                   for a, b in sorted(o["order"] - normal_order) if (b, a) in normal_order])
+    # The last teleport can come too late for its answer to be in the recording
+    check("answers to teleports", [] if 0 <= o["teleports"] - o["answers"] <= 1 else [f"{o['answers']} answers to {o['teleports']} teleports"])
     peak = {k: max(v["per_tick"][k] for v in vs) for v in vs for k in v["per_tick"]}
     check("packets in one tick", [f"{k}: {c}, normal at most {peak.get(k, 0)}"
                                   for k, c in o["per_tick"].items() if c > peak.get(k, 0) and k in peak])

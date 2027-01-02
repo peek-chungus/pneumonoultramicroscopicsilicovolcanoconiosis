@@ -1,5 +1,6 @@
 package dev.pneumono.test;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import dev.pneumono.client.BackFaces;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
@@ -38,7 +39,7 @@ public final class SkinsTest implements FabricClientGameTest {
 				command(world, "tp @a " + eyes[i]);
 				context.waitTicks(60);
 				if (i == 0) command(world, "tick freeze"); // Players never hold their arms quite still.
-				crack(world);
+				crack(world, true);
 				compare(context, "view-" + i, i == 0 ? together : 1);
 			}
 			inHand(context, world, eyes[0]);
@@ -46,6 +47,8 @@ public final class SkinsTest implements FabricClientGameTest {
 			compare(context, "after-reload", together);
 			changed(context, world);
 			full(context, world);
+			crack(world, false);
+			context.waitTicks(5);
 		} finally {
 			for (Module m : Modules.ALL) m.enabled.reset();
 		}
@@ -79,10 +82,10 @@ public final class SkinsTest implements FabricClientGameTest {
 		command(world, "summon text_display -5 105.4 8 {text:\"behind\",background:1610678016,Rotation:[180f,0f]}");
 	}
 
-	/** Somebody is breaking two of the heads. The cracks go away by themselves after a while. */
-	private static void crack(TestSingleplayerContext world) {
+	/** Somebody is breaking two of the heads. The game takes such cracks along into the next world, so the test takes them away at its end. */
+	private static void crack(TestSingleplayerContext world, boolean there) {
 		world.getServer().runOnServer(server -> {
-			for (int i = 0; i < 2; i++) server.overworld().destroyBlockProgress(1000 + i, new BlockPos(i, 107 + i, 8), 5 + i);
+			for (int i = 0; i < 2; i++) server.overworld().destroyBlockProgress(1000 + i, new BlockPos(i, 107 + i, 8), there ? 5 + i : -1);
 		});
 	}
 
@@ -122,6 +125,17 @@ public final class SkinsTest implements FabricClientGameTest {
 		compare(context, "changed", together);
 		context.waitTicks(20);
 		exactly(context, "changed-later", together);
+		if (BackFaces.SHADERS) return;
+		// Or it gives the game a new one under the same name, twice, and then the old one again.
+		for (int picture : new int[] {8, 8, 0}) {
+			context.runOnClient(mc -> {
+				try (NativeImage image = SkinFiles.image(picture)) {
+					Skins.look(SkinFiles.name(0), image);
+				}
+			});
+			int count = together(context);
+			if (count != together - (picture == 0 ? 0 : 1)) throw new AssertionError(count + " are drawn from the big picture, although the copy of one is " + (picture == 0 ? "right again" : "wrong"));
+		}
 	}
 
 	/** If there is no room left, those that nobody has seen for a while have to go. Until then the game draws the new ones itself. */

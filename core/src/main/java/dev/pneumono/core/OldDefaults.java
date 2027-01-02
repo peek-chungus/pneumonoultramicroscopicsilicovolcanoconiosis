@@ -12,12 +12,12 @@ import java.util.Map;
 final class OldDefaults {
 	private static final Map<String, JsonElement> VALUES = Map.of(
 			"cps.position", position("START", "START", 4, 60),
+			"ping.enabled", JsonParser.parseString("false"),
 			"ping.position", position("START", "START", 4, 78),
 			"coordinates.position", position("START", "START", 4, 32),
 			"coordinates.enabled", JsonParser.parseString("true"),
 			"effects.position", position("END", "CENTER", -4, 0),
 			"keystrokes.position", position("START", "END", 4, -60),
-			"armor.position", position("END", "END", -4, -24),
 			"background_fps.limit", JsonParser.parseString("15"));
 
 	private OldDefaults() {}

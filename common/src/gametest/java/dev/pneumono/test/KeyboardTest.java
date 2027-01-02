@@ -8,6 +8,7 @@ import dev.pneumono.client.gui.HudPresetScreen;
 import dev.pneumono.client.gui.MenuScreen;
 import dev.pneumono.client.hud.HudItem;
 import dev.pneumono.client.hud.HudRenderer;
+import dev.pneumono.client.mods.OtherMod;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.HudLayout;
 import dev.pneumono.core.HudPreset;
@@ -25,6 +26,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /** Uses every screen of the client without a mouse. */
 public final class KeyboardTest implements FabricClientGameTest {
@@ -35,6 +37,7 @@ public final class KeyboardTest implements FabricClientGameTest {
 		context.getInput().resizeWindow(640, 480);
 		try {
 			tiles(context);
+			restingMouse(context);
 			everySetting(context);
 			changing(context);
 			fog(context);
@@ -55,27 +58,40 @@ public final class KeyboardTest implements FabricClientGameTest {
 
 	/** Not every tile has room in a small window. Going past the last one brings the next row. */
 	private static void tiles(ClientGameTestContext context) {
+		menu(context, "Mods");
+		Set<String> mods = walk(context, InputConstants.KEY_TAB, 20);
+		check(mods.contains(Modules.ANTI_DROP.name), "Tab does not get to the tile of Anti-drop, only to " + mods);
 		for (int key : new int[] {InputConstants.KEY_TAB, InputConstants.KEY_DOWN}) {
 			boolean tab = key == InputConstants.KEY_TAB;
 			menu(context, "Game");
-			Set<String> found = walk(context, key, 45);
+			Set<String> found = walk(context, key, 60);
 			context.takeScreenshot("keyboard-tiles-" + (tab ? "tab" : "down"));
 			for (Module m : Modules.TILES) {
-				if (m.category != Module.Category.VISUAL && m.category != Module.Category.GAMEPLAY) continue;
+				if (m == Modules.ANTI_DROP || m instanceof OtherMod || m.category != Module.Category.VISUAL && m.category != Module.Category.GAMEPLAY) continue;
 				if (tab) check(found.contains(m.name), "Tab does not get to the tile of " + m.name + ", only to " + found);
 			}
-			// The last row, which has only this tile or a few others.
-			check(found.contains(Modules.LOOK.name), (tab ? "Tab" : "the down key") + " does not get to the last tile, only to " + found);
+			// The down key stays in its column, so it gets to any tile of the last row.
+			if (!tab) check(lastRow(context).stream().anyMatch(found::contains), "the down key does not get to the last row, only to " + found);
 			// And back up again.
 			Set<String> back = new LinkedHashSet<>();
-			for (int i = 0; i < 45; i++) {
+			for (int i = 0; i < 60; i++) {
 				if (tab) context.runOnClient(mc -> Events.withShift(mc, key));
 				else context.getInput().pressKey(InputConstants.KEY_UP);
 				context.waitTick();
 				back.add(focused(context));
 			}
-			check(tab ? back.containsAll(found) : List.of("Zoom", "Fullbright", "Crosshair", "Sprint toggle", "Low fire").stream().anyMatch(back::contains), tab ? "Shift and Tab get to " + back + ", and Tab alone to " + found : "the up key does not get to the first row, only to " + back);
+			check(tab ? back.containsAll(found) : List.of("Zoom", "Fullbright", "Crosshair", "Toggle sprint", "Clear view").stream().anyMatch(back::contains), tab ? "Shift and Tab get to " + back + ", and Tab alone to " + found : "the up key does not get to the first row, only to " + back);
 		}
+	}
+
+	/** The tiles next to the last one, and that one. It has to be scrolled into view. */
+	private static List<String> lastRow(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> {
+			List<Button> buttons = Game.screen().children().stream().filter(Button.class::isInstance).map(Button.class::cast).toList();
+			int y = buttons.stream().filter(b -> b.getMessage().getString().equals(Modules.LOOK.name)).findFirst().orElseThrow().getY();
+			List<String> tiles = Modules.TILES.stream().map(m -> m.name).toList();
+			return buttons.stream().filter(b -> b.getY() == y).map(b -> b.getMessage().getString()).filter(tiles::contains).toList();
+		});
 	}
 
 	/** Presses a key this many times, and returns the names of everything that it went to. */
@@ -89,11 +105,43 @@ public final class KeyboardTest implements FabricClientGameTest {
 		return names;
 	}
 
+	/** The mouse lies somewhere, often on a tile. What is chosen with the keyboard counts, until the mouse is used again. */
+	private static void restingMouse(ClientGameTestContext context) {
+		ZoomKey.onC(context);
+		menu(context, "Game");
+		double[] at = context.computeOnClient(mc -> {
+			Button zoom = (Button) Game.screen().children().stream().filter(c -> c instanceof Button b && b.getMessage().getString().equals("Zoom")).findFirst().orElseThrow();
+			double unit = mc.getWindow().getGuiScale() * Game.uiScale();
+			return new double[] {(zoom.getX() + 20) * unit, (zoom.getY() + 20) * unit};
+		});
+		// The game takes the first place after opening a screen as where the mouse has been all along.
+		context.getInput().setCursorPos(0, 0);
+		context.getInput().setCursorPos(at[0], at[1]);
+		context.waitTicks(3);
+		check(says(context, "Hold C to look closer"), "the menu does not describe the tile under the mouse");
+		// Next to it, because the list must not scroll.
+		tabTo(context, "Crosshair");
+		context.waitTicks(2);
+		context.takeScreenshot("keyboard-resting-mouse");
+		check(!says(context, "Hold C to look closer"), "the menu describes the tile under the resting mouse, not the one chosen with Tab");
+		check(says(context, Modules.CROSSHAIR.description.substring(0, 12)), "the menu does not describe the tile chosen with Tab");
+		context.getInput().setCursorPos(at[0] + 2, at[1]);
+		context.waitTicks(3);
+		check(!says(context, "Hold C to look closer"), "a mouse that only shakes counts as used");
+		context.getInput().setCursorPos(at[0] + 40, at[1] + 10);
+		context.waitTicks(3);
+		check(says(context, "Hold C to look closer"), "moving the mouse does not bring back what it is on");
+	}
+
+	private static boolean says(ClientGameTestContext context, String text) {
+		return context.computeOnClient(mc -> Drawn.onScreen().stream().map(Drawn.Text::text).collect(Collectors.joining(" "))).contains(text);
+	}
+
 	private static void everySetting(ClientGameTestContext context) {
 		for (Module m : Modules.TILES) {
 			if (m.settings().isEmpty()) continue;
 			settingsOf(context, m);
-			List<String> wanted = context.computeOnClient(mc -> m.shownSettings().stream().map(s -> s.name + ": " + s.display()).toList());
+			List<String> wanted = context.computeOnClient(mc -> m.shownSettings().stream().map(s -> s instanceof Setting.Text ? s.name : s.name + ": " + s.display()).toList());
 			Set<String> found = walk(context, InputConstants.KEY_TAB, wanted.size() + 6);
 			check(found.containsAll(wanted), "Tab does not get to every setting of " + m.name + ". It has " + wanted + ", and Tab gets to " + found);
 			check(found.contains(m.name + (m.on() ? ": On" : ": Off")), "Tab does not get to the switch of " + m.name + ", only to " + found);
@@ -121,6 +169,7 @@ public final class KeyboardTest implements FabricClientGameTest {
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTick();
 		check(context.computeOnClient(mc -> Game.screen() instanceof MenuScreen), "Escape closed the menu and not only the settings");
+		check(focused(context).equals("Zoom settings"), "after leaving the settings of Zoom, Tab goes on from " + focused(context));
 	}
 
 	private static void fog(ClientGameTestContext context) {
@@ -157,6 +206,13 @@ public final class KeyboardTest implements FabricClientGameTest {
 	}
 
 	private static void boxes(ClientGameTestContext context) {
+		// As many boxes as there are, in the window that the game starts with.
+		context.getInput().resizeWindow(854, 480);
+		context.runOnClient(mc -> Modules.HUD.forEach(item -> item.enabled.set(true)));
+		context.setScreen(() -> new HudEditorScreen(null));
+		press(context, InputConstants.KEY_TAB, 2);
+		context.takeScreenshot("keyboard-all-boxes");
+		context.getInput().resizeWindow(640, 480);
 		context.runOnClient(mc -> HudPreset.defaults(Modules.HUD, "fps", "clock").apply(Modules.HUD));
 		HudItem fps = Modules.HUD.getFirst();
 		context.setScreen(() -> new HudEditorScreen(null));
@@ -217,19 +273,23 @@ public final class KeyboardTest implements FabricClientGameTest {
 	}
 
 	/** What the narrator would read. */
-	private static String focused(ClientGameTestContext context) {
+	static String focused(ClientGameTestContext context) {
 		return context.computeOnClient(mc -> {
 			GuiEventListener at = Game.screen().getFocused();
 			if (at instanceof Button || at instanceof EditBox) return ((AbstractWidget) at).getMessage().getString();
-			if (at == null) return "nothing";
-			try {
-				var says = at.getClass().getDeclaredField("says");
-				says.setAccessible(true);
-				return (String) ((Supplier<?>) says.get(at)).get();
-			} catch (ReflectiveOperationException e) {
-				throw new AssertionError(e);
-			}
+			return at == null ? "nothing" : says(at);
 		});
+	}
+
+	/** What the narrator reads for a row or box that is not a button of the game. */
+	static String says(GuiEventListener at) {
+		try {
+			var says = at.getClass().getDeclaredField("says");
+			says.setAccessible(true);
+			return (String) ((Supplier<?>) says.get(at)).get();
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
 	}
 
 	private static void check(boolean ok, String problem) {

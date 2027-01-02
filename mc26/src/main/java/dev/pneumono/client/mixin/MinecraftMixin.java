@@ -11,6 +11,7 @@ import dev.pneumono.client.WorldLoadTimer;
 import dev.pneumono.client.ZoomState;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Overlay;
 import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -52,6 +53,12 @@ abstract class MinecraftMixin {
 			@At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;isDown()Z", ordinal = 1)})
 	private boolean pneumono$keepSavedHotbars(KeyMapping key, Operation<Boolean> isDown) {
 		return isDown.call(key) && !ZoomState.uses(key);
+	}
+
+	/** Attacking, using, the inventory and all the other keys. */
+	@ModifyExpressionValue(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Gui;overlay()Lnet/minecraft/client/gui/screens/Overlay;"))
+	private Overlay pneumono$keysWhileLoading(Overlay overlay) {
+		return Modules.KEEP_PLAYING.blocking(overlay);
 	}
 
 	@Inject(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Inventory;setSelectedSlot(I)V"))

@@ -17,6 +17,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -31,6 +32,7 @@ public final class PackShaders {
 	private static final Pattern INPUT = Pattern.compile("(?:\\b(?:flat|smooth|noperspective)\\s+)?\\bin\\s+(\\w+)\\s+(\\w+)\\s*;");
 	private static final Pattern DRAW = Pattern.compile("\\bgl_(BaseVertex|BaseInstance|DrawID)\\b");
 	private static final Pattern PARAMETER = Pattern.compile("([(,])\\s*(const\\s+)?in\\s+(?=\\w)");
+	private static final Pattern BLOCK = Pattern.compile("(\\buniform\\s+\\w+\\s*\\{)([^}]*)}");
 	private static final Pattern WHOLE_FLOAT = Pattern.compile("(?<![\\w.])(\\d+)[fF]\\b");
 
 	private PackShaders() {}
@@ -78,7 +80,7 @@ public final class PackShaders {
 
 	/**
 	 * The same shader without all that VulkanMod trips over: comments, conditions, its own numbers for what one shader hands to the
-	 * next, and parts that the first shader never hands over, which are zero then.
+	 * next, the word uniform inside a block that says it already, and parts that the first shader never hands over, which are zero then.
 	 *
 	 * @param handedOver what the vertex shader hands over. It has to come first, and fills this.
 	 */
@@ -87,6 +89,7 @@ public final class PackShaders {
 		text = PARAMETER.matcher(text).replaceAll(found -> found.group(1) + (found.group(2) == null ? "" : "const "));
 		text = NUMBER.matcher(text).replaceAll("");
 		text = ORDER.matcher(text).replaceAll("$2 $1");
+		text = BLOCK.matcher(text).replaceAll(found -> Matcher.quoteReplacement(found.group(1) + found.group(2).replaceAll("\\buniform\\s+", "") + "}"));
 		if (type == ShaderType.VERTEX) {
 			OUTPUT.matcher(text).results().forEach(found -> handedOver.add(found.group(1)));
 			if (DRAW.matcher(text).find()) text = DRAW.matcher(text).replaceAll("$0ARB").replaceFirst("\n", "\n#extension GL_ARB_shader_draw_parameters : enable\n");

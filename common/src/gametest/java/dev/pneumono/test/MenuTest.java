@@ -8,6 +8,7 @@ import dev.pneumono.client.gui.HudEditorScreen;
 import dev.pneumono.client.gui.HudPresetScreen;
 import dev.pneumono.client.gui.MenuScreen;
 import dev.pneumono.client.gui.TuneScreen;
+import dev.pneumono.client.mods.PackMods;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.Module;
 import dev.pneumono.core.Setting;
@@ -21,6 +22,7 @@ import net.fabricmc.loader.api.metadata.ModMetadata;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -47,7 +49,7 @@ public final class MenuTest implements FabricClientGameTest {
 			context.waitForScreen(MenuScreen.class);
 			tabs(context);
 			switching(context);
-			locked(context);
+			smallTurns(context);
 			keyboard(context);
 			settings(context);
 			searching(context);
@@ -70,16 +72,17 @@ public final class MenuTest implements FabricClientGameTest {
 	/** Every feature has a tile on exactly one tab. */
 	private static void tabs(ClientGameTestContext context) {
 		int found = 0;
-		for (String tab : List.of("HUD", "Game", "Boost")) {
+		for (String tab : List.of("HUD", "Game", "Boost", "Mods")) {
 			context.clickScreenButton(tab);
 			context.getInput().setCursorPos(0, 0);
 			context.waitTick();
 			context.takeScreenshot("menu-tab-" + tab.toLowerCase());
 			Set<String> tiles = new HashSet<>();
 			context.getInput().setCursorPos(1280, 720);
+			// The button below the tiles that shows all screenshots has the name of a tile.
 			// More rows than this do not exist, and scrolling past the end does nothing.
 			for (int row = 0; row < 5; row++) {
-				for (Module m : Modules.TILES) if (exists(context, m.name)) tiles.add(m.name);
+				for (Module m : Modules.TILES) if (count(context, m.name) > (m == Modules.SCREENSHOTS ? 1 : 0)) tiles.add(m.name);
 				context.getInput().scroll(-1);
 				context.waitTick();
 			}
@@ -89,39 +92,64 @@ public final class MenuTest implements FabricClientGameTest {
 		check(found == Modules.TILES.size(), found + " tiles for " + Modules.TILES.size() + " features");
 	}
 
-	private static void switching(ClientGameTestContext context) {
-		context.clickScreenButton("Game");
-		boolean before = Modules.LOW_FIRE.on();
-		click(context, "Low fire", InputConstants.MOUSE_BUTTON_LEFT);
-		check(Modules.LOW_FIRE.on() != before, "clicking a tile did not switch it");
-		context.takeScreenshot("menu-hover");
-		click(context, "Low fire", InputConstants.MOUSE_BUTTON_LEFT);
-		check(Modules.LOW_FIRE.on() == before, "clicking a tile again did not switch it back");
-		context.getInput().pressKey(InputConstants.KEY_SPACE);
-		context.waitTick();
-		check(Modules.LOW_FIRE.on() == before, "Space switched the tile that was clicked last");
+	/** Presses a button of a tile in the open tab. In a small window not every tile has room, so this scrolls to it. */
+	static void pressTile(ClientGameTestContext context, String button) {
+		double[] middle = context.computeOnClient(mc -> new double[] {mc.getWindow().getWidth() / 2.0, mc.getWindow().getHeight() / 2.0});
+		context.getInput().setCursorPos(middle[0], middle[1]);
+		for (int i = 0; i < 8 && !exists(context, button); i++) {
+			context.getInput().scroll(-1);
+			context.waitTick();
+		}
+		context.clickScreenButton(button);
 	}
 
-	/** A feature that the server does not allow keeps its name and what the player picked. */
-	private static void locked(ClientGameTestContext context) {
-		boolean before = Modules.FOG.enabled.get();
-		Modules.FOG.enabled.set(true);
-		Modules.FOG.lock("Hypixel");
-		click(context, "Fog editor", InputConstants.MOUSE_BUTTON_LEFT);
-		context.takeScreenshot("menu-locked");
-		check(Modules.FOG.enabled.get(), "a click on a locked feature changed it for other servers");
-		context.getInput().typeChars("fog");
-		context.getInput().pressKey(InputConstants.KEY_RETURN);
+	private static long count(ClientGameTestContext context, String button) {
+		return context.computeOnClient(mc -> Game.screen().children().stream().filter(c -> c instanceof Button b && b.getMessage().getString().equals(button)).count());
+	}
+
+	private static void switching(ClientGameTestContext context) {
+		context.clickScreenButton("Game");
+		boolean before = Modules.CLEAR_VIEW.on();
+		click(context, "Clear view", InputConstants.MOUSE_BUTTON_LEFT);
+		check(Modules.CLEAR_VIEW.on() != before, "clicking a tile did not switch it");
+		context.takeScreenshot("menu-hover");
+		click(context, "Clear view", InputConstants.MOUSE_BUTTON_LEFT);
+		check(Modules.CLEAR_VIEW.on() == before, "clicking a tile again did not switch it back");
+		context.getInput().pressKey(InputConstants.KEY_SPACE);
 		context.waitTick();
-		check(Modules.FOG.enabled.get(), "Enter on a locked feature changed it for other servers");
-		Modules.FOG.lock(null);
-		Modules.FOG.enabled.set(before);
-		context.clickScreenButton("HUD");
+		check(Modules.CLEAR_VIEW.on() == before, "Space switched the tile that was clicked last");
+	}
+
+	/** A finger that clicks can turn the wheel a little, and touchpads send many small steps. The tiles must stay where they are then. */
+	private static void smallTurns(ClientGameTestContext context) {
+		context.clickScreenButton("Game");
+		double[] middle = context.computeOnClient(mc -> new double[] {mc.getWindow().getWidth() / 2.0, mc.getWindow().getHeight() / 2.0});
+		context.getInput().setCursorPos(middle[0], middle[1]);
+		List<String> top = labels(context);
+		context.getInput().scroll(-1);
+		context.waitTick();
+		List<String> down = labels(context);
+		check(!top.equals(down), "the tab Game does not scroll in this window, so this proves nothing");
+		for (int click = 0; click < 2; click++) {
+			for (int i = 0; i < 4; i++) context.getInput().scroll(0.1);
+			context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			for (int i = 0; i < 4; i++) context.getInput().scroll(0.1);
+			context.waitTick();
+			check(down.equals(labels(context)), "a small turn of the wheel with a click moved the tiles");
+		}
+		for (int i = 0; i < 10; i++) context.getInput().scroll(0.1);
+		context.waitTick();
+		check(top.equals(labels(context)), "ten small turns do not move the tiles like a whole one");
+	}
+
+	private static List<String> labels(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> Game.screen().children().stream().filter(Button.class::isInstance).map(c -> ((Button) c).getMessage().getString()).toList());
 	}
 
 	/** Tab goes from a tile to its dots, and typing searches from anywhere. */
 	private static void keyboard(ClientGameTestContext context) {
-		click(context, "CPS", InputConstants.MOUSE_BUTTON_MIDDLE);
+		context.clickScreenButton("HUD");
+		click(context, "Ping", InputConstants.MOUSE_BUTTON_MIDDLE);
 		context.takeScreenshot("menu-hover-column-2");
 		context.getInput().setCursorPos(0, 0);
 		for (String expected : new String[] {"FPS", "FPS settings"}) {
@@ -133,7 +161,7 @@ public final class MenuTest implements FabricClientGameTest {
 		}
 		context.getInput().typeChars("zoom");
 		context.waitTick();
-		check(exists(context, "Zoom") && !exists(context, "CPS"), "typing did not search after Tab");
+		check(exists(context, "Zoom") && !exists(context, "Ping"), "typing did not search after Tab");
 		context.clickScreenButton("Game");
 	}
 
@@ -158,7 +186,7 @@ public final class MenuTest implements FabricClientGameTest {
 		context.takeScreenshot("menu-settings-colors");
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTick();
-		check(exists(context, "Zoom"), "Escape in the settings should go back to the tiles");
+		check(exists(context, "Block outline") && !exists(context, "< Back"), "Escape in the settings should go back to the tiles");
 		settle(context);
 		Modules.LOOK.theme.set(Theme.PUMICE);
 		doubleClick(context, "Theme");
@@ -169,7 +197,8 @@ public final class MenuTest implements FabricClientGameTest {
 		settle(context);
 		doubleClick(context, "< Back");
 		context.waitTick();
-		check(exists(context, "Zoom"), "a double click on Back changed the tab");
+		// Only this tab has it.
+		check(exists(context, "Theme") && !exists(context, "< Back"), "a double click on Back changed the tab");
 		settle(context);
 	}
 
@@ -228,13 +257,16 @@ public final class MenuTest implements FabricClientGameTest {
 		finds(context, "wasd", "Keystrokes");
 		finds(context, "more fps", "Particle reducer");
 		finds(context, "scoreboard", "Sidebar and chat");
-		finds(context, "auto sprint", "Sprint toggle");
-		finds(context, "saturation", "Food");
+		finds(context, "auto sprint", "Toggle sprint");
+		if (Modules.SATURATION.hasTile()) {
+			finds(context, "food", "Saturation");
+			finds(context, "saturation", "Saturation");
+		}
 		finds(context, "auto tune", "Auto-tune");
 		finds(context, "low end", "Auto-tune");
-		finds(context, "potion effects", "Potion timers");
+		if (PackMods.EFFECTS.hasTile()) finds(context, "potion effects", "Potion timer");
 		finds(context, "fps counter", "FPS");
-		finds(context, "edit hud", "Move things");
+		finds(context, "edit hud", "Move things around");
 		finds(context, "items", "Item counter");
 		finds(context, "friend", "Presets");
 		finds(context, "reset", "Reset all");
@@ -256,7 +288,7 @@ public final class MenuTest implements FabricClientGameTest {
 		Modules.HUD.getFirst().scale.set(2.0);
 		List<Boolean> before = Modules.ALL.stream().map(Module::on).toList();
 		context.clickScreenButton("All off");
-		check(Modules.TILES.stream().allMatch(m -> m.enabled.get() == (m == Modules.SERVER_LOCK)), "All off must leave only Server lock on");
+		check(Modules.TILES.stream().allMatch(m -> !m.enabled.get()), "All off left something on");
 		context.takeScreenshot("menu-all-off");
 		context.clickScreenButton("Undo");
 		check(Modules.ALL.stream().map(Module::on).toList().equals(before), "Undo did not bring the switches back");
@@ -276,7 +308,7 @@ public final class MenuTest implements FabricClientGameTest {
 	}
 
 	private static void closing(ClientGameTestContext context) {
-		opens(context, "HUD", "Move things", HudEditorScreen.class);
+		opens(context, "HUD", "Move things around", HudEditorScreen.class);
 		opens(context, "HUD", "Presets", HudPresetScreen.class);
 		opens(context, "Boost", "Auto-tune", TuneScreen.class);
 		context.setScreen(() -> null);
@@ -347,7 +379,7 @@ public final class MenuTest implements FabricClientGameTest {
 	private static void enterAfterComingBack(ClientGameTestContext context) {
 		context.setScreen(() -> new MenuScreen(null));
 		context.clickScreenButton("HUD");
-		context.runOnClient(mc -> Game.screen().setFocused(button("Move things")));
+		context.runOnClient(mc -> Game.screen().setFocused(button("Move things around")));
 		context.getInput().pressKey(InputConstants.KEY_RETURN);
 		context.waitForScreen(HudEditorScreen.class);
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
@@ -397,6 +429,8 @@ public final class MenuTest implements FabricClientGameTest {
 					check(w.getX() >= 0 && w.getY() >= 0 && w.getRight() <= screen.width && w.getBottom() <= screen.height,
 							w.getMessage().getString() + " is off the screen at " + size[0] + "x" + size[1]);
 				}
+				int search = screen.children().stream().filter(EditBox.class::isInstance).mapToInt(box -> ((EditBox) box).getX()).findFirst().orElseThrow();
+				check(button("Mods").getRight() < search, "the tabs run into the search box at " + size[0] + "x" + size[1]);
 			});
 		}
 		context.setScreen(() -> null);
@@ -445,6 +479,13 @@ public final class MenuTest implements FabricClientGameTest {
 
 	/** Moves the real mouse there, so that this also checks what is under it. */
 	static void click(ClientGameTestContext context, String label, int mouseButton) {
+		// Not every row of tiles has room.
+		for (int way : new int[] {1, -1}) {
+			for (int i = 0; i < 5 && !exists(context, label); i++) {
+				context.getInput().scroll(way);
+				context.waitTick();
+			}
+		}
 		double[] at = context.computeOnClient(mc -> {
 			Button b = button(label);
 			if (b == null) throw new AssertionError("no button " + label);

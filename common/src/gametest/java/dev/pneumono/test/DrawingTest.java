@@ -85,6 +85,7 @@ public final class DrawingTest implements FabricClientGameTest {
 			mustShow(context, world, "blocks", "kill @e[type=block_display]");
 			mustShow(context, world, "frames", "kill @e[type=item_frame]");
 			mustShow(context, world, "pots", "fill -6 100 2 6 100 2 air");
+			keepsMoving(context, world);
 			changedWhileMoving(context, world);
 			turnedAround(context, world);
 			changedWhileLoading(context, world);
@@ -122,7 +123,7 @@ public final class DrawingTest implements FabricClientGameTest {
 		boolean sodium = FabricLoader.getInstance().isModLoaded("sodium"), old = PneumonoClient.MINECRAFT.contains("1.21.11");
 		// Sodium has its own way for items in 1.21.11, so there the game draws none of them.
 		if (!BackFaces.SHADERS && (off.faces < (sodium && old ? 0 : 100) || on.faces > 0)) throw new AssertionError("the faces of items are still drawn one by one");
-		if (!BackFaces.SHADERS && (off.blocks < BLOCKS.length || on.blocks > (sodium ? 1 : 0))) throw new AssertionError("item frames and blocks on their own are still worked out in every frame");
+		if (!BackFaces.SHADERS && (off.blocks < BLOCKS.length || on.blocks > (sodium && old ? 1 : 0))) throw new AssertionError("item frames and blocks on their own are still worked out in every frame");
 		if (!old) return;
 		if (off.copies < ITEMS.length || on.copies > 0) throw new AssertionError("the faces of items are still copied in every frame");
 		if (FabricLoader.getInstance().isModLoaded("vulkanmod") && (off.copied == 0 || on.copied > 0)) throw new AssertionError("everything is still copied to the graphics memory twice");
@@ -165,6 +166,24 @@ public final class DrawingTest implements FabricClientGameTest {
 		context.waitTicks(10);
 		int different = Pictures.differences(with, shot(context, true, "drawing-no-" + name));
 		if (different < 500) throw new AssertionError("the " + name + " were never on screen");
+	}
+
+	/** Sodium only keeps pictures moving that it has just seen. On 26.4.1 it doesn't look at blocks that are not part of the ground, so the fire and magma that servers build with stood still. */
+	private static void keepsMoving(ClientGameTestContext context, TestSingleplayerContext world) {
+		command(world, "summon block_display -0.5 102.5 5 {block_state:{Name:'minecraft:magma_block',id:'minecraft:magma_block'}}");
+		command(world, "tp @a 0 101.5 2 0 0");
+		context.waitTicks(20);
+		for (boolean on : new boolean[] {false, true}) {
+			BufferedImage before = shot(context, on, "drawing-magma-" + on);
+			// The picture starts over every 24 ticks and some moments of it look the same, so one later look says little.
+			int different = 0;
+			for (int i = 0; i < 6 && different < 500; i++) {
+				context.waitTicks(3);
+				different = Pictures.differences(before, shot(context, on, "drawing-magma-later-" + on));
+			}
+			if (different < 500) throw new AssertionError("magma that is not part of the ground stands still, only " + different + " pixels changed");
+		}
+		command(world, "kill @e[type=block_display]");
 	}
 
 	/**

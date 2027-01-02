@@ -29,8 +29,8 @@ class CrosshairShapeTest {
 				for (int thickness = 1; thickness <= 8; thickness++) {
 					for (int gap : new int[] {0, 1, 4, 16}) {
 						for (boolean dot : new boolean[] {false, true}) {
-							int[][] with = pixels(shape.parts(size, thickness, gap, dot, true));
-							int[][] without = pixels(shape.parts(size, thickness, gap, dot, false));
+							int[][] with = pixels(shape.parts(size, thickness, gap, dot, 1));
+							int[][] without = pixels(shape.parts(size, thickness, gap, dot, 0));
 							for (int y = 1; y < 2 * MIDDLE - 1; y++) {
 								for (int x = 1; x < 2 * MIDDLE - 1; x++) {
 									assertEquals(without[y][x] == 1, with[y][x] == 1, "the outline changed the shape");
@@ -46,7 +46,7 @@ class CrosshairShapeTest {
 
 	@Test void armsMeetWithoutAGap() {
 		for (int thickness = 1; thickness <= 8; thickness++) {
-			int[][] cross = pixels(CrosshairShape.CROSS.parts(8, thickness, 0, false, true));
+			int[][] cross = pixels(CrosshairShape.CROSS.parts(8, thickness, 0, false, 1));
 			int start = MIDDLE - thickness / 2;
 			for (int at = start - 8; at < start + thickness + 8; at++) {
 				assertEquals(1, cross[MIDDLE][at], "thickness " + thickness);
@@ -57,16 +57,24 @@ class CrosshairShapeTest {
 		}
 	}
 
+	@Test void theOutlineCanBeThicker() {
+		int[][] cross = pixels(CrosshairShape.CROSS.parts(8, 2, 4, false, 3));
+		int end = MIDDLE + 1 + 4 + 8;
+		assertEquals(1, cross[MIDDLE][end - 1]);
+		for (int at = end; at < end + 3; at++) assertEquals(2, cross[MIDDLE][at]);
+		assertEquals(0, cross[MIDDLE][end + 3]);
+	}
+
 	@Test void aGapStaysEmpty() {
-		int[][] cross = pixels(CrosshairShape.CROSS.parts(8, 2, 4, false, true));
+		int[][] cross = pixels(CrosshairShape.CROSS.parts(8, 2, 4, false, 1));
 		assertEquals(0, cross[MIDDLE][MIDDLE]);
-		assertEquals(1, pixels(CrosshairShape.CROSS.parts(8, 2, 4, true, true))[MIDDLE][MIDDLE]);
-		assertEquals(0, pixels(CrosshairShape.T_SHAPE.parts(8, 2, 4, false, true))[MIDDLE - 8][MIDDLE], "a T has no arm above");
+		assertEquals(1, pixels(CrosshairShape.CROSS.parts(8, 2, 4, true, 1))[MIDDLE][MIDDLE]);
+		assertEquals(0, pixels(CrosshairShape.T_SHAPE.parts(8, 2, 4, false, 1))[MIDDLE - 8][MIDDLE], "a T has no arm above");
 		assertEquals(1, cross[MIDDLE - 8][MIDDLE]);
 	}
 
 	@Test void aSimpleCrossIsAFewBlocks() {
-		assertEquals(4, CrosshairShape.CROSS.parts(8, 2, 4, false, false).size());
-		assertEquals(1, CrosshairShape.DOT.parts(8, 2, 4, false, false).size());
+		assertEquals(4, CrosshairShape.CROSS.parts(8, 2, 4, false, 0).size());
+		assertEquals(1, CrosshairShape.DOT.parts(8, 2, 4, false, 0).size());
 	}
 }

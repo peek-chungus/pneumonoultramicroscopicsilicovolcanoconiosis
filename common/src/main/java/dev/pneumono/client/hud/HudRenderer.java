@@ -2,6 +2,7 @@ package dev.pneumono.client.hud;
 
 import com.mojang.blaze3d.platform.Window;
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.gui.Paint;
 import dev.pneumono.client.platform.ClientScreen;
 import dev.pneumono.client.platform.Draw;
 import dev.pneumono.client.platform.Game;
@@ -15,9 +16,6 @@ import net.minecraft.world.entity.HumanoidArm;
 
 /** Draws the HUD boxes, each at the place that {@link HudLayout} finds for it. */
 public final class HudRenderer {
-	/** Behind a box whose background is on. */
-	private static final int BACKGROUND = 0x80000000;
-
 	/** The player's own HUD, in the game and in the editor. */
 	public static final HudRenderer OWN = new HudRenderer();
 
@@ -46,7 +44,7 @@ public final class HudRenderer {
 			HudItem item = Modules.HUD.get(i);
 			HudPreset.Box box = preset.box(item.id);
 			if (box == null) prepare(i, false, item.position, 1, false, true);
-			else prepare(i, box.on() && item.lockedBy() == null, box.position(item), box.scale() / 100.0, box.background(), true);
+			else prepare(i, box.on(), box.position(item), box.scale() / 100.0, box.background(), true);
 		}
 		drawBoxes(draw, screenWidth, screenHeight);
 	}
@@ -67,16 +65,24 @@ public final class HudRenderer {
 		float gameUnit = 1 / Game.uiScale();
 		OtherTexts.keepFree(layout, gameUnit);
 		Minimap.keepFree(layout, gameUnit);
+		Modules.ARMOR.keepFree(layout, gameUnit);
 		Modules.SIDEBAR_AND_CHAT.keepFree(layout, gameUnit);
 		keepSubtitlesFree(options.showSubtitles().get(), gameUnit);
 		layout.place(screenWidth, screenHeight, gameUnit, options.mainHand().get() == HumanoidArm.LEFT, options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR);
+		Paint paint = Paint.on(draw);
+		for (int i = 0; i < backgrounds.length; i++) {
+			HudLayout.Box box = layout.box(i);
+			if (!box.shown()) continue;
+			HudItem item = Modules.HUD.get(i);
+			item.placed((int) (box.room() / box.scale()), box.growsUp());
+			item.paint(paint, box.x(), box.y(), (float) box.scale(), backgrounds[i]);
+		}
+		paint.done();
 		for (int i = 0; i < backgrounds.length; i++) {
 			HudItem item = Modules.HUD.get(i);
 			HudLayout.Box box = layout.box(i);
 			if (!box.shown()) continue;
-			item.placed((int) (box.room() / box.scale()), box.growsUp());
 			draw.push(box.x(), box.y(), (float) box.scale());
-			if (backgrounds[i]) draw.fill(0, 0, item.width(), item.height(), BACKGROUND);
 			item.draw(draw);
 			draw.pop();
 		}

@@ -66,7 +66,7 @@ final class ArchiveRequest {
 
 	private void send(ClassArchive archive, List<String> options, int classes) throws IOException, JMException {
 		List<String> needed = new ArrayList<>(options.stream().filter(NEEDED.asMatchPredicate()).toList());
-		Fingerprint reason = new Fingerprint().add(kept.fingerprint).add(System.getProperty("java.class.path"));
+		Fingerprint reason = new Fingerprint().add(kept.fingerprint).add(kept.set.size()).add(System.getProperty("java.class.path"));
 		needed.forEach(reason::add);
 		String text = Long.toHexString(reason.value());
 		if (!archive.wanted(text, ClassArchive.used(), classes) || Files.getFileStore(ClassArchive.FOLDER).getUsableSpace() < MIN_SPACE) return;
@@ -160,8 +160,15 @@ final class ArchiveRequest {
 		return -1;
 	}
 
-	/** The classes in memory, by the name of the loader they came from. Java only has them as a text, a tree of loaders. */
+	/** The classes with a name of their own, which arrays and lambdas don't have. */
 	private static Map<String, List<String>> loaded() throws JMException {
+		Map<String, List<String>> loaded = inMemory();
+		loaded.values().forEach(names -> names.removeIf(name -> name.contains("/0x")));
+		return loaded;
+	}
+
+	/** The classes in memory, by the name of the loader they came from. Java only has them as a text, a tree of loaders. */
+	static Map<String, List<String>> inMemory() throws JMException {
 		String tree = (String) ManagementFactory.getPlatformMBeanServer().invoke(new ObjectName("com.sun.management:type=DiagnosticCommand"), "vmClassloaders",
 				new Object[] {new String[] {"show-classes=true"}}, new String[] {String[].class.getName()});
 		Map<String, List<String>> loaded = new HashMap<>();
@@ -173,8 +180,8 @@ final class ArchiveRequest {
 				continue;
 			}
 			String name = line.substring(line.lastIndexOf(' ') + 1);
-			// Leaves out arrays, classes without a name of their own, which have a slash in it, and "(119 classes)".
-			if (!name.isEmpty() && "[|".indexOf(name.charAt(0)) < 0 && name.indexOf('/') < 0 && !name.endsWith(")") && !name.contains("$Proxy")) names.add(name.replace('.', '/'));
+			// Leaves out arrays and "(119 classes)". Lambdas have a slash and a number behind the name.
+			if (!name.isEmpty() && "[|".indexOf(name.charAt(0)) < 0 && !name.endsWith(")") && !name.contains("$Proxy")) names.add(name.replace('.', '/'));
 		}
 		return loaded;
 	}

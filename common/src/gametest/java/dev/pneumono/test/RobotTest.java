@@ -194,6 +194,7 @@ public final class RobotTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (!requested()) return;
+		ZoomKey.onC(context);
 		this.context = context;
 		input = context.getInput();
 		log.start();
@@ -522,6 +523,7 @@ public final class RobotTest implements FabricClientGameTest {
 	private static void change(Setting<?> setting, double part) {
 		switch (setting) {
 			case Setting.Bool b -> b.set(part < 0.5);
+			case Setting.Text t -> t.set(part < 0.3 ? "" : part < 0.6 ? "Robot" : "A much longer name than usual");
 			case Setting.Num n -> n.setFraction(part);
 			case Setting.Choice<?> c -> c.cycle(1 + (int) (part * 5));
 		}
@@ -719,7 +721,7 @@ public final class RobotTest implements FabricClientGameTest {
 			List<AbstractWidget> widgets = widgets(screen).stream().filter(w -> !onlySafe || safe(screen, w)).toList();
 			if (widgets.isEmpty()) return null;
 			AbstractWidget w = widgets.get(which % widgets.size());
-			double unit = mc.getWindow().getGuiScale() * (screen instanceof ClientScreen ? Game.uiScale() : 1);
+			double unit = mc.getWindow().getGuiScale() * (screen instanceof ClientScreen ours ? ours.scale() : 1);
 			return new Object[] {w.getMessage().getString(), (w.getX() + fx * w.getWidth()) * unit, (w.getY() + fy * w.getHeight()) * unit};
 		});
 		if (target == null) {
@@ -797,7 +799,7 @@ public final class RobotTest implements FabricClientGameTest {
 
 	/** Text stays on the screen, apart from other text, and fully on or fully off a button. */
 	private static String textProblem(Screen screen, List<Drawn.Text> texts, int width, int height, String where) {
-		double scale = screen instanceof ClientScreen ? Game.uiScale() : 1;
+		double scale = screen instanceof ClientScreen ours ? ours.scale() : 1;
 		List<AbstractWidget> widgets = widgets(screen);
 		for (int i = 0; i < texts.size(); i++) {
 			Drawn.Text t = texts.get(i);
@@ -1048,9 +1050,9 @@ public final class RobotTest implements FabricClientGameTest {
 			mc.options.setCameraType(CameraType.FIRST_PERSON);
 		});
 		bind(PneumonoClient.MENU_KEY, PneumonoClient.MENU_KEY.getDefaultKey());
-		bind(PneumonoClient.ZOOM_KEY, PneumonoClient.ZOOM_KEY.getDefaultKey());
 		if (context.computeOnClient(mc -> !mc.getLanguageManager().getSelected().equals("en_us"))) setLanguage("en_us");
 		context.restoreDefaultGameOptions();
+		ZoomKey.onC(context);
 		// The server only sends as many chunks as the game last asked for.
 		context.runOnClient(mc -> mc.options.broadcastOptions());
 		input.resizeWindow(854, 480);

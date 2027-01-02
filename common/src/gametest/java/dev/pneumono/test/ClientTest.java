@@ -13,11 +13,17 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerCon
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.gui.screens.Screen;
 
+import java.util.Properties;
+
 /** Drives the real game: a singleplayer world, then a separate multiplayer server. */
 public final class ClientTest implements FabricClientGameTest {
+	/** The view distance that the game got the land of the last new world ready for. */
+	public static volatile int distance;
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (WorldLoadTest.requested()) return;
+		ZoomKey.onC(context);
 		for (Module m : Modules.ALL) m.enabled.set(true);
 		Modules.PARTICLES.enabled.set(false);
 
@@ -53,7 +59,26 @@ public final class ClientTest implements FabricClientGameTest {
 		}
 		check(context.computeOnClient(mc -> Game.cameraEntity() == null), "the camera holds on to the old world");
 
-		try (TestDedicatedServerContext server = context.worldBuilder().createServer(RobotTest.onFreePort()); var connection = server.connect()) {
+		Properties settings = RobotTest.onFreePort();
+		settings.setProperty("view-distance", "3");
+		try (TestDedicatedServerContext server = context.worldBuilder().createServer(settings)) {
+			// The normal game gets the land ready for the player's own view distance first, and then once more
+			Modules.FEWER_FREEZES.enabled.set(false);
+			join(context, server, 7);
+			Modules.FEWER_FREEZES.enabled.set(true);
+			join(context, server, 3);
+		}
+	}
+
+	private static void join(ClientGameTestContext context, TestDedicatedServerContext server, int expected) {
+		context.runOnClient(mc -> {
+			mc.options.renderDistance().set(7);
+			mc.options.setServerRenderDistance(0); // As if this was the first world since the game started
+		});
+		try (var connection = server.connect()) {
+			check(distance == expected, "the game got the land ready for a view distance of " + distance + " and not " + expected);
+			check(context.computeOnClient(mc -> mc.options.getEffectiveRenderDistance()) == 3, "the game does not use the view distance of the server");
+			context.runOnClient(mc -> mc.options.renderDistance().set(3)); // The next line waits for all land that the player wants to see
 			Chunks.waitFor(connection);
 			check(backgroundFps(context) == 30, "background FPS below 30 on a server");
 			check(server.computeOnServer(s -> s.getPlayerList().getPlayers().size()) == 1, "not connected to the server");

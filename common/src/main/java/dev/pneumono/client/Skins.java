@@ -41,8 +41,8 @@ public final class Skins {
 		private String address;
 		/** In how many of the first rows every pixel is either there or not. Then it doesn't matter who is drawn first. */
 		private int solid;
-		/** What the picture of the game looks like, in one number. */
-		private int content;
+		/** What the picture of the game looks like, in one number, and the same for our copy. */
+		private int content, copied;
 		private SkinPage.Place place;
 		/** The last tick in which it was drawn, and in how many it was drawn without a place. */
 		private int drawn, without;
@@ -85,8 +85,10 @@ public final class Skins {
 	public static void look(Identifier name, NativeImage image) {
 		if (!name.getPath().startsWith("skins/")) return;
 		Skin skin = SKINS.computeIfAbsent(name, n -> new Skin());
-		skin.solid = solid(image);
-		if (skin.solid > 0) skin.content = content(image);
+		int solid = solid(image);
+		skin.content = solid > 0 ? content(image) : 0;
+		// Another mod can give the game a new picture under the same name. The copy still shows the old one.
+		skin.solid = skin.place == null || skin.copied == skin.content ? solid : 0;
 	}
 
 	/** Whose picture this way of drawing uses. */
@@ -112,10 +114,10 @@ public final class Skins {
 	private static void load(Skin skin) {
 		Util.nonCriticalIoPool().execute(() -> {
 			NativeImage image = read(skin);
-			// Another mod may have changed the picture after the game had read it.
-			boolean same = image != null && solid(image) == skin.solid && content(image) == skin.content;
+			int solid = image == null ? 0 : solid(image), content = solid > 0 ? content(image) : 0;
 			Minecraft.getInstance().execute(() -> {
-				if (same) add(skin, image);
+				// Another mod may have changed the picture after the game had read it.
+				if (solid > 0 && solid == skin.solid && content == skin.content) add(skin, image);
 				else skin.solid = 0;
 				if (image != null) image.close();
 			});
@@ -155,6 +157,7 @@ public final class Skins {
 		skin.without = place == null ? -rest : 0;
 		if (place == null) return;
 		place.write(image);
+		skin.copied = skin.content;
 		skin.place = place;
 	}
 
@@ -174,6 +177,17 @@ public final class Skins {
 		old.place = null;
 		PLACED.set(oldest, skin);
 		return place;
+	}
+
+	/** The game ends and gives its own pictures back. */
+	public static void close() {
+		for (Skin skin : PLACED) {
+			skin.solid = 0;
+			skin.place = null;
+		}
+		PLACED.clear();
+		PAGES.forEach(SkinPage::close);
+		PAGES.clear();
 	}
 
 	/** How many have a place. Only the test asks. */

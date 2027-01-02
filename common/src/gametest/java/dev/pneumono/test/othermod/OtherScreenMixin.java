@@ -12,6 +12,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class OtherScreenMixin {
 	@Inject(method = {"extractRenderState", "render"}, at = @At("TAIL"))
 	private void pneumono$drawOther(CallbackInfo info) {
-		OtherMod.drawnOver = (Screen) (Object) this;
+		OtherMod.DRAWN_OVER.add((Screen) (Object) this);
 	}
 }

@@ -38,6 +38,7 @@ public final class VulkanModShadersTest implements FabricClientGameTest {
 		change(context, "pneumono-pink", TEXT, s -> s.replace("texCoord0 = UV0;", "texCoord0 = UV0; " + yellow + "vertexColor.rgb = vec3(1.0, 0.0, 1.0);"));
 		// All of this works on a graphics card, and VulkanMod knows none of it
 		change(context, "pneumono-odd", TEXT, s -> "// Blue\n" + s.replace("in vec3 Position;", "/* You may deal in the Software * without / restriction */\nlayout(location = 0) in vec3 Position;")
+				.replace("#moj_import <minecraft:projection.glsl>", "layout(std140) uniform Projection { uniform mat4 ProjMat; };")
 				.replace("void main() {", "#ifndef PLAIN\nfloat place(in float corner) { return corner; }\n#endif\nvoid main() {")
 				.replace("texCoord0 = UV0;", "texCoord0 = UV0; if (place(gl_VertexID - gl_BaseVertex) >= 0f) " + yellow + "vertexColor.rgb = vec3(0f, 0f, 1f);"));
 		change(context, "pneumono-broken", TEXT, s -> s.replace("void main() {", "void main() { this is not a shader;"));

@@ -9,11 +9,9 @@ import dev.pneumono.client.platform.Game;
 import dev.pneumono.client.visual.Capes;
 import dev.pneumono.core.Module;
 import dev.pneumono.core.Setting;
-import me.decce.gnetum.GnetumConfig;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.ChatComponent;
@@ -56,7 +54,6 @@ public final class MixinTest implements FabricClientGameTest {
 		if (WorldLoadTest.requested()) return;
 		for (Module m : Modules.ALL) m.enabled.set(false);
 		try {
-			hudInParts();
 			headInText(context, () -> fade(context));
 			messages(context);
 			title(context);
@@ -91,12 +88,6 @@ public final class MixinTest implements FabricClientGameTest {
 			}
 		}
 		if (!problems.isEmpty()) throw new AssertionError(String.join("\n", problems));
-	}
-
-	/** Gnetum draws the HUD in parts. Next to VulkanMod that makes it flicker, so it has to stop there, and only there. */
-	private void hudInParts() {
-		boolean vulkanMod = FabricLoader.getInstance().isModLoaded("vulkanmod");
-		check(new GnetumConfig().isEnabled() != vulkanMod, vulkanMod ? "Gnetum draws the HUD in parts next to VulkanMod, and it flickers" : "Gnetum is paused although VulkanMod is not there");
 	}
 
 	/** Text can have a player's head in it. After everything is loaded again, drawing the old picture of the skin crashes the game. */
@@ -178,11 +169,11 @@ public final class MixinTest implements FabricClientGameTest {
 		Modules.LOOK.enabled.set(true);
 		context.setScreen(TitleScreen::new);
 		context.waitTicks(3);
-		OtherMod.drawnOver = null;
+		OtherMod.DRAWN_OVER.clear();
 		context.waitTicks(3);
 		Screen title = context.computeOnClient(mc -> Game.screen());
 		check(title instanceof ClientTitleScreen, "this is not our title screen, so this tests nothing: " + title);
-		check(OtherMod.drawnOver == title, "another mod draws something on every screen, but it is missing on our title screen");
+		check(OtherMod.DRAWN_OVER.contains(title), "another mod draws something on every screen, but it is missing on our title screen");
 		Modules.LOOK.enabled.set(false);
 		context.setScreen(TitleScreen::new);
 	}
@@ -223,26 +214,30 @@ public final class MixinTest implements FabricClientGameTest {
 		context.setScreen(TitleScreen::new);
 	}
 
-	/** Our button goes above the one that leaves the world and is as wide, whatever small buttons are further down. */
+	/** Our button goes next to the options, and all of the game's buttons stay where they are without us, whatever small buttons are further down. */
 	private void pauseMenu(ClientGameTestContext context) {
 		OtherMod.smallButton = true;
 		context.setScreen(() -> new PauseScreen(true));
 		context.waitTicks(3);
+		context.takeScreenshot("mixin-pause-menu");
 		String where = context.computeOnClient(mc -> {
-			AbstractWidget ours = null, leave = null, small = null;
+			AbstractWidget ours = null, options = null, leave = null, small = null;
+			int lowest = 0;
 			for (GuiEventListener child : Game.screen().children()) {
 				if (!(child instanceof AbstractWidget w)) continue;
 				switch (w.getMessage().getString()) {
 					case "Client settings" -> ours = w;
+					case "Options..." -> options = w;
 					case "Save and Quit to Title" -> leave = w;
 					case "W" -> small = w;
-					default -> {}
+					default -> lowest = Math.max(lowest, w.getBottom());
 				}
 			}
-			if (ours == null || leave == null || small == null) return "is missing";
-			return ours.getWidth() == leave.getWidth() && ours.getX() == leave.getX() && ours.getBottom() + 4 == leave.getY() ? "" : "is at " + ours.getX() + "," + ours.getY() + " and " + ours.getWidth() + " wide";
+			if (ours == null || options == null || leave == null || small == null) return "is missing";
+			if (leave.getY() != Math.max(lowest, options.getBottom()) + 4) return "moved the one that leaves the world to " + leave.getY();
+			return ours.getY() == options.getY() && ours.getX() >= leave.getRight() && ours.getRight() <= Game.screen().width && ours.getWidth() == ours.getHeight() ? "" : "is at " + ours.getX() + "," + ours.getY() + " and " + ours.getWidth() + " wide";
 		});
-		check(where.isEmpty(), "another mod has a small button at the bottom of the pause menu, and our button there " + where);
+		check(where.isEmpty(), "our button in the pause menu " + where);
 		OtherMod.smallButton = false;
 		context.setScreen(() -> null);
 	}
@@ -312,6 +307,7 @@ public final class MixinTest implements FabricClientGameTest {
 	private void capeForOthers(ClientGameTestContext context) {
 		PlayerSkin own = context.computeOnClient(mc -> mc.player.getSkin());
 		Modules.CAPES.enabled.set(true);
+		Modules.CAPES.animated.set(false); // VisualTest looks at the moving ones
 		for (Capes.Design design : Capes.Design.values()) {
 			Modules.CAPES.design.set(design);
 			PlayerSkin worn = context.computeOnClient(mc -> mc.player.getSkin());
@@ -319,6 +315,7 @@ public final class MixinTest implements FabricClientGameTest {
 			check(cape.equals("pneumono:cape/" + design.name().toLowerCase()) && worn.body().equals(own.body()) && worn.model() == own.model(), "the cape " + design + " is " + cape + " for other mods");
 			check(context.computeOnClient(mc -> mc.player.getSkin() == worn && Modules.CAPES.dress(worn, true) == worn), "each question for the cape makes a new skin");
 		}
+		Modules.CAPES.animated.reset();
 		Modules.CAPES.enabled.set(false);
 		check(context.computeOnClient(mc -> mc.player.getSkin()).equals(own), "other mods still see a cape after Capes was switched off");
 	}

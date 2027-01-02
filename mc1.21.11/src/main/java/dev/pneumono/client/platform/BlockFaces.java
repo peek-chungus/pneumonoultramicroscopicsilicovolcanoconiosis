@@ -40,7 +40,7 @@ public final class BlockFaces {
 
 	/** Whether Fabric rounds the way the faces of such a block point to a byte, like Sodium. Not in this version. */
 	public static final boolean ROUNDED = false;
-	private static final boolean CHANGED = OtherMods.change(ModelBlockRenderer.class);
+	static final boolean CHANGED = OtherMods.change(ModelBlockRenderer.class);
 	private static final Direction[] SIDES = Direction.values();
 	/** The game has one color for all faces that get one, whatever their number is. No block in the game has a higher number. */
 	private static final int[] TINTS = new int[4];
@@ -54,14 +54,21 @@ public final class BlockFaces {
 
 	/** All faces in the order of the game, or null if a mod has to draw them. */
 	public static ItemFaces.Face[] of(BlockStateModel model) {
-		List<ItemFaces.Face> faces = new ArrayList<>();
-		if (!add(model, RandomSource.create(42), faces)) return null;
+		List<BakedQuad> quads = quads(model);
+		if (quads == null) return null;
+		ItemFaces.Face[] faces = quads.stream().map(quad -> ((ItemFaces.Quad) (Object) quad).pneumono$face()).toArray(ItemFaces.Face[]::new);
 		for (ItemFaces.Face face : faces) if (face.moves() || face.tint() >= TINTS.length) return null;
-		return faces.toArray(new ItemFaces.Face[0]);
+		return faces;
+	}
+
+	/** The same as the game has them, or null if it is a model of another mod. */
+	static List<BakedQuad> quads(BlockStateModel model) {
+		List<BakedQuad> quads = new ArrayList<>();
+		return add(model, RandomSource.create(42), quads) ? quads : null;
 	}
 
 	/** Chooses the parts in the same way as the game. */
-	private static boolean add(BlockStateModel model, RandomSource random, List<ItemFaces.Face> to) {
+	private static boolean add(BlockStateModel model, RandomSource random, List<BakedQuad> to) {
 		if (model.getClass() == SingleVariant.class) return add(model.collectParts(random).getFirst(), to);
 		if (model.getClass() == WeightedVariants.class) return add(((WeightedVariantsAccessor) model).pneumono$list().getRandomOrThrow(random), random, to);
 		if (model.getClass() != MultiPartModel.class) return false;
@@ -75,10 +82,10 @@ public final class BlockFaces {
 		return true;
 	}
 
-	private static boolean add(BlockModelPart part, List<ItemFaces.Face> to) {
+	private static boolean add(BlockModelPart part, List<BakedQuad> to) {
 		if (!(part instanceof SimpleModelWrapper simple) || simple.quads().getClass() != QuadCollection.class) return false;
-		for (Direction side : SIDES) for (BakedQuad quad : simple.getQuads(side)) to.add(((ItemFaces.Quad) (Object) quad).pneumono$face());
-		for (BakedQuad quad : simple.getQuads(null)) to.add(((ItemFaces.Quad) (Object) quad).pneumono$face());
+		for (Direction side : SIDES) to.addAll(simple.getQuads(side));
+		to.addAll(simple.getQuads(null));
 		return true;
 	}
 

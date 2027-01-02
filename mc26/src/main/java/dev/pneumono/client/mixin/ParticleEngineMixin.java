@@ -1,6 +1,8 @@
 package dev.pneumono.client.mixin;
 
 import dev.pneumono.client.Modules;
+import net.minecraft.client.particle.HugeExplosionParticle;
+import net.minecraft.client.particle.HugeExplosionSeedParticle;
 import net.minecraft.client.particle.ItemPickupParticle;
 import net.minecraft.client.particle.NoRenderParticle;
 import net.minecraft.client.particle.Particle;
@@ -20,7 +22,16 @@ abstract class ParticleEngineMixin {
 	 */
 	@Inject(method = "add", at = @At("HEAD"), cancellable = true)
 	private void pneumono$reduce(Particle particle, CallbackInfo info) {
-		if (!Modules.PARTICLES.on() || particle instanceof NoRenderParticle || particle instanceof ItemPickupParticle) return;
+		if (Modules.CLEAR_VIEW.hidesExplosions() && (particle instanceof HugeExplosionParticle || particle instanceof HugeExplosionSeedParticle)) {
+			info.cancel();
+			return;
+		}
+		if (particle instanceof NoRenderParticle || particle instanceof ItemPickupParticle) return;
+		if (Modules.CLEAR_VIEW.hidesParticles()) {
+			info.cancel();
+			return;
+		}
+		if (!Modules.PARTICLES.on()) return;
 		if (ThreadLocalRandom.current().nextInt(100) >= Modules.PARTICLES.amount.asInt()) info.cancel();
 	}
 }

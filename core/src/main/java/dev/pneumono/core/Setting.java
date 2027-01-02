@@ -128,6 +128,39 @@ public abstract sealed class Setting<T> {
 		}
 	}
 
+	/** A short text on one line. */
+	public static final class Text extends Setting<String> {
+		public final int most;
+
+		public Text(String id, String name, String def, int most) {
+			super(id, name, def);
+			this.most = most;
+		}
+
+		/** Without what a text box does not let the player type either. */
+		@Override String sanitize(String next) {
+			StringBuilder out = new StringBuilder();
+			next.codePoints().filter(c -> c >= ' ' && c != 127 && c != '§').limit(most).forEach(out::appendCodePoint);
+			return out.toString();
+		}
+
+		/** There is no next text. */
+		@Override public void step(int by) {}
+
+		@Override public String display() {
+			return get();
+		}
+
+		@Override JsonElement save() {
+			return new JsonPrimitive(get());
+		}
+
+		@Override void load(JsonElement json) {
+			if (!json.getAsJsonPrimitive().isString()) throw new IllegalArgumentException("not a text: " + json);
+			set(json.getAsString());
+		}
+	}
+
 	public static final class Choice<E extends Enum<E>> extends Setting<E> {
 		private final E[] options;
 

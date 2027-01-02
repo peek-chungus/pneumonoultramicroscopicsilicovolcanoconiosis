@@ -92,6 +92,11 @@ public final class Benchmark {
 		}
 	}
 
+	/** Whether VSync is on right now. Ask this and not the option. */
+	public static boolean vsync() {
+		return !running && Minecraft.getInstance().options.enableVsync().get();
+	}
+
 	static void stop() {
 		if (!running) return;
 		running = false;

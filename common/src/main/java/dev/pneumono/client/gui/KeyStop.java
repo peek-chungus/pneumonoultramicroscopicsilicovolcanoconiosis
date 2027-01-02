@@ -35,7 +35,7 @@ final class KeyStop extends HiddenWidget {
 	static boolean change(Setting<?> setting, KeyEvent event) {
 		if (event.isLeft()) setting.step(-1);
 		else if (event.isRight()) setting.step(1);
-		else if (!event.isSelection() || setting instanceof Setting.Num) return false;
+		else if (!event.isSelection() || setting instanceof Setting.Num || setting instanceof Setting.Text) return false;
 		else if (setting instanceof Setting.Bool bool) bool.toggle();
 		else setting.step(1);
 		return true;

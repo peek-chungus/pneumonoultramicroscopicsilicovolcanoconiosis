@@ -1,5 +1,6 @@
 package dev.pneumono.test;
 
+import dev.pneumono.client.BackFaces;
 import dev.pneumono.client.PneumonoClient;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.loader.api.FabricLoader;
@@ -73,11 +74,12 @@ final class Pictures {
 	/**
 	 * Whether two pictures look the same. Where things are drawn without their far sides, single pixels may be different: at the very edge
 	 * of a box, the far side is as near as the front. The normal game shows one of them by chance, and lets both shine if the thing is
-	 * enchanted. Never two next to each other.
+	 * enchanted. Never two next to each other. On 26.4.1, Fabric draws blocks that are not part of the ground in a group of its own, and with
+	 * the feature the game does it. That changes the order, and then the block in a minecart can show at the edge of the cart in front of it.
 	 */
 	static boolean match(BufferedImage a, BufferedImage b) {
 		int different = differences(a, b);
-		if (different == 0 || Boxes.glints() < 0 || different > 10) return different == 0;
+		if (different == 0 || BackFaces.SHADERS || different > 10) return different == 0;
 		for (int y = 1; y < a.getHeight(); y++) {
 			for (int x = 1; x < a.getWidth(); x++) {
 				int count = 0;

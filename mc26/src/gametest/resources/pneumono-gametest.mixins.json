@@ -2,6 +2,6 @@
 	"required": true,
 	"package": "dev.pneumono.test.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"client": ["ButtonTimeProbe", "DrawProbe", "GameRendererProbe", "GuiProbe", "HalfwayProbe", "HudProbe", "InputProbe", "KeyTimeProbe", "NewestMouseProbe", "RenderSystemProbe", "ScreenProbe", "SizeTimeProbe", "StatusProbe", "StillProbe"],
+	"client": ["ButtonTimeProbe", "DrawProbe", "GameRendererProbe", "GuiProbe", "HalfwayProbe", "HudProbe", "InputProbe", "JoinProbe", "KeyTimeProbe", "NewLandProbe", "NewestMouseProbe", "PaintProbe", "RenderSystemProbe", "ScreenProbe", "SentPacketsProbe", "SizeTimeProbe", "StatusProbe", "StillProbe"],
 	"injectors": {"defaultRequire": 1}
 }

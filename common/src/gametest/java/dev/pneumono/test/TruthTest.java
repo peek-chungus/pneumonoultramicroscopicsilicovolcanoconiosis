@@ -30,8 +30,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerCommonPacketListenerImpl;
 import net.minecraft.util.Util;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.TooltipFlag;
 
 import javax.imageio.ImageIO;
 import java.awt.Rectangle;
@@ -61,7 +59,6 @@ public final class TruthTest implements FabricClientGameTest {
 				context.waitTicks(40);
 				Chunks.waitFor(world);
 				mouseButtons(context);
-				uneatable(context, world);
 				spectating(context, world);
 				interrupted(context);
 			}
@@ -119,7 +116,7 @@ public final class TruthTest implements FabricClientGameTest {
 		bind(context, "key.mouse.left", "key.mouse.right");
 		hud("keystrokes").enabled.set(false);
 		check(same(normal, still), "the mouse boxes change by themselves, so this proves nothing");
-		check(!same(normal, swapped), "the mouse boxes still say L and R after swapping the buttons");
+		check(!same(normal, swapped), "the mouse boxes still say LMB and RMB after swapping the buttons");
 		check(!same(normal, keyboard) && !same(swapped, keyboard), "the first mouse box does not say that attack is on G");
 	}
 
@@ -128,7 +125,7 @@ public final class TruthTest implements FabricClientGameTest {
 		Rectangle at = context.computeOnClient(mc -> {
 			double pixel = Game.uiScale() * mc.getWindow().getGuiScale();
 			HudLayout.Box box = HudRenderer.OWN.box(hud("keystrokes"));
-			return new Rectangle((int) (box.x() * pixel), (int) ((box.y() + 44) * pixel), (int) (64 * pixel), (int) (20 * pixel));
+			return new Rectangle((int) (box.x() * pixel), (int) ((box.y() + 42) * pixel), (int) (62 * pixel), (int) (20 * pixel));
 		});
 		return image.getSubimage(at.x, at.y, at.width, at.height);
 	}
@@ -149,38 +146,6 @@ public final class TruthTest implements FabricClientGameTest {
 		});
 	}
 
-	/** The food part of an item only says how much eating gives. Another part makes it something you can eat. */
-	private void uneatable(ClientGameTestContext context, TestSingleplayerContext world) {
-		Modules.FOOD.enabled.set(true);
-		world.getServer().runCommand("gamemode survival @a");
-		world.getServer().runCommand("effect give @a hunger 3 255 true");
-		context.waitTicks(70);
-		int hungry = context.computeOnClient(mc -> mc.player.getFoodData().getFoodLevel());
-		int after = eat(context, world, "stone[food={nutrition:8,saturation:12.8}]");
-		String said = lines(context, "food") + " and " + tooltip(context);
-		check(hungry < 13 && after == hungry, "a stone was food: " + hungry + " to " + after);
-		check(!said.contains("+8 food"), "a stone with a food value can't be eaten, but the client says " + said);
-		int fed = eat(context, world, "cooked_beef");
-		said = lines(context, "food") + " and " + tooltip(context);
-		check(fed == after + 8 && said.contains("+8 food, +12.8 sat.") && said.contains("+8 food, +12.8 saturation"), "steak filled " + after + " to " + fed + ", and the client says " + said);
-		world.getServer().runCommand("clear @a");
-		Modules.FOOD.enabled.set(false);
-	}
-
-	/** Holds the use button for as long as eating takes, and returns the hunger bar after that. */
-	private static int eat(ClientGameTestContext context, TestSingleplayerContext world, String item) {
-		world.getServer().runCommand("item replace entity @a weapon.mainhand with " + item + " 5");
-		context.waitTicks(5);
-		context.getInput().holdKeyFor(o -> o.keyUse, 40);
-		context.waitTicks(5);
-		return context.computeOnClient(mc -> mc.player.getFoodData().getFoodLevel());
-	}
-
-	private static String tooltip(ClientGameTestContext context) {
-		return context.computeOnClient(mc -> mc.player.getMainHandItem()
-				.getTooltipLines(Item.TooltipContext.of(mc.level), mc.player, TooltipFlag.NORMAL).stream().map(l -> l.getString()).toList()).toString();
-	}
-
 	private static ServerPlayer player(MinecraftServer server) {
 		return server.getPlayerList().getPlayers().getFirst();
 	}
@@ -194,7 +159,7 @@ public final class TruthTest implements FabricClientGameTest {
 		context.waitTicks(40);
 		String real = context.computeOnClient(mc -> mc.getCameraEntity().blockPosition().toShortString());
 		List<String> said = lines(context, "coordinates");
-		check(real.equals("20, 110, -31") && said.equals(List.of("20 110 -31", "West -X")), "looking west from " + real + ", but the HUD says " + said);
+		check(real.equals("20, 110, -31") && said.equals(List.of("X 20  Y 110  Z -31", "Facing west")), "looking west from " + real + ", but the HUD says " + said);
 		for (String command : List.of("gamemode creative @a", "kill @e[type=pig]", "tp @a 0.5 100 0.5 0 60")) world.getServer().runCommand(command);
 		context.waitTicks(20);
 		hud("coordinates").enabled.set(false);
@@ -291,7 +256,7 @@ public final class TruthTest implements FabricClientGameTest {
 
 	/** What a box of text says, after giving it time to change. */
 	@SuppressWarnings("unchecked")
-	private static List<String> lines(ClientGameTestContext context, String id) {
+	static List<String> lines(ClientGameTestContext context, String id) {
 		context.waitTicks(4);
 		return context.computeOnClient(mc -> List.copyOf((List<String>) field(TextHud.class, hud(id), "lines")));
 	}

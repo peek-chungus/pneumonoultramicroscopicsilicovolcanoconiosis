@@ -51,10 +51,11 @@ public final class TextTest implements FabricClientGameTest {
 
 			// Another font while the texts are shown. All pictures of the old letters are gone then.
 			context.runOnClient(mc -> mc.options.forceUnicodeFont().set(true));
-			if (Pictures.differences(normal, compare(context, "unicode")) == 0) throw new AssertionError("the texts did not get the other font");
+			int other = Pictures.differences(normal, compare(context, "unicode"));
+			if (other == 0) throw new AssertionError("the texts did not get the other font");
 			context.runOnClient(mc -> mc.options.forceUnicodeFont().set(false));
 			// The letters now have other places in the picture that holds them all, which moves the edge of a few big ones.
-			if (Pictures.differences(normal, compare(context, "after-unicode")) > 20) throw new AssertionError("the texts did not get their font back");
+			if (Pictures.differences(normal, compare(context, "after-unicode")) > other / 100) throw new AssertionError("the texts did not get their font back");
 		} finally {
 			Modules.FAST_DRAWING.enabled.reset();
 			context.runOnClient(mc -> {
@@ -107,6 +108,11 @@ public final class TextTest implements FabricClientGameTest {
 		/** The normal one moves. */
 		@Override protected boolean drawBackground(Draw draw) {
 			return true;
+		}
+
+		/** Else the first picture can show it still fading in. */
+		@Override protected boolean comesUp() {
+			return false;
 		}
 
 		@Override

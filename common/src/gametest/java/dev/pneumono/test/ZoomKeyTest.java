@@ -10,14 +10,22 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.WidgetTooltipHolder;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.util.FormattedCharSequence;
 
+import java.lang.reflect.Field;
 import java.util.stream.Collectors;
 
-/** Zoom is on C, where the game also has "Save Hotbar Activator". Zooming must not touch a creative player's saved hotbars. */
+/**
+ * Zoom is on C, where the game also has "Save Hotbar Activator". Zooming must not touch a creative player's saved hotbars. And
+ * what the player put on Right Shift goes before the menu that starts out there.
+ */
 public final class ZoomKeyTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (WorldLoadTest.requested()) return;
+		ZoomKey.onC(context);
 		boolean on = Modules.ZOOM.on();
 		Modules.ZOOM.enabled.set(true);
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
@@ -50,8 +58,12 @@ public final class ZoomKeyTest implements FabricClientGameTest {
 			slotWhileHolding(context, 4);
 			check(status(context).isEmpty(), "zooming and pressing 5 in survival said \"" + status(context) + "\"");
 			otherZoom(context);
+			menuKey(context);
 		} finally {
-			context.runOnClient(mc -> OtherMod.ZOOM_KEY.setKey(InputConstants.UNKNOWN));
+			context.runOnClient(mc -> {
+				OtherMod.ZOOM_KEY.setKey(InputConstants.UNKNOWN);
+				mc.options.keyShift.setKey(mc.options.keyShift.getDefaultKey());
+			});
 			bindZoom(context, "c");
 			Modules.ZOOM.enabled.set(on);
 		}
@@ -74,6 +86,37 @@ public final class ZoomKeyTest implements FabricClientGameTest {
 		check(!wheel(context), "zooming with X, the wheel changed the slot");
 		hint = hint(context);
 		check(hint.contains("Hold X to look closer"), "another mod zooms with C, ours with X, and the menu says: " + hint);
+	}
+
+	/** Others sneak with Right Shift. That must not open the menu, and the pause menu has to say why it does not. */
+	private static void menuKey(ClientGameTestContext context) {
+		context.runOnClient(mc -> {
+			mc.options.keyShift.setKey(PneumonoClient.MENU_KEY.getDefaultKey());
+			KeyMapping.resetMapping();
+		});
+		context.getInput().holdKey(PneumonoClient.MENU_KEY);
+		context.waitTicks(5);
+		boolean sneaks = context.computeOnClient(mc -> mc.player.isShiftKeyDown()), open = context.computeOnClient(mc -> Game.screen() != null);
+		context.getInput().releaseKey(PneumonoClient.MENU_KEY);
+		context.waitTicks(3);
+		check(!open, "the player sneaks with Right Shift, and that opened the menu");
+		check(sneaks, "Right Shift is Sneak and does nothing");
+		context.setScreen(() -> new PauseScreen(true));
+		String tooltip = tooltip(context, "Client settings");
+		hover(context, "Client settings", "menu-key-taken");
+		check(tooltip.contains("Right Shift is already \"Sneak\""), "the player sneaks with Right Shift, and the pause menu says about our settings: " + tooltip);
+
+		context.runOnClient(mc -> {
+			mc.options.keyShift.setKey(mc.options.keyShift.getDefaultKey());
+			KeyMapping.resetMapping();
+		});
+		context.setScreen(() -> new PauseScreen(true));
+		tooltip = tooltip(context, "Client settings");
+		check(tooltip.contains("Right Shift opens them while you play"), "with nothing else on Right Shift, the pause menu says about our settings: " + tooltip);
+		context.setScreen(() -> null);
+		context.getInput().pressKey(PneumonoClient.MENU_KEY);
+		context.waitForScreen(MenuScreen.class);
+		context.setScreen(() -> null);
 	}
 
 	/** How many times closer our zoom gets while its key is held. */
@@ -104,15 +147,47 @@ public final class ZoomKeyTest implements FabricClientGameTest {
 		context.setScreen(() -> new MenuScreen(null));
 		context.waitTick();
 		context.clickScreenButton("Game");
+		return hover(context, "Zoom", "zoom-hint");
+	}
+
+	private static AbstractWidget button(String label) {
+		return Game.screen().children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
+				.filter(w -> w.getMessage().getString().equals(label)).findFirst().orElseThrow(() -> new AssertionError("no " + label + " on the screen"));
+	}
+
+	/** What the game shows next to the mouse on this button. */
+	private static String tooltip(ClientGameTestContext context, String label) {
+		return context.computeOnClient(mc -> {
+			StringBuilder text = new StringBuilder();
+			try {
+				Field holder = AbstractWidget.class.getDeclaredField("tooltip");
+				holder.setAccessible(true);
+				for (FormattedCharSequence line : ((WidgetTooltipHolder) holder.get(button(label))).get().toCharSequence(mc)) {
+					line.accept((at, style, letter) -> {
+						text.appendCodePoint(letter);
+						return true;
+					});
+					text.append(' ');
+				}
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError(e);
+			}
+			return text.toString();
+		});
+	}
+
+	/** Everything that the client writes on its screen while the mouse is on this button. Closes the screen. */
+	private static String hover(ClientGameTestContext context, String label, String picture) {
+		context.waitTick();
 		double[] at = context.computeOnClient(mc -> {
-			AbstractWidget tile = Game.screen().children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
-					.filter(w -> w.getMessage().getString().equals("Zoom")).findFirst().orElseThrow(() -> new AssertionError("the menu has no Zoom"));
-			double scale = (double) mc.getWindow().getGuiScale() * Game.uiScale();
-			return new double[] {(tile.getX() + tile.getWidth() / 2.0) * scale, (tile.getY() + tile.getHeight() / 2.0) * scale};
+			AbstractWidget button = button(label);
+			double scale = (double) mc.getWindow().getGuiScale() * (Game.screen() instanceof MenuScreen ? Game.uiScale() : 1);
+			return new double[] {(button.getX() + button.getWidth() / 2.0) * scale, (button.getY() + button.getHeight() / 2.0) * scale};
 		});
 		context.getInput().setCursorPos(at[0], at[1]);
 		context.waitTicks(5);
 		String text = context.computeOnClient(mc -> Drawn.onScreen().stream().map(Drawn.Text::text).collect(Collectors.joining(" ")));
+		context.takeScreenshot(picture);
 		context.setScreen(() -> null);
 		context.waitTicks(3);
 		return text;

@@ -64,10 +64,10 @@ public final class Tuner {
 	/** Setting id to value. A Minecraft version that lacks one of them skips it. */
 	static Map<String, String> settings(Level level) {
 		return switch (level) {
-			case LOW -> settings(8, 6, 0.75, "FAST", "DECREASED", true, false, false, false, 1, 5);
-			case MEDIUM -> settings(10, 8, 1, "FAST", "ALL", true, false, true, false, 2, 8);
-			case HIGH -> settings(16, 10, 1, "FANCY", "ALL", true, true, true, true, 2, 10);
-			case VERY_HIGH -> settings(24, 12, 1, "FANCY", "ALL", true, true, true, true, 2, 10);
+			case LOW -> settings(8, 6, 0.75, "FAST", true, false, false, false, 1, 5);
+			case MEDIUM -> settings(10, 8, 1, "FAST", true, false, true, false, 2, 8);
+			case HIGH -> settings(16, 10, 1, "FANCY", true, true, true, true, 2, 10);
+			case VERY_HIGH -> settings(24, 12, 1, "FANCY", true, true, true, true, 2, 10);
 		};
 	}
 
@@ -98,15 +98,15 @@ public final class Tuner {
 	/** How much work a value is for the PC, compared with other values of the same setting. */
 	private static double weight(String value) {
 		return switch (value) {
-			case "false", "OFF", "MINIMAL", "NONE" -> 0;
-			case "true", "FAST", "DECREASED" -> 1;
-			case "FANCY", "ALL" -> 2;
+			case "false", "OFF", "NONE" -> 0;
+			case "true", "FAST" -> 1;
+			case "FANCY" -> 2;
 			default -> value.matches("[\\d.]+") ? Double.parseDouble(value) : 3;
 		};
 	}
 
 	private static Map<String, String> lowEnd() {
-		Map<String, String> s = settings(6, 5, 0.75, "OFF", "MINIMAL", false, false, false, false, 0, 3);
+		Map<String, String> s = settings(6, 5, 0.75, "OFF", false, false, false, false, 0, 3);
 		s.put(VIGNETTE, "false");
 		s.put(MENU_BLUR, "0");
 		s.put(TEXTURE_FILTERING, "NONE");
@@ -117,6 +117,7 @@ public final class Tuner {
 	public static final String SIMULATION_DISTANCE = "simulation_distance";
 	public static final String ENTITY_DISTANCE = "entity_distance";
 	public static final String CLOUDS = "clouds";
+	/** Never changed any more, because players want to see all of them. Still here to put back what an older version of the client turned down. */
 	public static final String PARTICLES = "particles";
 	public static final String SMOOTH_LIGHTING = "smooth_lighting";
 	public static final String ENTITY_SHADOWS = "entity_shadows";
@@ -129,14 +130,13 @@ public final class Tuner {
 	public static final String MENU_BLUR = "menu_blur";
 	public static final String TEXTURE_FILTERING = "texture_filtering";
 
-	private static Map<String, String> settings(int renderDistance, int simulationDistance, double entityDistance, String clouds, String particles,
+	private static Map<String, String> settings(int renderDistance, int simulationDistance, double entityDistance, String clouds,
 			boolean smoothLighting, boolean entityShadows, boolean leaves, boolean fog, int biomeBlend, int weather) {
 		Map<String, String> s = new LinkedHashMap<>();
 		s.put(RENDER_DISTANCE, Integer.toString(renderDistance));
 		s.put(SIMULATION_DISTANCE, Integer.toString(simulationDistance));
 		s.put(ENTITY_DISTANCE, Double.toString(entityDistance));
 		s.put(CLOUDS, clouds);
-		s.put(PARTICLES, particles);
 		s.put(SMOOTH_LIGHTING, Boolean.toString(smoothLighting));
 		s.put(ENTITY_SHADOWS, Boolean.toString(entityShadows));
 		s.put(SEE_THROUGH_LEAVES, Boolean.toString(leaves));

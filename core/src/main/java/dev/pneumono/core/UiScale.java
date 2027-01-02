@@ -18,6 +18,14 @@ public final class UiScale {
 		return Math.min(guiScale, Math.max(SMALLEST, fits)) / (float) guiScale;
 	}
 
+	/**
+	 * The size for a screen that needs this many units for everything on it. The game promises at least 320 by 240 of its own, but only half as
+	 * many with "Force Unicode Font", which never draws with single pixels. Then the screen is drawn smaller, so that nothing on it is out of reach.
+	 */
+	public static float fitting(float scale, int gameWidth, int gameHeight, int neededWidth, int neededHeight) {
+		return Math.min(scale, Math.min(gameWidth / (float) neededWidth, gameHeight / (float) neededHeight));
+	}
+
 	/** Units across, when the game has this many. */
 	public static int units(int gameUnits, float scale) {
 		return (int) Math.ceil(gameUnits / scale);

@@ -28,7 +28,7 @@ import java.util.stream.Stream;
  * there, because it starts the benchmark. This presses everything in it. Only runs with -Pbaseline, and then instead of the others.
  */
 public final class BaselineTest implements FabricClientGameTest {
-	private static final List<String> TABS = List.of("HUD", "Game", "Boost");
+	private static final List<String> TABS = List.of("HUD", "Game", "Boost", "Mods");
 
 	@Override
 	public void runTest(ClientGameTestContext context) {

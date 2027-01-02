@@ -1,15 +1,19 @@
 package dev.pneumono.test;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.texture.ExternalTextureProvider;
 import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -26,6 +30,27 @@ final class Frames {
 		minecraft.gameRenderer.extract(time, true);
 		minecraft.gameRenderer.render();
 		RenderSystem.getDevice().createCommandEncoder().submit();
+	}
+
+	/** Draws a frame with the game's debug shapes in it, such as hitboxes, which are only collected in real frames. */
+	static void drawWithShapes(Minecraft minecraft) {
+		try (var shapes = minecraft.levelExtractor.collectPerFrameMainThreadGizmos()) {
+			draw(minecraft);
+		}
+	}
+
+	static Camera eyes(Minecraft minecraft) {
+		return minecraft.gameRenderer.mainCamera();
+	}
+
+	/** What the last frame showed. */
+	static Frustum view(Minecraft minecraft) {
+		return eyes(minecraft).getCullFrustum();
+	}
+
+	/** Whether the game would draw it. */
+	static boolean sees(Minecraft minecraft, Entity thing, Frustum view) {
+		return minecraft.getEntityRenderDispatcher().shouldRender(thing, view, view.getCamX(), view.getCamY(), view.getCamZ(), 1);
 	}
 
 	/** What was drawn last. It arrives a few frames later. */
@@ -54,5 +79,9 @@ final class Frames {
 		minecraft.getTextureManager().release(name);
 		picture.close();
 		picture = null;
+	}
+
+	static RenderTarget target(Minecraft minecraft) {
+		return minecraft.gameRenderer.mainRenderTarget();
 	}
 }

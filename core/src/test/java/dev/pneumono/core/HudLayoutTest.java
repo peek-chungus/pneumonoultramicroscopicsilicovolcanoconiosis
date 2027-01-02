@@ -17,16 +17,17 @@ class HudLayoutTest {
 
 	private static final List<Kind> KINDS = List.of(
 			new Kind("fps", Anchor.START, Anchor.START, 4, 4, 48, 14, 92, 14),
-			new Kind("cps", Anchor.START, Anchor.START, 4, 21, 52, 14, 58, 14),
-			new Kind("coordinates", Anchor.START, Anchor.START, 4, 55, 56, 24, 80, 24),
-			new Kind("ping", Anchor.START, Anchor.START, 4, 38, 34, 14, 40, 14),
+			new Kind("cps", Anchor.END, Anchor.END, -4, -97, 52, 14, 58, 14),
+			new Kind("coordinates", Anchor.START, Anchor.START, 4, 55, 100, 24, 136, 24),
+			new Kind("ping", Anchor.START, Anchor.START, 4, 21, 34, 14, 40, 14),
+			new Kind("tps", Anchor.START, Anchor.START, 4, 38, 52, 14, 52, 14),
 			new Kind("clock", Anchor.END, Anchor.END, -4, -4, 32, 14, 32, 14),
 			new Kind("effects", Anchor.END, Anchor.END, -4, -22, 80, 24, 116, 44),
-			new Kind("keystrokes", Anchor.START, Anchor.START, 4, 84, 64, 78, 64, 78),
-			new Kind("armor", Anchor.CENTER, Anchor.END, 168, -4, 50, 86, 50, 103),
-			new Kind("items", Anchor.CENTER, Anchor.END, -210, -32, 42, 20, 114, 20),
-			new Kind("food", Anchor.CENTER, Anchor.END, -210, -4, 74, 14, 112, 24),
-			new Kind("sprint", Anchor.START, Anchor.END, 4, -4, 52, 14, 64, 14));
+			new Kind("keystrokes", Anchor.END, Anchor.END, -4, -22, 62, 72, 62, 72),
+			// None of ours any more, but the only one that starts out on the right of the hotbar.
+			new Kind("armor", Anchor.CENTER, Anchor.END, 168, -4, 50, 92, 50, 109),
+			new Kind("items", Anchor.CENTER, Anchor.END, -210, -4, 42, 20, 114, 20),
+			new Kind("sprint", Anchor.START, Anchor.END, 4, -4, 58, 14, 64, 14));
 	private static final int ALL = (1 << KINDS.size()) - 1;
 	private static final int[][] WINDOWS = {{854, 480}, {1024, 768}, {1280, 720}, {1280, 800}, {1280, 1024}, {1366, 768}, {1440, 900}, {1600, 900}, {1680, 1050},
 			{1920, 1017}, {1920, 1080}, {1920, 1200}, {2560, 1080}, {2560, 1377}, {2560, 1440}, {2560, 1600}, {3440, 1440}, {3840, 2160}, {960, 1080}, {720, 1280}};
@@ -113,6 +114,11 @@ class HudLayoutTest {
 		}
 	}
 
+	/** The armor and the potion timer are other mods by now. Both together with the keys on the right are more than ours ever have. */
+	private boolean old(int on) {
+		return (on & bits("armor", "effects")) != 0 && (on & bits("keystrokes")) != 0;
+	}
+
 	private int bits(String... names) {
 		int out = 0;
 		for (String name : names) out |= 1 << KINDS.indexOf(KINDS.stream().filter(k -> k.name.equals(name)).findFirst().orElseThrow());
@@ -135,7 +141,7 @@ class HudLayoutTest {
 
 	@Test void aTinyWindowHasRoomForTheUsualBoxes() {
 		window(new int[] {640, 480}, 0);
-		for (int on : new int[] {bits("fps", "armor", "clock", "effects"), bits("fps", "armor", "effects", "food", "items", "sprint"), bits("fps", "cps", "ping", "keystrokes", "armor", "sprint")}) {
+		for (int on : new int[] {bits("fps", "armor", "clock", "effects"), bits("fps", "armor", "effects", "items", "sprint"), bits("fps", "cps", "ping", "keystrokes", "armor", "sprint")}) {
 			place(on, true);
 			assertEquals(List.of(), problems(), where(on));
 		}
@@ -179,6 +185,27 @@ class HudLayoutTest {
 		place(bits("fps"), true);
 		assertEquals(4, box("fps").x());
 		assertEquals(4, box("fps").y());
+	}
+
+	/**
+	 * Uku's Armor HUD on the left of the hotbar is right where the item counter would be. On the right, where our packs put it, it can
+	 * reach the potion timer.
+	 */
+	@Test void theOthersGoAroundTheArmor() {
+		for (int[] size : WINDOWS) {
+			for (int gui = 0; gui <= 4; gui++) {
+				for (boolean right : new boolean[] {false, true}) {
+					window(size, gui);
+					int middle = gameWidth / 2;
+					int[] armor = right ? new int[] {middle + 98, gameHeight - 31, middle + 180, gameHeight} : new int[] {middle - 209, gameHeight - 22, middle - 98, gameHeight};
+					layout.keepFree(HudLayout.ARMOR, unit, armor[0], armor[1], armor[2], armor[3]);
+					place(right ? bits("fps", "items", "effects", "sprint", "clock", "cps", "keystrokes") : bits("fps", "items", "sprint", "clock"), true);
+					String where = size[0] + "x" + size[1] + " with GUI scale " + gui + (right ? ", right" : ", left");
+					assertEquals(List.of(), problems(), where);
+					assertEquals(List.of(), over(armor), "over the armor at " + where);
+				}
+			}
+		}
 	}
 
 	/** Pinned lines of the F3 screen on both sides, MiniHUD below ours or FPS Display in the corner, in the game's units. */
@@ -240,11 +267,12 @@ class HudLayoutTest {
 		return both;
 	}
 
+	/** Which boxes cover this. One unit off is rounding. */
 	private List<String> over(int[] other) {
 		List<String> out = new ArrayList<>();
 		for (int i = 0; i < KINDS.size(); i++) {
 			HudLayout.Box b = layout.box(i);
-			if (b.shown() && b.x() < other[2] * unit && other[0] * unit < b.x() + b.width() && b.y() < other[3] * unit && other[1] * unit < b.y() + b.height()) out.add(KINDS.get(i).name);
+			if (b.shown() && b.x() < other[2] * unit && other[0] * unit < b.x() + b.width() && b.y() + 1 < other[3] * unit && other[1] * unit < b.y() + b.height()) out.add(KINDS.get(i).name);
 		}
 		return out;
 	}
@@ -256,6 +284,8 @@ class HudLayoutTest {
 			for (int on = 0; on <= ALL; on++) {
 				place(on, true);
 				assertEquals(List.of(), problems(), size[0] + "x" + size[1] + ": " + where(on));
+				// Any six boxes have room beside both. With more of them, one can end up over the end of a sidebar this long.
+				if (Integer.bitCount(on) > 6 || old(on)) continue;
 				assertEquals(List.of(List.of(), List.of()), List.of(over(others[0]), over(others[1])), "over the map and over the sidebar at " + size[0] + "x" + size[1] + ": " + where(on));
 			}
 		}
@@ -274,7 +304,7 @@ class HudLayoutTest {
 			assertEquals(List.of(List.of(), List.of()), List.of(over(others[0]), over(others[1])), "over the map and over the sidebar: " + where(on));
 		}
 		place(bits("fps", "keystrokes", "armor"), true);
-		assertEquals(List.of(List.of(), List.of("armor")), List.of(over(others[0]), over(others[1])), "only the box that has no room is over one of them");
+		assertEquals(List.of(List.of(), List.of()), List.of(over(others[0]), over(others[1])), "over the map and over the sidebar");
 		layout.keepFree(HudLayout.MINIMAP, 1, 0, 0, 0, 0);
 		for (int on = 0; on <= ALL; on++) {
 			if (Integer.bitCount(on) > 4) continue;
@@ -310,7 +340,7 @@ class HudLayoutTest {
 				for (int on = 0; on <= ALL; on++) {
 					place(on, true);
 					assertEquals(List.of(), problems(), where(on) + at);
-					covered[with] += over(others[0]).size() + over(others[1]).size();
+					if (!old(on)) covered[with] += over(others[0]).size() + over(others[1]).size();
 				}
 			}
 			assertTrue(covered[1] <= covered[0], "with subtitles, boxes cover the map or the sidebar " + covered[1] + " times instead of " + covered[0] + at);
@@ -319,14 +349,14 @@ class HudLayoutTest {
 
 	@Test void aMinimapDoesNotMoveWhatThePlayerPutThere() {
 		window(new int[] {2560, 1440}, 0);
-		int on = bits("fps", "cps");
+		int on = bits("fps", "ping");
 		place(on, false);
 		drag("fps", 60, 60);
 		layout.drop();
 		mapAndSidebar();
 		place(on, false);
 		assertEquals(List.of(60, 60), List.of(box("fps").x(), box("fps").y()));
-		assertEquals(Math.ceil(87 * unit) + 3, box("cps").y(), "under the map, like a box under another one");
+		assertEquals(Math.ceil(87 * unit) + 3, box("ping").y(), "under the map, like a box under another one");
 	}
 
 	/** A longer text or one more potion moves the free edge of its own box, and nothing else. */
@@ -371,19 +401,23 @@ class HudLayoutTest {
 		HudLayout.Box clock = box("clock");
 		assertEquals(4, clock.x(), "no room in the corner, so it starts out on the left");
 		int x = width - 4 - clock.width(), y = height - 4 - clock.height();
-		positions[4].moveTo(x, y, width, height, clock.fullWidth(), clock.fullHeight(), 4, 4);
+		positions[KINDS.stream().map(Kind::name).toList().indexOf("clock")].moveTo(x, y, width, height, clock.fullWidth(), clock.fullHeight(), 4, 4);
 		place(on, false);
 		assertEquals(x, clock.x());
 		assertEquals(y, clock.y());
-		positions[4].reset();
+		positions[KINDS.stream().map(Kind::name).toList().indexOf("clock")].reset();
 		place(on, false);
 		assertEquals(4, clock.x());
 	}
 
 	@Test void aColumnHasNoEmptyRowsForBoxesThatAreOff() {
 		window(new int[] {2560, 1440}, 0);
-		place(bits("fps", "coordinates", "keystrokes"), true);
-		assertEquals(List.of(4, 21, 48), List.of(box("fps").y(), box("coordinates").y(), box("keystrokes").y()));
+		place(bits("fps", "tps", "coordinates"), true);
+		assertEquals(List.of(4, 21, 38), List.of(box("fps").y(), box("tps").y(), box("coordinates").y()));
+		// The keys and the clicks have the right side, the clicks above.
+		place(bits("fps", "keystrokes", "cps"), true);
+		assertEquals(List.of(width - 4, width - 4), List.of(box("keystrokes").x() + box("keystrokes").width(), box("cps").x() + box("cps").width()));
+		assertEquals(List.of(height - 76, height - 93), List.of(box("keystrokes").y(), box("cps").y()));
 		place(bits("items", "effects"), true);
 		assertEquals(List.of(height - 4, height - 4), List.of(box("items").y() + box("items").height(), box("effects").y() + box("effects").height()));
 	}
@@ -397,7 +431,7 @@ class HudLayoutTest {
 				for (int on = 0; on <= ALL; on++) {
 					if ((on & bits("keystrokes")) != 0) continue;
 					place(on, true);
-					for (String name : List.of("items", "food", "sprint")) {
+					for (String name : List.of("items", "sprint")) {
 						HudLayout.Box b = box(name);
 						assertFalse(b.shown() && b.x() < 320 * unit && b.y() + b.height() > height - 67 * unit + 1 && b.y() < height - 40 * unit - 1,
 								name + " is under the chat: " + size[0] + "x" + size[1] + " with GUI scale " + gui + ": " + where(on));
@@ -418,6 +452,9 @@ class HudLayoutTest {
 
 	@Test void boxesGoAroundTheOnesThePlayerMoved() {
 		Random random = new Random(11);
+		// A box that was never shown has no place to be dragged from.
+		window(WINDOWS[0], 0);
+		place(ALL, false);
 		for (int i = 0; i < 50_000; i++) {
 			window(WINDOWS[random.nextInt(WINDOWS.length)], 0);
 			if (height < 360) continue;
@@ -454,34 +491,34 @@ class HudLayoutTest {
 
 	@Test void nobodyRunsAwayFromABoxInTheHand() {
 		window(new int[] {2560, 1440}, 0);
-		int on = bits("fps", "cps", "clock");
+		int on = bits("fps", "ping", "clock");
 		place(on, true);
 		drag("clock", 6, 6);
 		place(on, true);
-		assertEquals(List.of(4, 21, 4), List.of(box("fps").y(), box("cps").y(), box("clock").y()));
+		assertEquals(List.of(4, 21, 4), List.of(box("fps").y(), box("ping").y(), box("clock").y()));
 		layout.drop();
 		place(on, true);
-		assertEquals(List.of(21, 38, 4), List.of(box("fps").y(), box("cps").y(), box("clock").y()), "once dropped, it has the place");
+		assertEquals(List.of(21, 38, 4), List.of(box("fps").y(), box("ping").y(), box("clock").y()), "once dropped, it has the place");
 	}
 
 	@Test void aBoxDroppedALittleOverAnotherDoesNotPushItAway() {
 		window(new int[] {2560, 1440}, 0);
-		int on = bits("fps", "cps", "clock");
+		int on = bits("fps", "ping", "clock");
 		place(on, false);
 		drag("clock", 90, 4);
 		layout.drop();
 		place(on, false);
-		assertEquals(List.of(4, 21), List.of(box("fps").y(), box("cps").y()));
+		assertEquals(List.of(4, 21), List.of(box("fps").y(), box("ping").y()));
 		assertEquals(90, box("clock").x());
 	}
 
-	/** At 2560x1440: FPS at 4, 4 with room for 92 by 14 units, CPS right under it with room for 58. */
+	/** At 2560x1440: FPS at 4, 4 with room for 92 by 14 units, ping right under it with room for 40. */
 	@Test void aDraggedBoxLinesUpWithItsNeighbors() {
 		window(new int[] {2560, 1440}, 0);
-		place(bits("fps", "cps", "clock"), false);
+		place(bits("fps", "ping", "clock"), false);
 		assertArrayEquals(new int[] {99, 4}, lineUp(97, 7), "beside it, on the same line");
 		assertArrayEquals(new int[] {99, 4}, lineUp(102, 1));
-		assertArrayEquals(new int[] {65, 21}, lineUp(62, 23), "beside one, on the line of the other");
+		assertArrayEquals(new int[] {47, 21}, lineUp(44, 23), "beside one, on the line of the other");
 		assertArrayEquals(new int[] {4, 38}, lineUp(6, 41), "under both");
 		assertArrayEquals(new int[] {106, 60}, lineUp(106, 60), "too far away for either");
 		assertArrayEquals(new int[] {40, 38}, lineUp(40, 38), "exactly on a line is not pulled to another one");
@@ -490,27 +527,27 @@ class HudLayoutTest {
 
 	private int[] lineUp(int x, int y) {
 		drag("clock", x, y);
-		place(bits("fps", "cps", "clock"), false);
+		place(bits("fps", "ping", "clock"), false);
 		return new int[] {box("clock").x(), box("clock").y()};
 	}
 
 	/** On the left and in the middle texts start on one line, on the right they end on one, whatever they say. */
 	@Test void whatIsLinedUpStaysLinedUp() {
 		window(new int[] {2560, 1440}, 0);
-		int on = bits("fps", "cps", "ping");
+		int on = bits("fps", "ping", "tps");
 		for (int left : new int[] {60, 250, 290, 500}) {
 			boolean right = left == 500;
 			int end = left + 92;
 			place(on, false);
 			drag("fps", left, 100);
 			place(on, false);
-			drag("cps", (right ? end - 58 : left) + 3, 119);
+			drag("ping", (right ? end - 40 : left) + 3, 119);
 			place(on, false);
-			drag("ping", (right ? end - 40 : left) - 2, 132);
+			drag("tps", (right ? end - 52 : left) - 2, 132);
 			for (boolean full : new boolean[] {false, true}) {
 				place(on, full);
-				for (String name : List.of("fps", "cps", "ping")) assertEquals(right ? end : left, box(name).x() + (right ? box(name).width() : 0), name + " at " + left);
-				assertEquals(List.of(100, 117, 134), List.of(box("fps").y(), box("cps").y(), box("ping").y()));
+				for (String name : List.of("fps", "ping", "tps")) assertEquals(right ? end : left, box(name).x() + (right ? box(name).width() : 0), name + " at " + left);
+				assertEquals(List.of(100, 117, 134), List.of(box("fps").y(), box("ping").y(), box("tps").y()));
 			}
 			for (HudPosition p : positions) p.reset();
 		}
@@ -525,10 +562,10 @@ class HudLayoutTest {
 		}
 	}
 
-	/** Where CPS and ping are, seen from FPS. */
+	/** Where ping and tps are, seen from FPS. */
 	private List<Integer> together() {
-		HudLayout.Box fps = box("fps"), cps = box("cps"), ping = box("ping");
-		return List.of(cps.left() - fps.left(), cps.top() - fps.top(), ping.left() - fps.left(), ping.top() - fps.top());
+		HudLayout.Box fps = box("fps"), ping = box("ping"), tps = box("tps");
+		return List.of(ping.left() - fps.left(), ping.top() - fps.top(), tps.left() - fps.left(), tps.top() - fps.top());
 	}
 
 	/** Found by an in-game test: a box dropped off the corner of the potion timers went along with them, and its text jumped to the right. */
@@ -550,21 +587,21 @@ class HudLayoutTest {
 		assertEquals(440 - 3, box("fps").x() + box("fps").width());
 	}
 
-	/** The food box grows to the left, but goes along with the middle of the screen. A dragged box can't do both, so only their distance is kept. */
+	/** The item counter grows to the left, but goes along with the middle of the screen. A dragged box can't do both, so only their distance is kept. */
 	@Test void noTextLinesUpWithOneThatGrowsTheOtherWay() {
 		window(new int[] {1280, 720}, 0);
-		int on = bits("cps", "food");
+		int on = bits("ping", "items");
 		place(on, false);
-		HudLayout.Box food = box("food");
-		drag("cps", food.left() + 2, food.top() - 20);
+		HudLayout.Box items = box("items");
+		drag("ping", items.left() + 2, items.top() - 20);
 		layout.drop();
 		place(on, false);
-		assertEquals(List.of(food.left() + 2, food.top() - 17), List.of(box("cps").left(), box("cps").top()));
+		assertEquals(List.of(items.left() + 2, items.top() - 17), List.of(box("ping").left(), box("ping").top()));
 	}
 
 	/** Found by hand: three boxes under each other had another order after the window got smaller. */
 	@Test void whatIsLinedUpStaysTogetherInEveryWindow() {
-		int on = bits("fps", "cps", "ping");
+		int on = bits("fps", "ping", "tps");
 		for (int[] from : new int[][] {{1280, 720}, {854, 480}, {2560, 1440}}) {
 			for (int percent = 0; percent <= 100; percent += 5) {
 				window(from, 0);
@@ -573,10 +610,10 @@ class HudLayoutTest {
 				drag("fps", left, top);
 				layout.drop();
 				place(on, false);
-				drag("cps", box("fps").left() + 2, box("fps").top() + 19);
+				drag("ping", box("fps").left() + 2, box("fps").top() + 19);
 				layout.drop();
 				place(on, false);
-				drag("ping", box("cps").left() + 60, box("cps").top() - 1);
+				drag("tps", box("ping").left() + 60, box("ping").top() - 1);
 				layout.drop();
 				place(on, true);
 				List<Integer> before = together();

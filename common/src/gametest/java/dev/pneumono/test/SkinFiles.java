@@ -1,10 +1,14 @@
 package dev.pneumono.test;
 
 import com.google.common.hash.Hashing;
+import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
@@ -46,6 +50,22 @@ final class SkinFiles {
 
 	private static String hash(int i) {
 		return Hashing.sha256().hashString("pneumono skin " + i, StandardCharsets.UTF_8).toString();
+	}
+
+	/** What the game calls it. */
+	static Identifier name(int i) {
+		return Identifier.withDefaultNamespace("skins/" + Hashing.sha1().hashUnencodedChars(hash(i)));
+	}
+
+	/** As the game reads it. */
+	static NativeImage image(int i) {
+		try {
+			ByteArrayOutputStream file = new ByteArrayOutputStream();
+			ImageIO.write(picture(i), "png", file);
+			return NativeImage.read(new ByteArrayInputStream(file.toByteArray()));
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
 	}
 
 	static void write(Minecraft minecraft, int from, int to) {

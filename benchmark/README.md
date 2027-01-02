@@ -6,7 +6,7 @@ You need to own Minecraft. The test starts the game offline and never asks for y
 ## Run it
 
 1. Get the `benchmark` download: open the newest green run of the
-   [benchmark workflow](https://github.com/peek-chungus/pneumonoultramicroscopicsilicovolcanoconiosis/actions/workflows/benchmark.yml)
+   [benchmark workflow](https://github.com/peek-chungus/magma-client/actions/workflows/benchmark.yml)
    and download `benchmark` at the bottom (GitHub asks you to sign in). Unzip it.
 2. Close other programs. On a laptop, plug it in.
 3. **Windows:** double-click `run-benchmark.bat`. If Windows warns about it, press *More info*, then *Run anyway*.

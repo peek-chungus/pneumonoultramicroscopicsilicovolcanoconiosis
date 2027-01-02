@@ -1,4 +1,4 @@
-# Pneumonoultramicroscopicsilicovolcanoconiosis Client
+# Magma Client
 
 A Minecraft client for people who want high FPS and an honest answer about how high. It is a Fabric mod, so it runs
 next to your other Fabric mods.
@@ -8,14 +8,38 @@ claims here until they have been measured against normal Minecraft.
 
 ## Features
 
-- One menu for everything (Right Shift): a tile for each feature that glows while it is on, search by typing, and a drag-and-drop HUD editor
-- Its own title screen with a moving volcano, and five themes that recolor every client menu
+- First start: Auto-tune says what suits your PC and changes nothing unless you say yes. After that comes one page with the settings
+  nearly everyone changes, Minecraft's own on one side and the client's on the other. It stays the first tab, Favorites, of the menu
+- One menu for everything (Right Shift): a tile for each feature that glows while it is on, a tab with the mods that come along, search by typing, and a drag-and-drop HUD editor
+- Its own title screen, with a landscape of blocks and a volcano that throws sparks. Five themes change its time of day and
+  recolor every menu. Minecraft's own menus outside of a world get the same rounded look and background, and the Right Shift key opens the
+  client's settings from there too. On 26.4.1 the pause menu has two more normal buttons instead of a row of icons: Friends, and Useless...
+  for the rest of them. All of it can be turned off, and so can the smooth font
 - HUD presets you can share as a line of text. A shared preset can only change which HUD boxes show, where, and how big
-- HUD: FPS with 1% low, CPS, keystrokes, coordinates, ping, armor, potion timers, clock, saturation, item counter
-- Zoom (hold C, scroll to change), fullbright, low fire, block outline color, your own crosshair, sprint and sneak toggle
+- HUD: FPS (with 1% low if you like), CPS, keystrokes (with or without the mouse buttons, their CPS and the space bar), coordinates, ping, clock, item counter
+- Saturation on the hunger bar, and what food gives, by the mod [AppleSkin](https://modrinth.com/mod/appleskin), which comes along. Off until you switch it on in our menu
+- Armor next to the hotbar with its durability, by the mod [uku's Armor HUD](https://modrinth.com/mod/ukus-armor-hud), which comes along too. Off until you switch it on in our menu,
+  which also opens its settings
+- Popular PvP mods made by others come along, each with its own switch in the Mods tab. All of them are off until you switch them on:
+  - [Marlow's Crystal Optimizer](https://modrinth.com/mod/marlow-crystal-optimizer): a crystal that you hit is gone at once
+  - [Hero's Anchor Optimizer](https://modrinth.com/mod/anchor) and [Consumable Optimizer](https://modrinth.com/mod/consumableoptimizer): the same for respawn anchors, and for eating and drinking (only 1.21.11)
+  - [Shield Fixes](https://modrinth.com/mod/complete-shield-fixes) (only 1.21.11) and [Shield Statuses](https://modrinth.com/mod/shield-statuses), which colors shields by whether they are up or broken
+  - [Combat Hitboxes+](https://modrinth.com/mod/combat-hitboxes-plus), [Totem Counter](https://modrinth.com/mod/totemcounter), [Shulker Box Tooltip](https://modrinth.com/mod/shulkerboxtooltip),
+    [Status Effect Timer](https://modrinth.com/mod/statuseffecttimer) and [3D Skin Layers](https://modrinth.com/mod/3dskinlayers)
+- Zoom (pick a key on the Favorites tab, scroll to change), fullbright, block outline color, your own crosshair (also in a color that changes with what is behind it, like Minecraft's), sprint and sneak toggle, always sprint
+- Clear view, the small changes many people get from a texture pack, in one tile: low fire, no explosion particles, a smaller totem animation, smaller totem particles, and a smaller shield and sword in your hand. No explosion sounds and no particles at all are there too, off until you want them. Each can be picked on its own, and the rest of the game looks as always
+- Freelook (Left Alt) to look around while your character keeps facing the same way, and Freecam (F6) to fly the camera away while
+  your character stays where it is. Both are off until you turn them on. They only move your own view: the server gets what it gets
+  from a player who stands still. Freecam also flies through blocks, if you like
 - Sidebar you can shrink, move or hide, and a chat that scrolls back 1000 lines
-- Server lock: features that Hypixel or MCC Island do not allow turn themselves off while you play there
-- Motion blur that lasts equally long at any FPS, a live fog editor, and six capes that only you can see
+- Play while loading: when resource packs load in a world, the loading screen is see-through and you can go on walking, fighting and
+  using your inventory behind it, and singleplayer does not pause. Servers hear that their pack is loaded no sooner than from normal Minecraft
+- Auto clicker for farms, off until you switch it on: left or right click, your own pauses with a random part if you like, and ways to stop by itself. A key starts and stops it (K). It does not aim, and many servers do not allow it
+- Screenshots: F2 plays a short sound and shows the picture in the corner instead of a line in chat. F9 opens a menu with all of them: look at them large, copy, favorite and delete
+- Anti-drop, off until you switch it on in the Mods tab: pick items with `/antidrop`, and they can't be dropped by accident. Hold Z to
+  drop one anyway
+- A line in chat when you join Hypixel, MCC Island, DonutSMP or PikaNetwork with something on that their rules do not allow. It stays on until you turn it off
+- Motion blur that lasts equally long at any FPS, no fog in the distance (and in the Nether, a setting if you use Sodium), a live fog editor, and six moving capes that only you can see
 - Less input delay: the mouse is read again right before each frame is drawn. On 1.21.11 without VulkanMod, fewer finished frames wait in line too
 - Smooth motion: movement is drawn at the exact time of each frame, not rounded to a millisecond
 - Fewer freezes: gets menus, blocks, mobs and shaders ready while you are on the title screen, not the moment you first need them.
@@ -33,12 +57,19 @@ claims here until they have been measured against normal Minecraft.
 - Background FPS limit, particle reducer
 - Busy servers: works out the sidebar, the player list and the names over players once per game tick instead of every frame, and redraws enchanted icons at most 60 times a second
 - Faster drawing: finds out what is in view once for several frames, works out the hotbar, hearts and texts on the screen at most about 300 times a second, leaves out the texture filter and the dark edge of the screen where they change nothing, skips the sides of items and (on 1.21.11 with VulkanMod) mobs that you can't see, and does less work for texts, items, item frames, mobs, players and their heads, particles, rain, the F3 screen and see-through things, without changing how anything looks
-- Auto-tune: looks at your PC on first launch, suggests turning down what is too heavy for it, and changes settings
+- Smoother singleplayer: long redstone lines no longer slow your own worlds down when they switch. Every farm and every
+  contraption works exactly as before, because all updates still happen in the same order. On 1.21.11 a world also stops for a
+  shorter time when a villager learns to sell a map, or when you use `/locate`
+- Auto-tune: looks at your PC at the first start and when you press its button, suggests turning down what is too heavy for it, and changes settings
   only if you say yes. One button for a low-end mode, and one to undo. What it finds out about your PC stays on your PC
 - A built-in benchmark that saves its results, and a baseline mode (`-Dpneumono.baseline=true`) to compare against
 
-It has no combat or movement cheats, and it adds no network packets of its own. Fullbright and fog
-thinner than normal are off by default because some servers do not allow them.
+It has no combat or movement cheats, and it adds no network packets of its own. AppleSkin tells servers while joining that
+it is there, also while it is switched off. Marlow's Crystal Optimizer, Consumable Optimizer and Shield Statuses tell them too, but only
+while you have them on. Servers can switch these three off for you, and the client obeys. Some servers do not allow crystal or anchor optimizers, hitboxes, showing saturation,
+fullbright, Freelook, Freecam, seeing without fog or sprinting without a key, and many do not allow auto clickers. All but No fog
+and saturation are off by default. The client does not turn anything off by itself on a server, so read the rules of the one you play on: you can be
+banned for these. The auto clicker sends what a click of your own sends, once per game tick at most. It waits while a player is in front of you, and its random pauses are no protection from a ban.
 
 ## Install (Windows)
 
@@ -58,9 +89,9 @@ themselves. [`launcher/`](launcher/) says how it works.
 ### With only Prism Launcher
 
 1. Open Prism and sign in with Microsoft, if you have not already.
-2. Go to the [latest release](https://github.com/peek-chungus/pneumonoultramicroscopicsilicovolcanoconiosis/releases/latest)
-   and download `Pneumonoultramicroscopicsilicovolcanoconiosis-26.4.1.zip`, or the `1.21.11` one. Do not unzip it.
-   The `1.21.11` one uses Vulkan. If it crashes or looks wrong, or you want Xaero's Minimap, get `1.21.11-sodium` instead.
+2. Go to the [latest release](https://github.com/peek-chungus/magma-client/releases/latest)
+   and download `Magma-Client-26.4.1.zip`, or the `1.21.11` one. Do not unzip it.
+   The `1.21.11` one uses Vulkan. If it crashes or looks wrong, get `1.21.11-sodium` instead.
 3. In Prism, click **Add Instance**, then **Import**. Choose the file, or paste the link. Click **OK**.
 4. Select it and click **Launch**. The first start takes a while because it downloads Minecraft.
 
@@ -85,7 +116,7 @@ cannot set Java options. For fewer stutters, add these in the app's Java argumen
   `pack` branch and in the launcher. For mods that you add in the launcher, Modrinth says what they are.
 - GitHub builds the files from the code you see here. [`pack/`](pack/) has the script and the full mod list. GitHub also signs which
   commit each file was made from. With [GitHub's command line tool](https://cli.github.com/) you can check a download yourself:
-  `gh attestation verify <file> --repo peek-chungus/pneumonoultramicroscopicsilicovolcanoconiosis`
+  `gh attestation verify <file> --repo peek-chungus/magma-client`
 
 ### What it connects to
 
@@ -106,6 +137,7 @@ Our launcher connects to these, and starts Prism Launcher, which gets Minecraft 
 | `api.modrinth.com` and `cdn.modrinth.com` | When you look at mods or packs, and when something has to be downloaded | It sends what you search for, your Minecraft version and the fingerprints of the mods and packs you added, to find newer versions of them |
 
 The EntityCulling mod can send crash reports to its author (`ingest.de.sentry.io`), but only if you allow it. It is off in our packs.
+The library of uku's Armor HUD (ukulib) can send a log to `api.mclo.gs`, but only if one of its settings files is broken and you press the button for it.
 Mods that you add yourself may connect to other places.
 
 ## Build
@@ -129,3 +161,7 @@ Each version's jar ends up in its own `build/libs/`.
 | `pack/` | Makes the files people install |
 | `updater/` | A small program in those files that starts the updater only when there is something to update |
 | `launcher/` | Our launcher for Windows, written in Rust. It has a README of its own |
+
+The smooth letters are the font [Rubik](https://github.com/googlefonts/rubik), under the SIL Open Font License, which comes along in the jar.
+
+The camera sound is [camera shutter click](https://pixabay.com/sound-effects/technology-camera-13695/) by irinairinafomicheva from Pixabay, made louder, under the [Pixabay Content License](https://pixabay.com/service/license-summary/). It is here as a part of the client and must not be passed on by itself.

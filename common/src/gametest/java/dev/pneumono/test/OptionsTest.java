@@ -44,7 +44,6 @@ import java.util.function.Supplier;
 /** Features next to what a player can change in the game's own menus. Nearly all other tests run with the game as it comes. */
 public final class OptionsTest implements FabricClientGameTest {
 	private static final HudItem COORDINATES = item("coordinates");
-	private static final HudItem POTIONS = item("effects");
 	private final List<String> problems = new ArrayList<>();
 	private final List<String> said = new CopyOnWriteArrayList<>();
 
@@ -55,6 +54,7 @@ public final class OptionsTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (WorldLoadTest.requested()) return;
+		ZoomKey.onC(context);
 		int width = context.computeOnClient(mc -> mc.getWindow().getScreenWidth());
 		int height = context.computeOnClient(mc -> mc.getWindow().getScreenHeight());
 		int scale = context.computeOnClient(mc -> mc.options.guiScale().get());
@@ -219,36 +219,39 @@ public final class OptionsTest implements FabricClientGameTest {
 		check(near(normal / zoomed, 4) && near(after, normal), "zooming 4 times, " + when + ": " + normal + " -> " + zoomed + " -> " + after);
 	}
 
-	/** The client's toggle and the game's own one for the same key must not cancel each other out. */
+	/** The client's switches and the game's own ones are the same, whichever one the player uses. */
 	private void toggles(ClientGameTestContext context) {
-		Modules.SPRINT_TOGGLE.enabled.set(true);
-		for (Setting<?> s : Modules.SPRINT_TOGGLE.settings()) if (s instanceof Setting.Bool b) b.set(true);
-		for (boolean game : new boolean[] {false, true}) {
-			context.runOnClient(mc -> {
-				mc.options.toggleSprint().set(game);
-				mc.options.toggleCrouch().set(game);
-			});
-			for (var key : List.<Function<Options, KeyMapping>>of(o -> o.keySprint, o -> o.keyShift)) {
-				String name = context.computeOnClient(mc -> key.apply(mc.options).getName()) + ", with the game's own toggle " + (game ? "on" : "off");
-				context.getInput().pressKey(key);
-				context.waitTicks(2);
-				check(context.computeOnClient(mc -> key.apply(mc.options).isDown()), "does not stay on: " + name);
-				context.setScreen(() -> new MenuScreen(null));
-				context.waitTicks(2);
-				context.setScreen(() -> null);
-				context.waitTicks(2);
-				check(context.computeOnClient(mc -> key.apply(mc.options).isDown()), "is off after a menu: " + name);
-				context.getInput().pressKey(key);
-				context.waitTicks(2);
-				check(!context.computeOnClient(mc -> key.apply(mc.options).isDown()), "does not go off again: " + name);
+		for (boolean ours : new boolean[] {false, true}) {
+			for (boolean on : new boolean[] {true, false}) {
+				if (ours) {
+					Modules.SPRINT_TOGGLE.enabled.set(on);
+				} else {
+					context.runOnClient(mc -> {
+						mc.options.toggleSprint().set(on);
+						mc.options.toggleCrouch().set(on);
+					});
+				}
+				context.waitTicks(3);
+				boolean game = context.computeOnClient(mc -> mc.options.toggleSprint().get());
+				check(game == on && Modules.SPRINT_TOGGLE.enabled.get() == on, "after " + (ours ? "our" : "Minecraft's own") + " sprint toggle went " + (on ? "on" : "off") + ", ours is " + Modules.SPRINT_TOGGLE.enabled.get() + " and Minecraft's own " + game);
+				if (!on) continue;
+				for (var key : List.<Function<Options, KeyMapping>>of(o -> o.keySprint, o -> o.keyShift)) {
+					String name = context.computeOnClient(mc -> key.apply(mc.options).getName());
+					if (ours && name.equals("key.sneak")) continue;
+					context.getInput().pressKey(key);
+					context.waitTicks(2);
+					check(context.computeOnClient(mc -> key.apply(mc.options).isDown()), "does not stay on: " + name);
+					context.setScreen(() -> new MenuScreen(null));
+					context.waitTicks(2);
+					context.setScreen(() -> null);
+					context.waitTicks(2);
+					check(context.computeOnClient(mc -> key.apply(mc.options).isDown()), "is off after a menu: " + name);
+					context.getInput().pressKey(key);
+					context.waitTicks(2);
+					check(!context.computeOnClient(mc -> key.apply(mc.options).isDown()), "does not go off again: " + name);
+				}
 			}
 		}
-		context.runOnClient(mc -> {
-			mc.options.toggleSprint().set(false);
-			mc.options.toggleCrouch().set(false);
-		});
-		Modules.SPRINT_TOGGLE.enabled.set(false);
-		context.waitTicks(2);
 	}
 
 	/** Puts something else in a private field, and returns what was there. */
@@ -386,14 +389,6 @@ public final class OptionsTest implements FabricClientGameTest {
 		language(context, "ar_sa");
 		context.waitTicks(10);
 		BitSet arabic = text(context, "options-arabic", COORDINATES);
-		POTIONS.enabled.set(true);
-		world.getServer().runCommand("effect give @a fire_resistance 600 0 true");
-		context.waitTicks(20);
-		Rectangle box = area(context, POTIONS);
-		BufferedImage potions = picture(context, "options-arabic-potions");
-		check(!white(potions, box).isEmpty(), "the potion timers are not on the screen, so this tests nothing");
-		check(white(potions, new Rectangle(box.x + box.width, box.y, potions.getWidth() - box.x - box.width, box.height)).isEmpty(), "in Arabic, the name of a potion sticks out of its box");
-		POTIONS.enabled.set(false);
 		context.setScreen(() -> new MenuScreen(null));
 		context.waitTicks(5);
 		context.takeScreenshot("options-arabic-menu");

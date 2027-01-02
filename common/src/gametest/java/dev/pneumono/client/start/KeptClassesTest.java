@@ -52,14 +52,15 @@ public final class KeptClassesTest implements FabricClientGameTest {
 		check(kept != null && kept.fingerprint != null, "this start can't keep any classes");
 		jarAddedLate(kept);
 		pluginWithInheritedCode(kept);
-		if (!"again".equals(WorldLoadTest.START)) tooSlowForAnArchive(kept);
-		Map<String, byte[]> made = new KeptClassesMaker(kept.mixin, kept.targets).make(System.nanoTime() + 120_000_000_000L);
-		String note = new String(made.remove(KeptClasses.NOTE), StandardCharsets.UTF_8);
+		boolean again = "again".equals(WorldLoadTest.START);
+		if (!again) tooSlowForAnArchive(kept);
+		Map<String, byte[]> made = new KeptClassesMaker(kept.mixin, kept.targets).make(again ? KeptClasses.lambdas().keySet() : hosts(), System.nanoTime() + 120_000_000_000L);
+		String note = new String(made.remove(KeptClasses.NOTE), StandardCharsets.UTF_8), lambdas = new String(made.remove(KeptClasses.LAMBDAS), StandardCharsets.UTF_8);
 		Set<String> refs = Set.of(new String(made.remove(KeptClasses.REFS), StandardCharsets.UTF_8).split("\n"));
 		PneumonoClient.LOGGER.info("Kept classes: {}", note);
 		check(note.endsWith(": []"), "some classes can't be kept: " + note);
 		fitTogether(made, refs);
-		if (!"again".equals(WorldLoadTest.START)) return;
+		if (!again) return;
 
 		check(kept.used, "the second start did not use the classes that the first one kept");
 		List<String> different = new ArrayList<>();
@@ -69,7 +70,20 @@ public final class KeptClassesTest implements FabricClientGameTest {
 			String difference = kept.set.has(name) ? difference(remaining(kept.set.get(name)), bytes) : "not kept";
 			if (difference != null) different.add(name + ": " + difference);
 		});
-		check(kept.set.size() == made.size() + 2 && different.isEmpty(), "kept " + (kept.set.size() - 2) + " classes, now it would be " + made.size() + ". " + different);
+		check(kept.set.size() == made.size() + 3 && different.isEmpty(), "kept " + (kept.set.size() - 3) + " classes, now it would be " + made.size() + ". " + different);
+		check(remaining(kept.set.get(KeptClasses.LAMBDAS)).length > 0 && Arrays.equals(remaining(kept.set.get(KeptClasses.LAMBDAS)), lambdas.getBytes(StandardCharsets.UTF_8)), "the lambdas are not in the same classes any more");
+	}
+
+	private static Set<String> hosts() {
+		try {
+			long start = System.nanoTime();
+			Set<String> hosts = KeptLambdas.hosts(ArchiveRequest.inMemory().get("knot"));
+			PneumonoClient.LOGGER.info("Kept classes: found {} classes with lambdas in {} ms", hosts.size(), (System.nanoTime() - start) / 1_000_000);
+			check(hosts.size() > 1000, "only " + hosts.size() + " classes with lambdas");
+			return hosts;
+		} catch (JMException e) {
+			throw new AssertionError(e);
+		}
 	}
 
 	/** Some mods bring their code in a jar that they only add while the game starts, and renew it there. Classes with the old code in them are no good then. */

@@ -1,8 +1,11 @@
 {
-	"26.4.1": ["fabric-api", "sodium", "lithium", "ferrite-core", "immediatelyfast", "entityculling", "badoptimizations",
+	"26.4.1": ["fabric-api", "sodium", "lithium", "ferrite-core", "immediatelyfast", "entityculling", "badoptimizations", "appleskin", "ukus-armor-hud",
+		"marlow-crystal-optimizer:26.4", "shield-statuses", "combat-hitboxes-plus", "totemcounter", "shulkerboxtooltip", "3dskinlayers", "statuseffecttimer:26.4",
 		"shader-mod/iris", "shaderpacks/makeup-ultra-fast-shaders", "shaderpacks/mellow", "shaderpacks/glimmer-shaders"],
-	"1.21.11": ["fabric-api", "no-shader-mod/vulkanmod", "lithium", "ferrite-core", "immediatelyfast", "entityculling", "badoptimizations",
+	"1.21.11": ["fabric-api", "no-shader-mod/vulkanmod", "lithium", "ferrite-core", "immediatelyfast", "entityculling", "badoptimizations", "appleskin", "ukus-armor-hud",
+		"marlow-crystal-optimizer", "anchor", "consumableoptimizer", "complete-shield-fixes", "shield-statuses", "combat-hitboxes-plus", "totemcounter", "statuseffecttimer", "shulkerboxtooltip", "3dskinlayers",
 		"shader-mod/sodium", "shader-mod/iris", "shaderpacks/makeup-ultra-fast-shaders", "shaderpacks/mellow", "shaderpacks/glimmer-shaders"],
-	"1.21.11-sodium": ["fabric-api", "sodium", "lithium", "ferrite-core", "immediatelyfast", "entityculling", "badoptimizations",
+	"1.21.11-sodium": ["fabric-api", "sodium", "lithium", "ferrite-core", "immediatelyfast", "entityculling", "badoptimizations", "appleskin", "ukus-armor-hud",
+		"marlow-crystal-optimizer", "anchor", "consumableoptimizer", "complete-shield-fixes", "shield-statuses", "combat-hitboxes-plus", "totemcounter", "statuseffecttimer", "shulkerboxtooltip", "3dskinlayers",
 		"shader-mod/iris", "shaderpacks/makeup-ultra-fast-shaders", "shaderpacks/mellow", "shaderpacks/glimmer-shaders"]
 }

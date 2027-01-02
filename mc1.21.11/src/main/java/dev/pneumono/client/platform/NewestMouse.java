@@ -14,6 +14,7 @@ public final class NewestMouse {
 	private static final Queue<Runnable> LATER = new ArrayDeque<>();
 	private static boolean reading;
 	private static boolean catchingUp;
+	private static long lastRead;
 
 	private NewestMouse() {}
 
@@ -24,6 +25,16 @@ public final class NewestMouse {
 		} finally {
 			reading = false;
 		}
+	}
+
+	/** The system has just handed over all input. */
+	public static void wasRead() {
+		lastRead = System.nanoTime();
+	}
+
+	/** Whether that is less than so many nanoseconds ago. Asking the system takes a while, so nobody has to do it again then. */
+	public static boolean isFresh(long age) {
+		return System.nanoTime() - lastRead < age;
 	}
 
 	/** All input that is no mouse movement comes through here, in the order in which it happened. */

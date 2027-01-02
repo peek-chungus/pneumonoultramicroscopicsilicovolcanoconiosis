@@ -1,0 +1,75 @@
+{
+	"format": 2,
+	"categories": {
+		"General": {
+			"groups": {
+				"Enabled & Disabled": {
+					"expanded": true,
+					"options": {
+						"Enabled Color": {
+							"r": 0,
+							"g": 255,
+							"b": 0,
+							"a": 128,
+							"value": -2147418368,
+							"hue": 0.33333334,
+							"saturation": 1.0,
+							"brightness": 1.0,
+							"rainbow": false,
+							"rainbowSpeed": 5,
+							"pulse": false,
+							"pulseSpeed": 5
+						},
+						"Disabled Color": {
+							"r": 255,
+							"g": 0,
+							"b": 0,
+							"a": 128,
+							"value": -2130771968,
+							"hue": 0.0,
+							"saturation": 1.0,
+							"brightness": 1.0,
+							"rainbow": false,
+							"rainbowSpeed": 5,
+							"pulse": false,
+							"pulseSpeed": 5
+						}
+					}
+				},
+				"Rising & Active": {
+					"expanded": true,
+					"options": {
+						"Rising Color": {
+							"r": 255,
+							"g": 255,
+							"b": 0,
+							"a": 128,
+							"value": -2130706688,
+							"hue": 0.16666667,
+							"saturation": 1.0,
+							"brightness": 1.0,
+							"rainbow": false,
+							"rainbowSpeed": 5,
+							"pulse": false,
+							"pulseSpeed": 5
+						},
+						"Active Color": {
+							"r": 0,
+							"g": 255,
+							"b": 0,
+							"a": 128,
+							"value": -2147418368,
+							"hue": 0.33333334,
+							"saturation": 1.0,
+							"brightness": 1.0,
+							"rainbow": false,
+							"rainbowSpeed": 5,
+							"pulse": false,
+							"pulseSpeed": 5
+						}
+					}
+				}
+			}
+		}
+	}
+}

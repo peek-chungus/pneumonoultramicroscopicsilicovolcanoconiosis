@@ -1,9 +1,9 @@
 package dev.pneumono.client.hud;
 
 import dev.pneumono.client.Clicks;
-import dev.pneumono.client.Frames;
 import dev.pneumono.core.HudPosition.Anchor;
 import dev.pneumono.core.PingEstimate;
+import dev.pneumono.core.TpsEstimate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.world.entity.Entity;
@@ -15,9 +15,10 @@ import java.util.UUID;
 
 public final class TextHuds {
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
-	private static final String[] DIRECTIONS = {"South +Z", "West -X", "North -Z", "East +X"};
+	private static final String[] DIRECTIONS = {"Facing south", "Facing west", "Facing north", "Facing east"};
 
 	public static final PingEstimate PING = new PingEstimate();
+	public static final TpsEstimate TPS = new TpsEstimate();
 
 	private TextHuds() {}
 
@@ -33,21 +34,32 @@ public final class TextHuds {
 		return server == null ? 0 : server.ping;
 	}
 
+	/** In your own world the server is in this game and knows it exactly. */
+	private static String tps(Minecraft mc) {
+		double full = mc.level.tickRateManager().tickrate(), tps;
+		if (mc.hasSingleplayerServer()) {
+			long tick = mc.getSingleplayerServer().getAverageTickTimeNanos();
+			tps = tick * full > 1e9 ? 1e9 / tick : full;
+		} else {
+			tps = TPS.get(full, System.nanoTime());
+		}
+		if (tps < 0) return "? TPS";
+		long tenths = Math.round(tps * 10);
+		return tenths / 10 + "." + tenths % 10 + " TPS";
+	}
+
 	public static List<HudItem> create() {
 		return List.of(
-				new TextHud("fps", "FPS", "Average FPS, and how low it dips when the game stutters", true, Anchor.START, Anchor.START, 4, 4, List.of("120 FPS (90 low)"), mc -> {
-					long low = Math.round(Frames.LOW.get());
-					return List.of(low == 0 ? mc.getFps() + " FPS" : mc.getFps() + " FPS (" + low + " low)");
-				}),
-				new TextHud("cps", "CPS", "Clicks per second: attack, then use", false, Anchor.START, Anchor.START, 4, 21, List.of("0 | 0 CPS"), mc -> {
+				new FpsHud(),
+				new TextHud("cps", "CPS", "Clicks per second: attack, then use", false, Anchor.END, Anchor.END, -4, -97, List.of("0 | 0 CPS"), mc -> {
 					long now = System.nanoTime();
 					return List.of(Clicks.LEFT.perSecond(now) + " | " + Clicks.RIGHT.perSecond(now) + " CPS");
 				}),
-				new TextHud("coordinates", "Coordinates", "Where you are and which way you face", false, Anchor.START, Anchor.START, 4, 55, List.of("0 64 0", "North -Z"), mc -> {
+				new TextHud("coordinates", "Coordinates", "Where you are and which way you face", false, Anchor.START, Anchor.START, 4, 55, List.of("X 120  Y 64  Z -80", "Facing north"), mc -> {
 					if (mc.player == null || mc.showOnlyReducedInfo()) return List.of();
 					// Spectating someone moves the camera along with them, but not always the player's own body.
 					Entity eyes = mc.getCameraEntity() == null ? mc.player : mc.getCameraEntity();
-					return List.of(eyes.getBlockX() + " " + eyes.getBlockY() + " " + eyes.getBlockZ(),
+					return List.of("X " + eyes.getBlockX() + "  Y " + eyes.getBlockY() + "  Z " + eyes.getBlockZ(),
 							DIRECTIONS[Math.floorMod(Math.round(eyes.getViewYRot(1) / 90), 4)]);
 				}) {
 					/** Some servers forbid coordinates. */
@@ -57,7 +69,7 @@ public final class TextHuds {
 						return mc.player == null || !mc.showOnlyReducedInfo();
 					}
 				},
-				new TextHud("ping", "Ping", "Your delay to the server", false, Anchor.START, Anchor.START, 4, 38, List.of("30 ms"), mc -> {
+				new TextHud("ping", "Ping", "Your delay to the server", true, Anchor.START, Anchor.START, 4, 21, List.of("30 ms"), mc -> {
 					if (mc.player == null || mc.hasSingleplayerServer()) return List.of();
 					if (mc.player.connection.getPlayerInfo(mc.player.getUUID()) == null) return List.of();
 					int delay = PING.get(listed(mc), System.nanoTime());
@@ -68,8 +80,9 @@ public final class TextHuds {
 						return !Minecraft.getInstance().hasSingleplayerServer();
 					}
 				},
+				new TextHud("tps", "TPS", "Ticks per second of the server. 20 is full speed, and less means that the server lags", true, Anchor.START, Anchor.START, 4, 38, List.of("20.0 TPS"),
+						mc -> mc.level == null ? List.of() : List.of(tps(mc))),
 				new TextHud("clock", "Clock", "The time outside the game", false, Anchor.END, Anchor.END, -4, -4, List.of("12:00"),
-						mc -> List.of(LocalTime.now().format(CLOCK))),
-				new EffectsHud());
+						mc -> List.of(LocalTime.now().format(CLOCK))));
 	}
 }

@@ -23,10 +23,10 @@ public final class HudLayout {
 	private static final int GAME_PARTS = 2;
 	/**
 	 * What others draw, with the most important first: lines of the F3 screen that stay on the screen, on the left and on the right,
-	 * the texts of MiniHUD and FPS Display, another mod's map, the server's sidebar and the game's subtitles.
+	 * the texts of MiniHUD and FPS Display, another mod's map, the armor, the server's sidebar and the game's subtitles.
 	 */
-	public static final int LINES_LEFT = 0, LINES_RIGHT = 1, MINIHUD = 2, FPS_DISPLAY = 3, MINIMAP = 4, SIDEBAR = 5, SUBTITLES = 6;
-	private static final int OTHERS = 7;
+	public static final int LINES_LEFT = 0, LINES_RIGHT = 1, MINIHUD = 2, FPS_DISPLAY = 3, MINIMAP = 4, ARMOR = 5, SIDEBAR = 6, SUBTITLES = 7;
+	private static final int OTHERS = 8;
 	/** Both are always the first in the list of what has its place. */
 	private static final int PARTS = GAME_PARTS + OTHERS;
 	/** How far a box may climb over its neighbors before it counts as being somewhere else. */
@@ -223,7 +223,7 @@ public final class HudLayout {
 			case START -> find(b, MARGIN, lowest, true, chat, Anchor.START);
 			case CENTER -> b.position.dx() > 0 ? find(b, hotbarRight + MARGIN, lowest, true, lowest - CLIMB, Anchor.START)
 					: find(b, hotbarLeft - MARGIN - b.across.full, lowest, true, chat, Anchor.END);
-			case END -> corner(b, lowest - CLIMB);
+			case END -> corner(b, screenHeight / 2);
 		};
 		if (home) b.across.anchor = b.position.h();
 		return home || column(b) || corner(b, 0);

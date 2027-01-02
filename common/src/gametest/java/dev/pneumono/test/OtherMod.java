@@ -7,6 +7,9 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
 /** What the pretend mod in {@code othermod} makes of the game's numbers. Zero leaves a number as it is. */
 public final class OtherMod implements ClientModInitializer {
 	public static volatile float fade;
@@ -18,8 +21,8 @@ public final class OtherMod implements ClientModInitializer {
 	public static volatile boolean ownTitle;
 	public static volatile boolean logo;
 	public static volatile int logos;
-	/** The last screen that the pretend mod could draw something of its own on. */
-	public static volatile Screen drawnOver;
+	/** The screens that the pretend mod could draw something of its own on. The title screen has a second one inside, for news about Realms. */
+	public static final Set<Screen> DRAWN_OVER = ConcurrentHashMap.newKeySet();
 	/** Named like the keys of Zoomify, OK Zoomer and Logical Zoom. Theirs are on C, this one is on no key until a test needs it. */
 	public static final KeyMapping ZOOM_KEY = new KeyMapping("key.othermod.zoom", InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC);
 

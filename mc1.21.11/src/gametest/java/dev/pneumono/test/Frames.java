@@ -1,12 +1,19 @@
 package dev.pneumono.test;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -20,6 +27,31 @@ public final class Frames {
 
 	static void draw(Minecraft minecraft) {
 		minecraft.gameRenderer.render(minecraft.getDeltaTracker(), true);
+	}
+
+	/** Draws a frame with the game's debug shapes in it, such as hitboxes, which are only collected in real frames. */
+	static void drawWithShapes(Minecraft minecraft) {
+		try (var shapes = minecraft.levelRenderer.collectPerFrameGizmos()) {
+			draw(minecraft);
+		}
+	}
+
+	static Camera eyes(Minecraft minecraft) {
+		return minecraft.gameRenderer.getMainCamera();
+	}
+
+	/** What the last frame showed, if nothing changed the usual field of view. */
+	static Frustum view(Minecraft minecraft) {
+		Vec3 place = eyes(minecraft).position();
+		Matrix4f turn = new Matrix4f().rotation(eyes(minecraft).rotation().conjugate(new Quaternionf()));
+		Frustum view = new Frustum(turn, minecraft.gameRenderer.getProjectionMatrix(minecraft.options.fov().get()));
+		view.prepare(place.x, place.y, place.z);
+		return view;
+	}
+
+	/** Whether the game would draw it. */
+	static boolean sees(Minecraft minecraft, Entity thing, Frustum view) {
+		return minecraft.getEntityRenderDispatcher().shouldRender(thing, view, view.getCamX(), view.getCamY(), view.getCamZ());
 	}
 
 	/** What was drawn last. It arrives a few frames later. */
@@ -41,5 +73,9 @@ public final class Frames {
 
 	static void removePicture(Minecraft minecraft, Identifier name) {
 		minecraft.getTextureManager().release(name);
+	}
+
+	static RenderTarget target(Minecraft minecraft) {
+		return minecraft.getMainRenderTarget();
 	}
 }

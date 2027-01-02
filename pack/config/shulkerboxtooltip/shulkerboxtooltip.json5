@@ -1,0 +1,7 @@
+{
+	// The same key for both, so that it alone shows everything in the box.
+	"controls": {
+		"previewKey": {"code": "key.keyboard.left.alt"},
+		"fullPreviewKey": {"code": "key.keyboard.left.alt"}
+	}
+}

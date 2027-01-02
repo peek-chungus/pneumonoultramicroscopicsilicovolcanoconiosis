@@ -28,6 +28,7 @@ ap.add_argument("--again", action="store_true", help="start the game and close i
 ap.add_argument("--wait", type=int, default=0, metavar="S", help="how long the server takes to answer at first, so that the game has settled before it joins")
 ap.add_argument("--unfocused", action="store_true", help="also spend 30 seconds with the window in the background, being dropped from 6 blocks up every 5 seconds")
 ap.add_argument("--toggle", action="store_true", help="also play with the sprint and sneak keys set to Toggle")
+ap.add_argument("--always-sprint", action="store_true", help="play with the sprint key held down from before joining until the end. Ours does not press it, but has Always sprint on")
 ap.add_argument("--more", action="store_true", help="also swim, climb, fly, ride, bridge, get hit, use a chest, visit the End and be moved to another server")
 ap.add_argument("--rare", action="store_true", help="also ride a horse and a minecart, get blown and pushed around, climb, throw, sleep, die, write a sign and use the creative inventory")
 ap.add_argument("--pack", action="store_true", help="the server has its own resource pack, which the player accepts while joining, and sends another one while they walk")
@@ -35,7 +36,7 @@ ap.add_argument("--crowd", action="store_true", help="also fight between dropped
 ap.add_argument("--mobs", action="store_true", help="also use items on every kind of mob that thinks with a brain")
 ap.add_argument("--duel", action="store_true", help="also fight a player-like target that runs around the player")
 ap.add_argument("--foe", action="store_true", help="also fight a second player, with normal Minecraft on the cores of the other slot")
-ap.add_argument("--zoom", action="store_true", help="also look around while holding C, our zoom key")
+ap.add_argument("--zoom", action="store_true", help="also look around while holding C, set as our zoom key")
 ap.add_argument("--break", dest="fault", choices=BREAKS, help="damage the packets on purpose, to test the checks")
 ap.add_argument("--slot", type=int, default=0, help="separates parallel runs")
 ap.add_argument("--shots", help="folder for screenshots")
@@ -201,8 +202,9 @@ rawMouseInput:true
         procs.append(subprocess.Popen(command, cwd=game, env=env, stdout=open(work / log, "w"), stderr=subprocess.STDOUT))
         return procs[-1]
     command = prepare(game, launch, "Tester")
-    if a.toggle and not ours:   # our client has its own switch for this, in the launch file
-        with open(game / "options.txt", "a") as f: f.write("toggleSprint:true\ntoggleCrouch:true\n")
+    with open(game / "options.txt", "a") as f:
+        if a.toggle and not ours: f.write("toggleSprint:true\ntoggleCrouch:true\n")   # our client switches them on itself, see the launch file
+        if a.zoom and ours: f.write("key_key.pneumono.zoom:key.keyboard.c\n")   # it has no key until the player picks one
     clog = lambda: (work / "client.log").read_text(errors="replace")
     if a.again:
         client = start(command, game)
@@ -212,8 +214,12 @@ rawMouseInput:true
         except subprocess.TimeoutExpired: give_up("the game did not close")
         # With the Java options of our packs, a small program now puts the classes that the game used in an archive for the next start
         wait("the class archive", lambda: not (game / ".pneumono/new-classes.txt").exists())
+    if a.always_sprint: rec.wait = max(rec.wait, 6)
     client = start([*command, "--quickPlayMultiplayer", f"127.0.0.1:{front}"], game)
     try:
+        if a.always_sprint and not ours:
+            wait("the game to connect", lambda: "Connecting to" in clog() or client.poll() is not None)
+            time.sleep(2); x("keydown", "ctrl")
         if a.pack:
             wait("the resource pack", lambda: rec.count("resource_pack_push", "clientbound") or client.poll() is not None, 180 + a.wait)
             for _ in range(10):
@@ -230,8 +236,11 @@ rawMouseInput:true
     x("mousemove", *(int(n) // 2 for n in a.size.split("x")))
     time.sleep(3)
 
-    def look(yaw=0, pitch=0): say(f"tp Tester 0.5 -60 0.5 {yaw} {pitch}"); time.sleep(.5)
+    def look(yaw=0, pitch=0):
+        if a.always_sprint: say("fill 0 -63 0 1 -61 9 dirt")   # the step that digs leaves a hole in the way
+        say(f"tp Tester 0.5 -60 0.5 {yaw} {pitch}"); time.sleep(.5)
     def hold(*keys, t=1.0):
+        if a.always_sprint: keys = [k for k in keys if k != "ctrl"]   # it is held already
         # Two ticks between keys, so that each press always lands on its own tick
         for k in keys: x("keydown", k); time.sleep(.1)
         time.sleep(t)
@@ -403,6 +412,41 @@ rawMouseInput:true
         # Dying switches both off, in the game itself
         "toggle_respawn": lambda: (tap("ctrl"), tap("shift"), say("kill Tester"), time.sleep(1.5), hold("w", t=.8)),
     }
+    if a.always_sprint:
+        for name in ("chat", "command", "drop", "sign"): steps.pop(name, None)   # with Ctrl held, letters type nothing and Q drops all
+        built += ["fill 11 -60 18 17 -58 18 stone"]
+        def hunger():
+            """Takes the food of a full player down to 2 of 20. With 6 or less nobody can sprint."""
+            say("difficulty easy"); say("effect give Tester saturation 1 255"); time.sleep(1.3)
+            say("effect give Tester hunger 20 255"); time.sleep(5.9); say("effect clear Tester")
+        def respawn_button():
+            before = rec.count("player_loaded")
+            say("gamerule immediate_respawn false"); time.sleep(.3); say("kill Tester"); time.sleep(2)   # the button can't be pressed in the first second
+            x("key", "Tab"); time.sleep(.2); x("key", "Return")
+            wait("the player to respawn", lambda: rec.count("player_loaded") > before or client.poll() is not None)
+            time.sleep(1); hold("w", t=.7); say("gamerule immediate_respawn true")
+        steps |= {
+            "always_ways": lambda: (hold("w", t=.8), hold("s", t=.6), hold("a", t=.6), hold("d", t=.6), hold("w", "a", t=.7), hold("s", "d", t=.6)),
+            "always_short": lambda: [hold("w", t=.2) for _ in range(4)],
+            "always_turn_back": lambda: (x("keydown", "w"), time.sleep(.6), x("keydown", "s"), time.sleep(.5), x("keyup", "w"), time.sleep(.5), x("keydown", "w"), time.sleep(.3), x("keyup", "s"), time.sleep(.6), x("keyup", "w")),
+            "always_jump": lambda: (hold("w", "space", t=1.6), time.sleep(.3), hold("space", t=.7)),
+            "always_wall": lambda: (say("tp Tester 14.5 -60 14.5 0 0"), time.sleep(.5), hold("w", t=1.6), hold("w", "a", t=.6)),
+            "always_sneak": lambda: (hold("shift", t=.6), x("keydown", "w"), time.sleep(.6), x("keydown", "shift"), time.sleep(.6), x("keyup", "shift"), time.sleep(.6), x("keyup", "w")),
+            "always_hit": lambda: (say("tp Tester -7.5 -60 -9.5 0 25"), x("key", "1"), time.sleep(.8), click(1), time.sleep(.5), click(1)),
+            # Walks towards the cow without touching it, because being pushed back would make each run different
+            "always_hit_running": lambda: (say("tp Tester -7.5 -60 -10.9 0 25"), x("key", "1"), time.sleep(.8),
+                                           x("keydown", "w", "sleep", .15, "mousedown", 1, "sleep", .06, "mouseup", 1, "sleep", .1, "keyup", "w"), time.sleep(.5)),
+            "always_eat": lambda: (x("key", "3"), time.sleep(.3), x("keydown", "w"), time.sleep(.5), x("mousedown", 3), time.sleep(2.2), x("mouseup", 3), time.sleep(.6), x("keyup", "w"), x("key", "1")),
+            "always_inventory": lambda: (x("key", "e"), time.sleep(.5), x("key", "e"), time.sleep(.5), x("keydown", "w"), time.sleep(.6), x("key", "e"), time.sleep(.6), x("key", "e"), time.sleep(.8), x("keyup", "w")),
+            "always_pause": lambda: (x("keydown", "w"), time.sleep(.5), x("key", "Escape"), time.sleep(.8), x("key", "Escape"), time.sleep(.6), x("keyup", "w"), time.sleep(.3), x("key", "Escape"), time.sleep(.6), x("key", "Escape")),
+            "always_chat": lambda: (hold("w", t=.5), x("key", "t"), time.sleep(.6), x("key", "Escape"), time.sleep(.3), hold("w", t=.6)),
+            "always_hungry": lambda: (hunger(), time.sleep(.3), hold("w", t=1), say("effect give Tester saturation 1 255"), time.sleep(1.3), hold("w", t=.8), say("difficulty peaceful")),
+            "always_blind": lambda: (say("effect give Tester blindness 9"), time.sleep(.5), x("keydown", "w"), time.sleep(.8), say("effect clear Tester"), time.sleep(.8), x("keyup", "w")),
+            "always_creative": lambda: (say("gamemode creative Tester"), time.sleep(.5), x("keydown", "space", "sleep", .07, "keyup", "space", "sleep", .07, "keydown", "space", "sleep", .2, "keyup", "space"),
+                                        time.sleep(.3), hold("w", t=1), hold("shift", t=1.2), say("gamemode survival Tester"), time.sleep(.5)),
+            "always_respawn": lambda: (say("kill Tester"), time.sleep(1.5), hold("w", t=.8)),
+            "always_death_screen": lambda: respawn_button(),
+        }
     def freeze(ms):
         x("keydown", "w"); time.sleep(1.5)
         client.send_signal(signal.SIGSTOP); time.sleep(ms / 1000); client.send_signal(signal.SIGCONT)

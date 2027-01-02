@@ -252,18 +252,20 @@ public final class GroundCover {
 
 		void build() {
 			int left = chunk.getPos().getMinBlockX(), front = chunk.getPos().getMinBlockZ();
-			int top = bottom, near = Integer.MAX_VALUE;
+			int top = bottom, lowestTop = Integer.MAX_VALUE, near = Integer.MAX_VALUE;
 			for (int n = 0; n < 4; n++) corners[n] = noiseChunk.preliminarySurfaceLevel(left + (n & 1) * 16, front + (n >> 1) * 16);
 			int[] depths = new int[256];
 			for (int n = 0; n < 256; n++) {
 				depths[n] = access.pneumono$depth(left + (n >> 4), front + (n & 15));
 				near = Math.min(near, surface(n >> 4, n & 15, depths[n]));
-				top = Math.max(top, chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, n >> 4, n & 15) + 1);
+				int land = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, n >> 4, n & 15) + 1;
+				top = Math.max(top, land);
+				lowestTop = Math.min(lowestTop, land);
 			}
 			if (!hasSurface || everywhere.deepAsksForBiomes()) near = bottom;
 			Set<Holder<Biome>> around = biomes.between(near, top);
-			// The pillars of the badlands come on top
-			if (biomesAtZero || around.stream().anyMatch(biome -> biome.is(Biomes.ERODED_BADLANDS))) around = biomes.between(near, chunk.getMaxY());
+			// The pillars of the badlands come on top, also where the land is far lower than expected
+			if (biomesAtZero || biomes.between(lowestTop, top).stream().anyMatch(biome -> biome.is(Biomes.ERODED_BADLANDS))) around = biomes.between(near, chunk.getMaxY());
 			cover = of(around);
 			for (int n = 0; n < 256; n++) {
 				x = left + (n >> 4);

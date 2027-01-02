@@ -31,6 +31,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /** Has Mixin change all classes that it would change, whether this start of the game used them or not, for {@link KeptClasses}. */
@@ -79,8 +80,11 @@ final class KeptClassesMaker {
 		}
 	}
 
-	/** For each class, the checksum that it has to have before, and then the class as it is after, unless that is the same. */
-	Map<String, byte[]> make(long deadline) {
+	/**
+	 * For each class, the checksum that it has to have before, and then the class as it is after, unless that is the same. The lambdas of
+	 * the hosts get classes too, as far as there is time.
+	 */
+	Map<String, byte[]> make(Set<String> hosts, long deadline) {
 		long start = System.nanoTime();
 		Deque<String> todo = new ArrayDeque<>(targets.keySet());
 		todo.addAll(accessors);
@@ -92,13 +96,36 @@ final class KeptClassesMaker {
 		}
 		nests.forEach(this::completeNest);
 		if (!bad.isEmpty()) leaveOut();
+		int changed = made.size();
+		Map<String, List<String>> lambdas = lambdas(hosts, deadline);
 		Map<String, byte[]> all = new HashMap<>();
 		made.forEach((name, done) -> all.put(name, done.result == null ? ByteBuffer.allocate(4).putInt(done.check).array()
 				: ByteBuffer.allocate(4 + done.result.length).putInt(done.check).put(done.result).array()));
 		all.put(KeptClasses.REFS, String.join("\n", refs).getBytes(StandardCharsets.UTF_8));
-		all.put(KeptClasses.NOTE, ("using " + made.size() + " classes that Mixin changed at the end of an earlier game, in " + (System.nanoTime() - start) / 1_000_000
-				+ " ms. It has to do these itself: " + new TreeSet<>(bad)).getBytes(StandardCharsets.UTF_8));
+		all.put(KeptClasses.LAMBDAS, new TreeSet<>(hosts).stream().map(host -> Stream.concat(Stream.of(host), lambdas.getOrDefault(host, List.of()).stream()).collect(Collectors.joining(" ")))
+				.collect(Collectors.joining("\n")).getBytes(StandardCharsets.UTF_8));
+		all.put(KeptClasses.NOTE, ("using " + changed + " classes that Mixin changed at the end of an earlier game and " + lambdas.values().stream().flatMap(List::stream).distinct().count()
+				+ " for lambdas, made in " + (System.nanoTime() - start) / 1_000_000 + " ms. Mixin has to do these itself: " + new TreeSet<>(bad)).getBytes(StandardCharsets.UTF_8));
 		return all;
+	}
+
+	/** Returns which classes have the lambdas of which other ones. */
+	private Map<String, List<String>> lambdas(Set<String> hosts, long deadline) {
+		// Mixin can still change a class around another one that it has to do itself.
+		Set<String> leftNests = new HashSet<>();
+		for (String name : targets.keySet()) if (!made.containsKey(name)) leftNests.add(KeptLambdas.outermost(name));
+		for (String name : bad) leftNests.add(KeptLambdas.outermost(name));
+		Set<String> kept = new HashSet<>(hosts);
+		kept.removeIf(host -> leftNests.contains(KeptLambdas.outermost(host)));
+		KeptLambdas lambdas = new KeptLambdas(name -> {
+			Made done = made.get(name);
+			return done != null && done.result != null ? done.result : done == null && (targets.containsKey(name) || bad.contains(name)) ? null : read(name);
+		});
+		Map<String, byte[]> classes = lambdas.make(kept, deadline);
+		Set<String> added = new HashSet<>();
+		lambdas.usedBy.values().forEach(added::addAll);
+		classes.forEach((name, bytes) -> made.put(name, new Made(added.contains(name) ? 0 : KeptClasses.check(read(name)), bytes)));
+		return lambdas.usedBy;
 	}
 
 	private void change(String name) {

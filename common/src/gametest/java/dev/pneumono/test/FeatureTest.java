@@ -32,6 +32,7 @@ public final class FeatureTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (WorldLoadTest.requested()) return;
+		ZoomKey.onC(context);
 		for (Module m : Modules.ALL) m.enabled.set(false);
 		try {
 			frameQueue();

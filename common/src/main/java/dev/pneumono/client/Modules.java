@@ -1,16 +1,18 @@
 package dev.pneumono.client;
 
-import dev.pneumono.client.hud.ArmorHud;
-import dev.pneumono.client.hud.FoodHud;
+import dev.pneumono.client.camera.Freecam;
+import dev.pneumono.client.camera.Freelook;
 import dev.pneumono.client.hud.HudItem;
 import dev.pneumono.client.hud.ItemsHud;
 import dev.pneumono.client.hud.KeystrokesHud;
 import dev.pneumono.client.hud.SprintHud;
 import dev.pneumono.client.hud.TextHuds;
+import dev.pneumono.client.mods.PackMods;
 import dev.pneumono.client.shaders.Shaders;
 import dev.pneumono.client.visual.Capes;
 import dev.pneumono.client.visual.Fog;
 import dev.pneumono.client.visual.MotionBlur;
+import dev.pneumono.client.visual.NoFog;
 import dev.pneumono.core.HudModule;
 import dev.pneumono.core.Module;
 import dev.pneumono.core.Module.Category;
@@ -46,6 +48,12 @@ public final class Modules {
 	public static final class FastDrawing extends Module {
 		FastDrawing() {
 			super("fast_drawing", "Faster drawing", "Does less work in each frame for what is in view, the HUD, texts, items, mobs, particles and see-through things. Everything looks the same", Category.PERFORMANCE, true);
+		}
+	}
+
+	public static final class FastWorlds extends Module {
+		FastWorlds() {
+			super("fast_worlds", "Smoother singleplayer", "Keeps your own worlds at full speed when a lot of redstone switches at once. Everything works exactly as before", Category.PERFORMANCE, true);
 		}
 	}
 
@@ -90,22 +98,15 @@ public final class Modules {
 		}
 	}
 
-	public static final class LowFire extends Module {
-		public final Setting.Num drop = add(new Setting.Num("drop", "How low (0.5 hides it)", 0.25, 0.05, 0.5, 0.05));
-
-		LowFire() {
-			super("low_fire", "Low fire", "Moves the fire overlay down so you can see while burning", Category.VISUAL, false);
-		}
-	}
-
 	public static final class BlockOutline extends Module {
-		public final Setting.Num red = add(new Setting.Num("red", "Red", 80, 0, 255, 5));
-		public final Setting.Num green = add(new Setting.Num("green", "Green", 200, 0, 255, 5));
+		public final Setting.Num red = add(new Setting.Num("red", "Red", 255, 0, 255, 5));
+		public final Setting.Num green = add(new Setting.Num("green", "Green", 255, 0, 255, 5));
 		public final Setting.Num blue = add(new Setting.Num("blue", "Blue", 255, 0, 255, 5));
 		public final Setting.Num alpha = add(new Setting.Num("alpha", "Opacity", 200, 5, 255, 5));
+		public final Setting.Bool hidden = add(new Setting.Bool("hidden_edges", "Also show the hidden edges", false));
 
 		BlockOutline() {
-			super("block_outline", "Block outline", "Colors the outline of the block you are looking at", Category.VISUAL, false);
+			super("block_outline", "Block outline", "Colors the outline of the block you are looking at. It can also show the edges you can't see", Category.VISUAL, false);
 		}
 
 		public int argb() {
@@ -119,32 +120,41 @@ public final class Modules {
 	public static final QuickStart QUICK_START = new QuickStart();
 	public static final Crowds CROWDS = new Crowds();
 	public static final FastDrawing FAST_DRAWING = new FastDrawing();
+	public static final FastWorlds FAST_WORLDS = new FastWorlds();
 	public static final SmoothMotion SMOOTH_MOTION = new SmoothMotion();
 	public static final LowLatency LOW_LATENCY = new LowLatency();
 	public static final BackgroundFps BACKGROUND_FPS = new BackgroundFps();
 	public static final Particles PARTICLES = new Particles();
 	public static final Zoom ZOOM = new Zoom();
+	public static final Freelook FREELOOK = new Freelook();
+	public static final Freecam FREECAM = new Freecam();
 	public static final Fullbright FULLBRIGHT = new Fullbright();
-	public static final LowFire LOW_FIRE = new LowFire();
+	public static final ClearView CLEAR_VIEW = new ClearView();
 	public static final BlockOutline BLOCK_OUTLINE = new BlockOutline();
 	public static final Crosshair CROSSHAIR = new Crosshair();
 	public static final ToggleSprint SPRINT_TOGGLE = new ToggleSprint();
 	public static final SidebarAndChat SIDEBAR_AND_CHAT = new SidebarAndChat();
-	public static final ServerLock SERVER_LOCK = new ServerLock();
+	public static final Screenshots SCREENSHOTS = new Screenshots();
+	public static final KeepPlaying KEEP_PLAYING = new KeepPlaying();
+	public static final NameChanger NAME_CHANGER = new NameChanger();
+	public static final AutoClicker AUTO_CLICKER = new AutoClicker();
+	public static final AntiDrop ANTI_DROP = new AntiDrop();
 	public static final MotionBlur MOTION_BLUR = new MotionBlur();
+	public static final NoFog NO_FOG = new NoFog();
 	public static final Fog FOG = new Fog();
 	public static final Capes CAPES = new Capes();
 	public static final Shaders SHADERS = new Shaders();
+	public static final Saturation SATURATION = new Saturation();
+	public static final ArmorDisplay ARMOR = new ArmorDisplay();
 
-	public static final ArmorHud ARMOR = new ArmorHud();
 	public static final ItemsHud ITEMS = new ItemsHud();
-	public static final FoodHud FOOD = new FoodHud();
 	public static final SprintHud SPRINT_STATUS = new SprintHud();
-	public static final List<HudItem> HUD = Stream.concat(TextHuds.create().stream(), Stream.of(new KeystrokesHud(), ARMOR, ITEMS, FOOD, SPRINT_STATUS)).toList();
+	public static final List<HudItem> HUD = Stream.concat(TextHuds.create().stream(), Stream.of(new KeystrokesHud(), ITEMS, SPRINT_STATUS)).toList();
 
-	public static final List<Module> ALL = Stream.concat(
-			Stream.of(FAST_WORLD_LOAD, SMOOTH_MOTION, LOW_LATENCY, FEWER_FREEZES, QUICK_START, CROWDS, FAST_DRAWING, BACKGROUND_FPS, PARTICLES, ZOOM, FULLBRIGHT, CROSSHAIR, SPRINT_TOGGLE, LOW_FIRE, BLOCK_OUTLINE, MOTION_BLUR, FOG, CAPES, SHADERS, SIDEBAR_AND_CHAT, SERVER_LOCK, LOOK),
-			HUD.stream().map(HudModule.class::cast)).toList();
+	public static final List<Module> ALL = Stream.of(
+			Stream.of(FAST_WORLD_LOAD, SMOOTH_MOTION, LOW_LATENCY, FEWER_FREEZES, QUICK_START, CROWDS, FAST_DRAWING, FAST_WORLDS, BACKGROUND_FPS, PARTICLES, ZOOM, FULLBRIGHT, CROSSHAIR, SPRINT_TOGGLE, CLEAR_VIEW, BLOCK_OUTLINE, MOTION_BLUR, NO_FOG, FOG, CAPES, SHADERS, SIDEBAR_AND_CHAT, SCREENSHOTS, KEEP_PLAYING, AUTO_CLICKER, NAME_CHANGER, ANTI_DROP, FREELOOK, FREECAM, SATURATION, ARMOR, LOOK),
+			PackMods.ALL.stream(),
+			HUD.stream().map(HudModule.class::cast)).flatMap(s -> s).map(Module.class::cast).toList();
 
 	/** The features with a tile in the menu. */
 	public static final List<Module> TILES = ALL.stream().filter(Module::hasTile).toList();

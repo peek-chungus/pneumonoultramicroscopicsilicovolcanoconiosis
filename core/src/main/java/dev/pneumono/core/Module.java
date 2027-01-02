@@ -14,8 +14,6 @@ public class Module {
 	public final Category category;
 	public final Setting.Bool enabled;
 	private final List<Setting<?>> settings = new ArrayList<>();
-	/** The server that does not allow this feature, or null. The player's own choice in {@link #enabled} stays as it is. */
-	private volatile String lockedBy;
 
 	public Module(String id, String name, String description, Category category, boolean enabledByDefault) {
 		this.id = id;
@@ -35,16 +33,7 @@ public class Module {
 
 	/** Whether the feature should do anything right now. */
 	public final boolean on() {
-		return enabled.get() && lockedBy == null;
-	}
-
-	/** The name of the server that keeps this feature off, or null. */
-	public final String lockedBy() {
-		return lockedBy;
-	}
-
-	public final void lock(String server) {
-		lockedBy = server;
+		return enabled.get();
 	}
 
 	/** False for a part of another feature, which does not need its own tile in the menu. */

@@ -78,7 +78,7 @@ public final class MobsTest implements FabricClientGameTest {
 	}
 
 	/** The dragon is too big for this. */
-	private static boolean wanted(EntityType<?> type) {
+	static boolean wanted(EntityType<?> type) {
 		return type.canSummon() && DefaultAttributes.hasSupplier(type) && !EntityType.getKey(type).getPath().equals("ender_dragon");
 	}
 

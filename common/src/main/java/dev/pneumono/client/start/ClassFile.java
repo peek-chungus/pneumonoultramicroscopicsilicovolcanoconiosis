@@ -3,6 +3,7 @@ package dev.pneumono.client.start;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 
@@ -40,6 +41,19 @@ final class ClassFile {
 			}
 		}, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
 		return found[0];
+	}
+
+	/** The names of the methods that a class has of its own. */
+	static Set<String> methods(byte[] bytes) {
+		Set<String> names = new HashSet<>();
+		new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
+			@Override
+			public MethodVisitor visitMethod(int access, String name, String type, String signature, String[] exceptions) {
+				names.add(name);
+				return null;
+			}
+		}, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+		return names;
 	}
 
 	static byte[] addNestMembers(byte[] bytes, Set<String> members) {

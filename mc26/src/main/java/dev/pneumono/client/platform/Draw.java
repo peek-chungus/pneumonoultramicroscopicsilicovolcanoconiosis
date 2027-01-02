@@ -6,14 +6,21 @@ import dev.pneumono.core.UiScale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.ModelBakery;
+import net.minecraft.data.AtlasIds;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
+import org.joml.Matrix3x2f;
 
 /** The 2D drawing the client needs, in one shape for every Minecraft version. */
 public final class Draw {
 	private final GuiGraphicsExtractor graphics;
+	private static final Identifier TOTEM = Identifier.withDefaultNamespace("item/totem_of_undying");
 	private final Font font = Minecraft.getInstance().font;
 
 	private final float scale;
@@ -79,12 +86,39 @@ public final class Draw {
 		graphics.fill(x1, y1, x2, y2, color);
 	}
 
+	/** Turns the colors around that are behind it, as the game's own crosshair does. All of the way in white, and less in gray. */
+	public void invert(int x1, int y1, int x2, int y2, int color) {
+		graphics.fill(GuiPipeline.INVERT, x1, y1, x2, y2, color);
+	}
+
 	public void outline(int x, int y, int width, int height, int color) {
 		graphics.outline(x, y, width, height, color);
 	}
 
 	public void item(ItemStack stack, int x, int y) {
 		graphics.item(stack, x, y);
+	}
+
+	/** One of the game's pictures for menus, like that of its buttons. */
+	public void sprite(Identifier sprite, int x, int y, int width, int height) {
+		graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, width, height);
+	}
+
+	/** Draws a part of a picture this big. The part and the whole picture are given in the picture's own dots. */
+	public void picture(Identifier picture, int x, int y, int width, int height, int left, int top, int partWidth, int partHeight, float wholeWidth, float wholeHeight) {
+		graphics.blit(picture, x, y, x + width, y + height, left / wholeWidth, (left + partWidth) / wholeWidth, top / wholeHeight, (top + partHeight) / wholeHeight);
+	}
+
+	/** A strip of the fire that the game shows to who burns, from {@code from} to {@code to} of its width. It burns as in the game, also with a resource pack. */
+	public void fire(int x1, int y1, int x2, int y2, float from, float to) {
+		TextureAtlasSprite fire = Minecraft.getInstance().getAtlasManager().get(ModelBakery.FIRE_1);
+		graphics.blit(fire.atlasLocation(), x1, y1, x2, y2, fire.getU(from), fire.getU(to), fire.getV0(), fire.getV1());
+	}
+
+	/** The picture of a totem. Before the first world the game can't make items yet, so this doesn't ask for one. */
+	public void totem(int x, int y, int size) {
+		TextureAtlasSprite totem = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.ITEMS).getSprite(TOTEM);
+		graphics.blit(totem.atlasLocation(), x, y, x + size, y + size, totem.getU0(), totem.getU1(), totem.getV0(), totem.getV1());
 	}
 
 	public void clip(int x1, int y1, int x2, int y2) {
@@ -95,7 +129,18 @@ public final class Draw {
 		graphics.disableScissor();
 	}
 
-	public void push(int x, int y, float scale) {
+	/** How many dots of the monitor a unit has. */
+	public float dots() {
+		return graphics.pose().m00() * Minecraft.getInstance().getWindow().getGuiScale();
+	}
+
+	/** @param scale how many units a step in the places of these is */
+	public void quads(Quads quads, float scale) {
+		Matrix3x2f pose = new Matrix3x2f(graphics.pose()).scale(scale, scale);
+		((ClippedElements) graphics).pneumono$add(clip -> quads.at(pose, clip));
+	}
+
+	public void push(float x, float y, float scale) {
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(x, y);
 		graphics.pose().scale(scale, scale);

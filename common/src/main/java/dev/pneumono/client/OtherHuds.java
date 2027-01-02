@@ -13,7 +13,17 @@ import java.util.TreeSet;
  */
 public final class OtherHuds {
 	/** These only change how the game's own HUD looks or is drawn. */
-	private static final String[] HARMLESS = {"net.minecraft.", "net.fabricmc.", "dev.pneumono.", "net.raphimc.immediatelyfast.", "net.caffeinemc.", "net.vulkanmod.", "net.irisshaders."};
+	private static final String[] HARMLESS = {"net.minecraft.", "net.fabricmc.", "dev.pneumono.", "net.raphimc.immediatelyfast.", "net.caffeinemc.", "net.vulkanmod.", "net.irisshaders.",
+			// Draws on the hunger bar and the hearts, and only with what changes once per tick.
+			"squeek.appleskin.",
+			// Draws slots like those of the hotbar. The little jumps of its warning come once per tick then.
+			"ru.berdinskiybear.armorhud.",
+			// Totems above the hotbar, and times on the icons of potions. Both change once per tick.
+			"net.uku3lig.totemcounter.", "se.icus.mag.statuseffecttimer.",
+			// Colors a shield in the hotbar, which also changes once per tick.
+			"walksy.shieldstatus.",
+			// Has a place for HUD parts of Walksy's mods. The ones in our packs have none.
+			"main.walksy.lib."};
 	private static Boolean found;
 
 	private OtherHuds() {}

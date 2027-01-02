@@ -1,25 +1,32 @@
 package dev.pneumono.client;
 
+import dev.pneumono.client.camera.OwnCamera;
 import dev.pneumono.client.early.EarlyWorld;
 import dev.pneumono.client.platform.ClientScreen;
+import dev.pneumono.client.mods.PackMods;
 import dev.pneumono.client.platform.Game;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.gui.ClientTitleScreen;
 import dev.pneumono.client.gui.MenuScreen;
+import dev.pneumono.client.gui.Scenery;
+import dev.pneumono.client.gui.ScreenshotPopup;
+import dev.pneumono.client.gui.ScreenshotScreen;
+import dev.pneumono.client.shots.ShotPictures;
 import dev.pneumono.client.hud.HudRenderer;
 import dev.pneumono.client.hud.TextHuds;
 import dev.pneumono.client.start.FullSpeed;
+import dev.pneumono.client.start.JarsAhead;
 import dev.pneumono.client.start.KeptClasses;
 import dev.pneumono.client.start.SupportedFaces;
 import dev.pneumono.client.tune.AutoTune;
 import dev.pneumono.core.Config;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientLoginConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
@@ -32,7 +39,7 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 
 public final class PneumonoClient implements ClientModInitializer {
-	public static final String NAME = "Pneumonoultramicroscopicsilicovolcanoconiosis Client";
+	public static final String NAME = "Magma Client";
 	public static final String MINECRAFT = "Minecraft " + version("minecraft");
 	public static final Logger LOGGER = LoggerFactory.getLogger("pneumono");
 	/** With -Dpneumono.baseline=true every feature is off and only the timers run, to measure the game without the client. */
@@ -40,7 +47,19 @@ public final class PneumonoClient implements ClientModInitializer {
 
 	private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("pneumono", "main"));
 	public static final KeyMapping MENU_KEY = new KeyMapping("key.pneumono.menu", InputConstants.KEY_RSHIFT, CATEGORY);
-	public static final KeyMapping ZOOM_KEY = new KeyMapping("key.pneumono.zoom", InputConstants.KEY_C, CATEGORY);
+	/** Has no key until the player picks one. */
+	public static final KeyMapping ZOOM_KEY = new KeyMapping("key.pneumono.zoom", InputConstants.UNKNOWN.getValue(), CATEGORY);
+	/** These two do nothing before the player switches their feature on. */
+	public static final KeyMapping FREELOOK_KEY = new KeyMapping("key.pneumono.freelook", InputConstants.KEY_LALT, CATEGORY);
+	public static final KeyMapping FREECAM_KEY = new KeyMapping("key.pneumono.freecam", InputConstants.KEY_F6, CATEGORY);
+
+	/** Starts and stops the auto clicker. Minecraft does not use K. */
+	public static final KeyMapping AUTO_CLICK_KEY = new KeyMapping("key.pneumono.auto_clicker", InputConstants.KEY_K, CATEGORY);
+	/** While it is held, anti-drop lets items go. Z is close to Q, and Minecraft does not use it. */
+	public static final KeyMapping ANTI_DROP_KEY = new KeyMapping("key.pneumono.anti_drop", InputConstants.KEY_Z, CATEGORY);
+
+	/** Opens the menu with all screenshots. Minecraft does not use F9. */
+	public static final KeyMapping SCREENSHOTS_KEY = new KeyMapping("key.pneumono.screenshots", InputConstants.KEY_F9, CATEGORY);
 
 	private static final int SAVE_TICKS = 20;
 	private static int ticks;
@@ -56,41 +75,65 @@ public final class PneumonoClient implements ClientModInitializer {
 		} else {
 			CONFIG.load(Modules.ALL).forEach(problem -> LOGGER.warn("Config: {}", problem));
 		}
+		if (!BASELINE) Modules.ANTI_DROP.load();
 		AutoTune.load();
 		Game.registerKey(MENU_KEY);
 		Game.registerKey(ZOOM_KEY);
+		Game.registerKey(FREELOOK_KEY);
+		Game.registerKey(FREECAM_KEY);
+		Game.registerKey(AUTO_CLICK_KEY);
+		Game.registerKey(ANTI_DROP_KEY);
+		Game.registerKey(SCREENSHOTS_KEY);
 		Game.registerHud(Identifier.fromNamespaceAndPath("pneumono", "hud"), HudRenderer::draw);
 		EarlyWorld.cleanUp();
 		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> EarlyWorld.gameStops());
 		Game.wrapSidebar(Modules.SIDEBAR_AND_CHAT::drawSidebar);
 		Game.wrapChat(Modules.SIDEBAR_AND_CHAT::drawChat);
-		ClientLoginConnectionEvents.INIT.register((connection, minecraft) -> TextHuds.PING.connect());
+		ClientLoginConnectionEvents.INIT.register((connection, minecraft) -> {
+			TextHuds.PING.connect();
+			TextHuds.TPS.restart();
+		});
 		ClientPlayConnectionEvents.JOIN.register((connection, sender, minecraft) -> TextHuds.PING.join(System.nanoTime()));
-		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> Modules.FOOD.describe(stack, lines));
 		if (!BASELINE) ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) -> ClientTitleScreen.addSettingsButton(screen));
+		if (!BASELINE) ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) -> ScreenMouseEvents.allowMouseClick(screen).register((on, event) -> !ScreenshotPopup.clicked(event)));
 		ScreenEvents.BEFORE_INIT.register((minecraft, screen, width, height) -> {
 			if (screen instanceof CreativeModeInventoryScreen) Modules.FEWER_FREEZES.creativeInventoryOpens(minecraft.player);
 		});
 		CommonLifecycleEvents.TAGS_LOADED.register((registries, client) -> {
 			if (client) Modules.FEWER_FREEZES.tagsLoaded();
 		});
+		ClientTickEvents.START_CLIENT_TICK.register(OwnCamera::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
 			TickCache.newTick();
 			FullSpeed.tick(Game.loading() || Game.screen() instanceof LevelLoadingScreen);
+			JarsAhead.tick(minecraft.level != null);
 			Benchmark.tick(minecraft);
 			EarlyWorld.tick();
 			Modules.FEWER_FREEZES.tick(minecraft);
-			Modules.SERVER_LOCK.tick(minecraft);
+			ServerNotice.tick(minecraft);
+			Modules.SPRINT_TOGGLE.tick(minecraft);
+			Modules.AUTO_CLICKER.tick(minecraft);
+			Modules.ANTI_DROP.tick(minecraft);
+			Modules.NAME_CHANGER.tick(minecraft);
+			PackMods.tick(minecraft);
 			AutoTune.tick();
 			Modules.SHADERS.tick();
 			UpdateCheck.tick();
 			SecondCopy.tick();
 			saveOpenMenu();
+			if (minecraft.level != null && Game.screen() == null) Scenery.SHARED.release();
+			ShotPictures.tick();
+			while (SCREENSHOTS_KEY.consumeClick()) {
+				if (Modules.SCREENSHOTS.on() && Game.screen() == null && OwnKeys.takenBy(SCREENSHOTS_KEY) == null) Game.setScreen(new ScreenshotScreen(null));
+			}
 			while (MENU_KEY.consumeClick()) {
-				if (Game.screen() == null) Game.setScreen(new MenuScreen(null));
+				if (Game.screen() == null && OwnKeys.takenBy(MENU_KEY) == null) Game.setScreen(new MenuScreen(null));
 			}
 		});
-		ClientLifecycleEvents.CLIENT_STARTED.register(minecraft -> Modules.SHADERS.gameStarted());
+		ClientLifecycleEvents.CLIENT_STARTED.register(minecraft -> {
+			Modules.SHADERS.gameStarted();
+			if (Modules.LOOK.on()) Scenery.SHARED.prepare();
+		});
 		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> {
 			Benchmark.stop();
 			Modules.SHADERS.gameStops();

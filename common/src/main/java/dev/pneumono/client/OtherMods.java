@@ -13,7 +13,9 @@ import java.util.TreeSet;
 public final class OtherMods {
 	/** What these add to such classes was read and tried. */
 	private static final Set<String> TRIED = Set.of("dev.pneumono.", "net.fabricmc.", "net.caffeinemc.", "net.vulkanmod.", "net.irisshaders.", "net.beryl.",
-			"net.raphimc.immediatelyfast.", "ca.fxco.moreculling.", "me.flashyreese.mods.sodiumextra.", "snownee.jade.");
+			"net.raphimc.immediatelyfast.", "dev.tr7zw.entityculling.", "ca.fxco.moreculling.", "me.flashyreese.mods.sodiumextra.", "snownee.jade.",
+			// Which crystals can be hit, and how many totems a player used up behind the name that a server writes with a text display.
+			"com.deathmotion.marlowcrystal.", "net.uku3lig.totemcounter.");
 	private static final ClassValue<Boolean> CHANGED = new ClassValue<>() {
 		@Override
 		protected Boolean computeValue(Class<?> part) {

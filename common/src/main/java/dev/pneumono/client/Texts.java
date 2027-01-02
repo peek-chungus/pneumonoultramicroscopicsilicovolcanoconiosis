@@ -94,6 +94,8 @@ public final class Texts {
 	private static final Map<Kept, Kept> KNOWN = new HashMap<>();
 	private static final Kept ASKED = new Kept();
 	private static int tick;
+	/** Changes whenever letters could have another size from then on. */
+	public static int fonts;
 	/** Whether another mod has a say in how letters look. It could give each one of a text its own color, and a new one in every frame. */
 	private static boolean changed;
 
@@ -133,5 +135,6 @@ public final class Texts {
 	/** The pages of a font are about to go away, and all letters with them. */
 	public static void forget() {
 		KNOWN.clear();
+		fonts++;
 	}
 }

@@ -13,7 +13,6 @@ import dev.pneumono.core.PresetStore;
 import dev.pneumono.core.Theme;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -42,7 +41,10 @@ public final class HudPresetScreen extends ClientScreen {
 	private Entry selected;
 	private final HudRenderer preview = new HudRenderer();
 	private KeyStop list;
-	private EditBox name;
+	private final Motion nameLight = new Motion();
+	/** Where the chosen layout is in the list. */
+	private final Motion chosenTop = new Motion();
+	private SmoothBox name;
 	private Button delete;
 	private Button use;
 	private Button undo;
@@ -72,13 +74,10 @@ public final class HudPresetScreen extends ClientScreen {
 		Map<String, HudPreset> presets = new LinkedHashMap<>();
 		presets.put("Starter", HudPreset.defaults(Modules.HUD));
 		presets.put("Clean", HudPreset.defaults(Modules.HUD, "fps", "sprint_status").with("fps", Anchor.START, Anchor.START, 4, 4, 100, false));
-		presets.put("PvP", HudPreset.defaults(Modules.HUD, "fps", "cps", "ping", "keystrokes", "armor", "effects", "sprint_status")
-				.with("keystrokes", Anchor.START, Anchor.START, 4, 57, 100, false)
-				.with("effects", Anchor.START, Anchor.START, 4, 139, 100, true));
-		presets.put("Explorer", HudPreset.defaults(Modules.HUD, "coordinates", "clock", "effects", "armor", "sprint_status")
+		presets.put("PvP", HudPreset.defaults(Modules.HUD, "fps", "cps", "ping", "keystrokes", "sprint_status"));
+		presets.put("Explorer", HudPreset.defaults(Modules.HUD, "coordinates", "clock", "sprint_status")
 				.with("coordinates", Anchor.START, Anchor.START, 4, 4, 100, true)
-				.with("clock", Anchor.START, Anchor.START, 4, 31, 100, true)
-				.with("effects", Anchor.START, Anchor.START, 4, 48, 100, true));
+				.with("clock", Anchor.START, Anchor.START, 4, 31, 100, true));
 		return presets;
 	}
 
@@ -117,10 +116,7 @@ public final class HudPresetScreen extends ClientScreen {
 	protected void build() {
 		list = addRenderableWidget(new KeyStop(left(), TOP, LIST, bottom() - TOP, () -> selected.name + (inUse ? ", in use" : ""), this::listKey));
 		int y = nameTop();
-		name = new EditBox(font, left() + 5, y + 6, LIST - 10, 10, Component.literal("Preset name"));
-		name.setBordered(false);
-		name.setTextColor(Theme.current().text);
-		name.setTextShadow(false);
+		name = new SmoothBox(left() + 7, y + 5, LIST - 14, 10, dots(), "Preset name");
 		name.setMaxLength(24);
 		name.setValue(typed);
 		name.setResponder(text -> {
@@ -137,6 +133,7 @@ public final class HudPresetScreen extends ClientScreen {
 		y += 23;
 		delete = button("Delete", left(), y, LIST, this::delete);
 		use = button("Use this", x, y, w, this::use);
+		ButtonLook.set(use, new ButtonLook(ButtonLook.Kind.MAIN, null, null));
 		undo = button("Undo", x + w + 4, y, w, this::undo);
 		button("Done", x + 2 * (w + 4), y, w, this::onClose);
 		refreshButtons();
@@ -305,10 +302,11 @@ public final class HudPresetScreen extends ClientScreen {
 	@Override
 	protected void drawUnder(Draw draw, int mouseX, int mouseY) {
 		Theme theme = Theme.current();
-		Backdrop.window(draw, left() - 6, 5, right() + 6, height - 3);
-		int y = nameTop();
-		draw.fill(left(), y, left() + LIST, y + 20, theme.hover);
-		draw.fill(left(), y + 19, left() + LIST, y + 20, getFocused() == name ? theme.accent : theme.dim);
+		Paint paint = Paint.on(draw);
+		Shapes.panel(paint, theme, left() - 8, 4, right() - left() + 16, height - 6);
+		boolean over = mouseX >= left() && mouseX < left() + LIST && mouseY >= nameTop() && mouseY < nameTop() + 20;
+		Shapes.field(paint, theme, left(), nameTop(), LIST, 20, nameLight.go(over || getFocused() == name));
+		paint.done();
 	}
 
 	private void clampScroll() {
@@ -318,38 +316,37 @@ public final class HudPresetScreen extends ClientScreen {
 	@Override
 	protected void drawOver(Draw draw, int mouseX, int mouseY) {
 		Theme theme = Theme.current();
-		draw.plainText("HUD presets", left(), 14, theme.accent);
-		if (typed.isEmpty()) draw.plainText("Name", name.getX() + 7, name.getY(), theme.dim);
+		Paint paint = Paint.on(draw);
+		paint.icon("hud", left(), 12, 11, theme.accent, theme.text);
+		paint.text("HUD presets", left() + 15, 17.5F, Shapes.HEADING, true, theme.text);
+		if (typed.isEmpty()) paint.text("Name", name.getX() + 2, name.getY() + 5, Shapes.TEXT, false, theme.dim);
+		name.write(paint, theme);
 		clampScroll();
+		int track = bottom() - TOP;
+		float content = entries.size() * ROW;
+		if (content > track) Shapes.scrollBar(paint, theme, left() + LIST + 1, TOP, track, (float) scroll / content, ((float) scroll + track) / content);
+		paint.done();
 		draw.clip(left(), TOP, left() + LIST, bottom());
+		paint = Paint.on(draw);
+		float top = TOP + chosenTop.follow(entries.indexOf(selected) * ROW) - (int) scroll;
+		paint.round(left(), top, LIST, ROW - 1, 4, theme.accent);
+		if (list.chosen()) paint.ring(left(), top, LIST, ROW - 1, 4, theme.text);
 		for (int i = 0; i < entries.size(); i++) {
 			Entry entry = entries.get(i);
 			int y = TOP + i * ROW - (int) scroll;
-			if (entry == selected) draw.fill(left(), y, left() + LIST, y + ROW - 1, theme.accent);
-			else if (entry == at(mouseX, mouseY)) draw.fill(left(), y, left() + LIST, y + ROW - 1, theme.hover);
-			if (entry == selected && list.chosen()) draw.outline(left(), y, LIST, ROW - 1, theme.text);
-			draw.plainText(fit(entry.name), left() + 5, y + 3, entry == selected ? theme.onAccent : theme.text);
+			if (entry != selected && entry == at(mouseX, mouseY)) paint.round(left(), y, LIST, ROW - 1, 4, Theme.alpha(theme.text, 22));
+			paint.text(paint.fit(entry.name, Shapes.TEXT, false, LIST - 12), left() + 7, y + (ROW - 1) / 2F, Shapes.TEXT, false, entry == selected ? theme.onAccent : theme.text);
 		}
+		paint.done();
 		draw.unclip();
-		int track = bottom() - TOP;
-		int content = entries.size() * ROW;
-		if (content > track) {
-			int bar = Math.max(8, track * track / content);
-			int at = TOP + (int) (scroll / (content - track) * (track - bar));
-			draw.fill(left() + LIST + 1, at, left() + LIST + 3, at + bar, theme.accent);
-		}
 		drawPreview(draw, theme);
-		if (!inUse) draw.outline(use.getX() - 1, use.getY() - 1, use.getWidth() + 2, use.getHeight() + 2, theme.accent);
 		if (message.isEmpty()) return;
 		// Next to the title, so that it covers nothing. In a very narrow window it does not fit there.
-		int half = draw.textWidth(message) / 2 + 6;
-		if (2 * half <= right() - left() - draw.textWidth("HUD presets") - 8) Backdrop.banner(draw, message, right() - half, 14);
-		else Backdrop.banner(draw, message, width / 2, bottom() - 16);
-	}
-
-	private String fit(String text) {
-		int max = LIST - 10;
-		return font.width(text) <= max ? text : font.plainSubstrByWidth(text, max - font.width("...")) + "...";
+		paint = Paint.on(draw);
+		float half = Shapes.bannerWidth(message, dots()) / 2;
+		if (2 * half <= right() - left() - 15 - paint.width("HUD presets", Shapes.HEADING, true) - 8) Shapes.banner(paint, theme, message, right() - half, 18);
+		else Shapes.banner(paint, theme, message, width / 2F, bottom() - 12);
+		paint.done();
 	}
 
 	/** The real HUD boxes, shrunk, in the places this preset would put them. */
@@ -360,9 +357,10 @@ public final class HudPresetScreen extends ClientScreen {
 		int h = (int) (height * shrink);
 		int x = areaLeft + (right() - areaLeft - w) / 2;
 		int y = TOP + (bottom() - TOP - h) / 2;
-		draw.fill(x, y, x + w, y + h, theme.skyMiddle);
-		draw.fill(x, y + h * 3 / 5, x + w, y + h, theme.ridge);
-		draw.outline(x - 1, y - 1, w + 2, h + 2, theme.dim);
+		Paint paint = Paint.on(draw);
+		paint.round(x, y, w, h, 5, theme.skyMiddle, theme.ridge);
+		paint.ring(x, y, w, h, 5, Theme.alpha(theme.text, 60));
+		paint.done();
 		draw.clip(x, y, x + w, y + h);
 		draw.push(x, y, shrink);
 		// The hotbar, so it is clear what a box would cover.

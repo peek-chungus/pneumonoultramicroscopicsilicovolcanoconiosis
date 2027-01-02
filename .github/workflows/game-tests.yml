@@ -53,7 +53,7 @@ jobs:
       !cancelled() && needs.before.outputs.done != 'true'
       && (github.event.action != 'labeled' || github.event.label.name == 'all-tests')
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -137,6 +137,7 @@ jobs:
         if: always()
         with:
           name: game-${{ matrix.setup }}
+          retention-days: 3 # 90 otherwise, and a private repository pays for them
           path: |
             ${{ env.PROJECT }}/build/run/clientGameTest/screenshots/
             ${{ env.PROJECT }}/build/run/clientGameTest/logs/

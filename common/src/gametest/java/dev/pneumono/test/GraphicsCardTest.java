@@ -36,22 +36,21 @@ public final class GraphicsCardTest implements FabricClientGameTest {
 			world.getServer().runCommand("tp @a 0.3 101 -1 3 12");
 			context.runOnClient(mc -> {
 				Still.on = true;
-				LighterShaders.on = false;
 				mc.options.textureFiltering().set(TextureFilteringMethod.RGSS);
 				mc.options.vignette().set(true);
 			});
+			int before = LighterShaders.CHANGED.get();
 			Packs.use(context, "pneumono-screen");
 			BufferedImage normal = blocks(context, world, "normal");
-			int left = context.computeOnClient(mc -> LighterShaders.CHANGED.get());
+			check(LighterShaders.CHANGED.get() == before, "shaders are still changed after the feature was turned off");
 			Modules.FAST_DRAWING.enabled.set(true);
 			int skipped = DarkEdge.skipped;
 			edge(context, 0, "own-shader");
 			check(DarkEdge.skipped == skipped, "the dark edge was left out, although a resource pack may show something else there");
 
-			context.runOnClient(mc -> LighterShaders.on = true);
 			Packs.use(context, null);
 			BufferedImage lighter = blocks(context, world, "lighter");
-			int changed = context.computeOnClient(mc -> LighterShaders.CHANGED.get()) - left;
+			int changed = LighterShaders.CHANGED.get() - before;
 			context.runOnClient(mc -> mc.options.textureFiltering().set(TextureFilteringMethod.NONE));
 			BufferedImage unfiltered = blocks(context, world, "unfiltered");
 			PneumonoClient.LOGGER.info("Lighter shaders: {} changed, {} pixels are different, and {} without the filter", changed, different(normal, lighter), different(normal, unfiltered));
@@ -63,7 +62,6 @@ public final class GraphicsCardTest implements FabricClientGameTest {
 			for (Module m : Modules.ALL) m.enabled.reset();
 			context.runOnClient(mc -> {
 				Still.on = false;
-				LighterShaders.on = null;
 				mc.options.textureFiltering().set(filter);
 				mc.options.vignette().set(edge);
 			});
