@@ -22,7 +22,16 @@ fn main() {
 	let mut resource = WindowsResource::new();
 	resource.set_icon(ICON).set_manifest_file(MANIFEST);
 	resource.set_version_info(VersionInfo::FILEVERSION, number).set_version_info(VersionInfo::PRODUCTVERSION, number);
-	for (key, value) in [("FileVersion", version), ("ProductVersion", version), ("ProductName", "Magma Client"), ("FileDescription", "Magma Client")] {
+	for (key, value) in [
+		("CompanyName", "peek-chungus"),
+		("FileDescription", "Magma Client"),
+		("FileVersion", version),
+		("InternalName", "Magma"),
+		("LegalCopyright", "© 2026 peek-chungus"),
+		("OriginalFilename", "Magma.exe"),
+		("ProductName", "Magma Client"),
+		("ProductVersion", version),
+	] {
 		resource.set(key, value);
 	}
 	resource.compile().expect("Could not put the icon into the program");

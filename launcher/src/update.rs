@@ -24,7 +24,7 @@ struct Newest {
 }
 
 fn setup(data: &Path) -> PathBuf {
-	data.join("update/Magma-Client-Setup.exe")
+	data.join("update/Magma-Client.msi")
 }
 
 /// Is there once the installer next to it is downloaded, and says what that has to be.
@@ -55,7 +55,7 @@ fn download(app: &App) -> Result<Option<String>> {
 	Ok(Some(new.version))
 }
 
-/// Starts the installer of a new version if there is one. The installer needs the launcher to close, and opens it again at the end.
+/// Starts the installer of a new version if there is one. It needs the launcher to close, and opens it again at the end.
 pub fn install(data: &Path) -> bool {
 	let Some(new) = fs::read(note(data)).ok().and_then(|text| serde_json::from_slice::<Newest>(&text).ok()) else { return false };
 	// There is only one try. If something is wrong with the installer, the launcher still has to open the next time.
@@ -63,7 +63,8 @@ pub fn install(data: &Path) -> bool {
 		return false;
 	}
 	crate::log::write(&format!("Installs version {}", new.version));
-	Command::new(setup(data)).spawn().inspect_err(|error| crate::log::write(&format!("The installer doesn't start: {error}"))).is_ok()
+	// Windows' own installer. Like this it asks nothing and only shows how far it is.
+	Command::new("msiexec").arg("/i").arg(setup(data)).args(["/passive", "/norestart"]).spawn().inspect_err(|error| crate::log::write(&format!("The installer doesn't start: {error}"))).is_ok()
 }
 
 /// "0.10.0" is newer than "0.9.1".

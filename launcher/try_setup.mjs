@@ -1,17 +1,20 @@
 // Installs the launcher on this Windows, uses it like a player and takes it away again:
 //
 //   cargo build --release --example prism
-//   node try_setup.mjs target/Magma-Client-Setup.exe target/release/examples/prism.exe
+//   node try_setup.mjs target/Magma-Client.msi target/newer.msi target/release/examples/prism.exe
 //
 // Not for a PC that somebody plays on: it puts a stand-in where Prism Launcher would be. Pictures of the screen go to target/pictures.
 import { execFileSync, spawn } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { createHash } from "node:crypto";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join, resolve } from "node:path";
 
-const [setup, standIn] = process.argv.slice(2).map(path => resolve(path));
+const [setup, newer, standIn] = process.argv.slice(2).map(path => resolve(path));
 const { LOCALAPPDATA, APPDATA } = process.env;
 const HOME = join(LOCALAPPDATA, "Programs/Magma Client"), DATA = join(LOCALAPPDATA, "Magma Client"), PRISM = join(LOCALAPPDATA, "Programs/PrismLauncher");
 const PROGRAM = join(HOME, "Magma.exe"), PORT = 9222, PICTURES = resolve("target/pictures");
+const MENU = join(APPDATA, "Microsoft/Windows/Start Menu/Programs/Magma Client.lnk"), DESKTOP = join(homedir(), "Desktop/Magma Client.lnk");
 const pause = seconds => new Promise(done => setTimeout(done, seconds * 1000));
 
 async function until(what, test, seconds = 30) {
@@ -28,14 +31,21 @@ async function until(what, test, seconds = 30) {
 
 const shell = command => execFileSync("powershell", ["-NoProfile", "-Command", command], { encoding: "utf8" }).trim();
 const running = () => Number(shell("@(Get-Process Magma -ErrorAction SilentlyContinue).Count"));
+/** Which versions are in Windows' list of apps. */
+const versions = () => shell(`@(Get-ItemProperty HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\* | Where-Object DisplayName -eq 'Magma Client').DisplayVersion -join ' '`);
+mkdirSync(PICTURES, { recursive: true });
+/** Windows' own installer, without a window. */
+const installer = (what, file) => execFileSync("msiexec", [what, file, "/qn", "/norestart", "/l*v", join(PICTURES, "installer.log")]);
 let taken = 0;
 function picture(name) {
-	mkdirSync(PICTURES, { recursive: true });
 	shell(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $s = [Windows.Forms.SystemInformation]::VirtualScreen; $b = New-Object Drawing.Bitmap $s.Width, $s.Height;
 		[Drawing.Graphics]::FromImage($b).CopyFromScreen($s.Location, [Drawing.Point]::Empty, $s.Size); $b.Save('${join(PICTURES, `${++taken}-${name}.png`)}')`);
 }
 
-process.env.WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = `--remote-debugging-port=${PORT}`;
+// For every program from now on, because the installer opens the launcher too.
+const WATCH = ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", `--remote-debugging-port=${PORT}`];
+process.env[WATCH[0]] = WATCH[1];
+shell(`[Environment]::SetEnvironmentVariable('${WATCH.join("', '")}', 'User')`);
 const start = () => spawn(PROGRAM, { detached: true, stdio: "ignore" });
 
 /** Waits for the launcher's window and returns a function that runs code inside of its page. */
@@ -72,8 +82,9 @@ mkdirSync(join(old, "saves/My base"), { recursive: true });
 writeFileSync(join(old, "saves/My base/level.dat"), "world");
 writeFileSync(join(old, "options.txt"), "fov:0.5\n");
 
-execFileSync(setup, ["/S"]);
-await until("the installer puts everything in its place", () => existsSync(PROGRAM) && existsSync(join(HOME, "licenses.txt")) && readdirSync(join(HOME, "client")).length === 2);
+installer("/i", setup);
+await until("the installer puts everything in its place", () => [PROGRAM, join(HOME, "licenses.txt"), MENU, DESKTOP].every(existsSync) && readdirSync(join(HOME, "client")).length === 2);
+const version = versions();
 
 start();
 let page = await open();
@@ -131,20 +142,25 @@ await until("a second start only shows the first window", () => running() === 1)
 await page(`document.querySelector(".window .close").click()`).catch(() => {});
 await until("the cross closes it", () => running() === 0);
 
-// As if the launcher had found this same installer as a newer version the last time.
-const update = join(DATA, "update"), newest = JSON.parse(readFileSync(join(dirname(setup), "launcher.json"), "utf8"));
+// As if the launcher had downloaded a new version the last time.
+const update = join(DATA, "update"), data = readFileSync(newer);
 mkdirSync(update, { recursive: true });
-copyFileSync(setup, join(update, "Magma-Client-Setup.exe"));
-writeFileSync(join(update, "launcher.json"), JSON.stringify({ ...newest, version: "99.0.0" }));
+writeFileSync(join(update, "Magma-Client.msi"), data);
+writeFileSync(join(update, "launcher.json"), JSON.stringify({ version: "99.0.0", url: "", size: data.length, sha512: createHash("sha512").update(data).digest("hex") }));
 start();
 await pause(1);
 picture("update");
 page = await open();
-await until("the new version is installed first, and only once", () => !existsSync(join(update, "launcher.json")) && running() === 1);
+await until("the new version is installed first, and only once", () => versions() === "99.0.0" && !existsSync(join(update, "launcher.json")) && running() === 1);
+picture("updated");
 
-execFileSync(setup, ["/S"]);
+await until("the icon on the desktop is still there", () => existsSync(DESKTOP));
+rmSync(DESKTOP);
+installer("/i", setup);
 await until("the installer closes an open launcher", () => running() === 0);
-execFileSync(join(HOME, "Uninstall.exe"), ["/S"]);
-await until("it is gone again", () => !existsSync(HOME));
+await until("nobody gets the icon back after taking it away", () => versions() === version && existsSync(PROGRAM) && !existsSync(DESKTOP));
+
+installer("/x", setup);
+await until("it is gone again", () => ![HOME, MENU].some(existsSync) && versions() === "");
 await until("the player's mods are still there", () => readdirSync(mods).length > 0);
 process.exit();

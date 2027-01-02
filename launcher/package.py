@@ -4,14 +4,15 @@
   package.py --jar 26.4.1=path/to.jar --jar 1.21.11=path/to.jar --exe target/release/Magma.exe
 
 Afterwards target/files has the program, catalog.json (what the client is made of), our own jars in "client" and licenses.txt.
-target/Magma-Client-Setup.exe installs all that, and target/launcher.json tells the launchers that are out there about it, once it is on
-the branch "pack". Without --exe there is only the catalog and the jars, for trying the launcher out.
+target/Magma-Client.msi installs all that, and target/launcher.json tells the launchers that are out there about it, once it is on the
+branch "pack". That needs Windows with the WiX Toolset 3. Without --exe there is only the catalog and the jars, for trying the launcher out.
 
 The list of mods comes from pack/lock.json, as for the packs for Prism, so there is only one list to keep.
 """
 import argparse
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -124,14 +125,17 @@ def licenses():
         f"{line}{', '.join(dict.fromkeys(names))}\n\n{text}" for text, names in texts.items()) + "\n", encoding="utf-8")
 
 
-def installer(version, program):
-    shutil.copy(program, FILES / "Magma.exe")
-    loader = Path(program).with_name("WebView2Loader.dll")
-    # The one that is built on Windows has it inside.
-    if loader.exists():
-        shutil.copy(loader, FILES)
-    setup = FILES.with_name("Magma-Client-Setup.exe")
-    subprocess.run(["makensis", "-V2", f"-DVERSION={version}", f"-DFILES={FILES}", f"-DOUT={setup}", "installer.nsi"], cwd=HERE, check=True)
+def installer(version, setup):
+    tools, parts = Path(os.environ["WIX"]) / "bin", setup.with_suffix(".wixobj")
+    jars = ";".join(file.name for file in sorted((FILES / "client").iterdir()))
+    values = [f"-dVersion={version}", f"-dFiles={FILES}", f"-dJars={jars}"]
+    subprocess.run([tools / "candle", "-nologo", "-arch", "x64", *values, "-out", parts, "installer.wxs"], cwd=HERE, check=True)
+    subprocess.run([tools / "light", "-nologo", "-spdb", "-out", setup, parts], cwd=HERE, check=True)
+    print(setup, f"{setup.stat().st_size / 1e6:.1f} MB")
+
+
+def news(version, setup):
+    """What the launchers that are out there look at."""
     data = setup.read_bytes()
     newest = {
         "version": version,
@@ -140,19 +144,24 @@ def installer(version, program):
         "sha512": hashlib.sha512(data).hexdigest(),
     }
     FILES.with_name("launcher.json").write_text(json.dumps(newest, indent="\t") + "\n")
-    print(setup, f"{len(data) / 1e6:.1f} MB")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--jar", action="append", required=True, metavar="MINECRAFT=JAR")
     parser.add_argument("--exe", type=Path)
+    parser.add_argument("--newer", action="store_true", help="also make target/newer.msi, the same as version 99.0.0, for try_setup.mjs")
     args = parser.parse_args()
     version = re.search(r"^version=(.+)$", (REPO / "gradle.properties").read_text(), re.M)[1]
     catalog(version, args.jar)
     if args.exe:
         licenses()
-        installer(version, args.exe)
+        shutil.copy(args.exe, FILES / "Magma.exe")
+        setup = FILES.with_name("Magma-Client.msi")
+        installer(version, setup)
+        news(version, setup)
+        if args.newer:
+            installer("99.0.0", FILES.with_name("newer.msi"))
 
 
 if __name__ == "__main__":

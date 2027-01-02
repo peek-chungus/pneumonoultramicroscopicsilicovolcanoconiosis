@@ -78,7 +78,7 @@ There is no public release yet. Once there is one, this is how to install it. Ma
 You need a Minecraft: Java Edition account and [Prism Launcher](https://prismlauncher.org/download/), which signs you in and starts the game.
 
 1. Go to the [latest release](https://github.com/peek-chungus/magma-client/releases/latest),
-   download `Magma-Client-Setup.exe` and open it. Windows warns about it, because it has no paid signature yet.
+   download `Magma-Client.msi` and open it. Windows warns about it, because it has no paid signature yet.
    [Below](#why-you-can-trust-it) is how to check that the file is really ours.
 2. Pick a version and press **Play**. The first time takes a while, because Prism asks you to sign in with Microsoft and downloads Minecraft.
 
