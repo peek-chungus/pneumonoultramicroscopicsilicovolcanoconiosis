@@ -21,10 +21,12 @@ jobs:
           g++ --version | Select -First 1
           g++ -std=c++17 -static try.cpp -o mingw.exe
           foreach ($one in 'msvc', 'mingw') {
+            $program = "$pwd\$one.exe"
             New-Item -Force -ItemType Directory "$one\ours\saves\World", "$one\prism\magma-26.4.1" | Out-Null
             Set-Content "$one\ours\saves\World\level.dat" 'world'; Set-Content "$one\ours\options.txt" 'fov:0.5'; Set-Content "$one\prism\magma-26.4.1\instance.cfg" 'name=x'
+            Set-Content "$one\prism\magma-26.4.1\!Where the worlds are.txt" 'here'; Set-ItemProperty "$one\prism\magma-26.4.1\!Where the worlds are.txt" IsReadOnly $true; Set-Content "$one\prism\magma-26.4.1\mmc-pack.json" '{}'
             New-Item -ItemType Junction -Path "$one\prism\magma-26.4.1\minecraft" -Target "$pwd\$one\ours" | Out-Null
             "RESULT $one before: world through the link $(Test-Path "$one\prism\magma-26.4.1\minecraft\saves\World\level.dat")"
-            "RESULT $one $(& ".\$one.exe" "$pwd\$one\prism\magma-26.4.1")"
-            "RESULT $one after: Prism's folder $(Test-Path "$one\prism\magma-26.4.1"), world $(Test-Path "$one\ours\saves\World\level.dat"), options $(Test-Path "$one\ours\options.txt")"
+            "RESULT $one $(& $program "$pwd\$one\prism\magma-26.4.1")"
+            "RESULT $one after: Prism's folder $(Test-Path "$one\prism\magma-26.4.1"), world $(Test-Path "$one\ours\saves\World\level.dat"), options $(Test-Path "$one\ours\options.txt"), left: $((Get-ChildItem -Name "$one\prism" -Recurse -Depth 1 -ErrorAction SilentlyContinue) -join ', ')"
           }

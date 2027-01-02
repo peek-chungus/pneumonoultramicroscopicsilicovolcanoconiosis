@@ -5,7 +5,7 @@
 //
 // Not for a PC that somebody plays on: it puts a stand-in where Prism Launcher would be. Pictures of the screen go to target/pictures.
 import { execFileSync, spawn } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 const [setup, standIn] = process.argv.slice(2).map(path => resolve(path));
@@ -120,6 +120,7 @@ await until("Prism is asked to start the game", () => existsSync(join(PRISM, "as
 picture("starts");
 const asked = readFileSync(join(PRISM, "asked.txt"), "utf8").split("\n"), game = join(APPDATA, "PrismLauncher/instances", asked[1]);
 await until("Prism sees the mod in its own folder", () => asked[0] === "--launch" && readdirSync(join(game, "minecraft/mods")).some(name => name.startsWith("modmenu")));
+await until("the worlds are safe if somebody deletes the game in Prism", () => !(statSync(join(game, readdirSync(game)[0])).mode & 0o200));
 await until("Prism has the settings", () => readFileSync(join(game, "instance.cfg"), "utf8").includes("client-mods.txt"));
 await until("the launcher closes once the game has a window", () => running() === 0);
 

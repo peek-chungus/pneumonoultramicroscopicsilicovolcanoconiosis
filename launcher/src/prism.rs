@@ -23,6 +23,10 @@ const COMPONENTS: &str = "mmc-pack.json";
 /// Prism looks for the game's files there, inside the folder of each game. Older games have the other name.
 const GAME: &str = "minecraft";
 const OLD_GAME: &str = ".minecraft";
+/// Keeps the player's worlds safe when somebody deletes the game in Prism. That normally goes to the recycle bin, which only takes the link.
+/// Without the bin, the Prism that is made with MinGW deletes everything behind the link as well. It goes through a folder by the alphabet
+/// and gives up at the first file that is write-protected, so that is this one.
+const GUARD: &str = "!Where the worlds are.txt";
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Prism {
@@ -96,6 +100,7 @@ impl Prism {
 		let place = self.games().join(&id);
 		let new = !place.exists();
 		let changed = if new { self.make(&place, start)? } else { write(&place, start)? };
+		guard(&place, start.folder).doing("Could not add the game to Prism")?;
 		if system::is_running(PROGRAM) {
 			if new {
 				// Prism looks for new games by itself, a moment after there is one.
@@ -168,6 +173,17 @@ fn write(place: &Path, start: &Start) -> Result<bool> {
 	Ok(changed)
 }
 
+fn guard(place: &Path, folder: &Path) -> std::io::Result<()> {
+	let file = place.join(GUARD);
+	if !file.exists() {
+		let text = "This game belongs to Magma Client's own launcher. Its worlds, mods and settings are not in here, but in\r\n\r\n";
+		fs::write(&file, format!("{text}{}\r\n\r\nPlease leave this file here. It keeps them safe if somebody deletes the game in Prism.\r\n", folder.display()))?;
+	}
+	let mut rights = fs::metadata(&file)?.permissions();
+	rights.set_readonly(true);
+	fs::set_permissions(&file, rights)
+}
+
 /// What a game in Prism is made of.
 fn components(place: &Path) -> Value {
 	fs::read(place.join(COMPONENTS)).ok().and_then(|text| serde_json::from_slice(&text).ok()).unwrap_or_default()
@@ -213,6 +229,20 @@ mod tests {
 		assert!(ini::get(&text, "name").unwrap().contains("26.4.1"));
 
 		assert!(write(&place, &Start { loader: "0.21.0", ..start(&game, "-Da=@d") }).unwrap());
+	}
+
+	#[test]
+	fn guards_the_worlds() {
+		let folder = Folder::new("prism-guard");
+		let (place, game) = (folder.0.join("instances/magma-26.4.1"), folder.0.join("games/26.4.1"));
+		write(&place, &start(&game, "")).unwrap();
+		for _ in 0..2 {
+			guard(&place, &game).unwrap();
+			assert!(fs::metadata(place.join(GUARD)).unwrap().permissions().readonly());
+		}
+		let mut names: Vec<_> = fs::read_dir(&place).unwrap().map(|file| file.unwrap().file_name()).collect();
+		names.sort();
+		assert_eq!(names, [GUARD, INSTANCE, GAME, COMPONENTS]);
 	}
 
 	#[test]
