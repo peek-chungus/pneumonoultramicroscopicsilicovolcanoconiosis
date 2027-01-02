@@ -46,6 +46,8 @@ public final class ClientTitleScreen extends TitleBase {
 	private static final List<String> PLAY = List.of("menu.singleplayer", "menu.multiplayer", "menu.playdemo");
 	private static final List<String> SMALL = List.of(REALMS, FRIENDS, LANGUAGE, ACCESSIBILITY);
 	private static final String SETTINGS = "Client settings", SCREENSHOTS = "Screenshots", SKIN = "Change skin";
+	/** What the button with the music note is called. */
+	private static final String MUSIC = "Menu music";
 	private static final String QUIT = "menu.quit", OPTIONS = "menu.options";
 	private static final int COLUMN = 98;
 	private static final int UNITS_HIGH = 360;
@@ -145,6 +147,22 @@ public final class ClientTitleScreen extends TitleBase {
 		return Button.builder(Component.literal(SCREENSHOTS), b -> Game.setScreen(new ScreenshotScreen(parent)));
 	}
 
+	/** The music note. It has a line through it while the music is off. */
+	private static Button musicButton() {
+		Button button = Button.builder(Component.literal(MUSIC), b -> {
+			Modules.MENU_SOUNDS.switchMusic();
+			showMusic(b);
+		}).size(20, 20).build();
+		showMusic(button);
+		return button;
+	}
+
+	private static void showMusic(Button button) {
+		boolean on = Modules.MENU_SOUNDS.music.get();
+		ButtonLook.set(button, new ButtonLook(ButtonLook.Kind.SMALL, on ? "menu_sounds" : "music_off", ""));
+		button.setTooltip(Tooltip.create(Component.literal(on ? "Music is on. Click to turn it off" : "Music is off. Click to turn it on")));
+	}
+
 	private static Button.Builder settingsButton(Screen parent) {
 		return Button.builder(Component.literal(SETTINGS), b -> Game.setScreen(new MenuScreen(parent)));
 	}
@@ -157,6 +175,7 @@ public final class ClientTitleScreen extends TitleBase {
 		addRenderableWidget(settingsButton(this).build());
 		// Square, so that it goes to the small ones at the bottom.
 		if (Modules.SCREENSHOTS.on()) addRenderableWidget(screenshotsButton(this).size(20, 20).tooltip(Tooltip.create(Component.literal(SCREENSHOTS))).build());
+		if (Modules.MENU_SOUNDS.on()) addRenderableWidget(musicButton());
 		skin = Modules.SKINS.on() ? addRenderableWidget(Button.builder(Component.literal(SKIN), b -> Game.setScreen(new SkinScreen(this))).size(20, 20).build()) : null;
 		layOut();
 	}
@@ -175,7 +194,7 @@ public final class ClientTitleScreen extends TitleBase {
 		laidOutFor = Modules.LOOK.font.get();
 		realms = null;
 		List<Button> big = new ArrayList<>(), rows = new ArrayList<>(), little = new ArrayList<>();
-		Button quit = null;
+		Button quit = null, music = null;
 		PlainTextButton copyright = null;
 		for (GuiEventListener child : children()) {
 			// Essential draws a menu of its own, and these only stand in for its parts. They show their names when they are moved.
@@ -183,6 +202,7 @@ public final class ClientTitleScreen extends TitleBase {
 			String key = key(button);
 			if (button == skin) continue;
 			if (button instanceof PlainTextButton line) copyright = line;
+			else if (button.getMessage().getString().equals(MUSIC)) music = button;
 			else if (PLAY.contains(key)) big.add(button);
 			else if (key.equals(QUIT)) quit = button;
 			else if (SMALL.contains(key) || ButtonLook.square(button)) little.add(button);
@@ -256,6 +276,10 @@ public final class ClientTitleScreen extends TitleBase {
 			x = at + wide + between;
 		}
 		bottom = y + low;
+		if (music != null) {
+			int edge = Math.round(12 * unit);
+			place(music, width - low - edge, edge, low, low, order++);
+		}
 		character = 0;
 		if (skin != null) skin.setTooltip(little.contains(skin) ? Tooltip.create(Component.literal(SKIN)) : null);
 		if (skin != null && !little.contains(skin)) {

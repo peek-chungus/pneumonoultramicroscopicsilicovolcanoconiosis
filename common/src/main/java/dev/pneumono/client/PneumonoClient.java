@@ -115,6 +115,7 @@ public final class PneumonoClient implements ClientModInitializer {
 			Modules.AUTO_CLICKER.tick(minecraft);
 			Modules.ANTI_DROP.tick(minecraft);
 			Modules.NAME_CHANGER.tick(minecraft);
+			Modules.MENU_SOUNDS.tick(minecraft);
 			PackMods.tick(minecraft);
 			AutoTune.tick();
 			Modules.SHADERS.tick();

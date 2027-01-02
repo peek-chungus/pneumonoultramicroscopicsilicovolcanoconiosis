@@ -116,6 +116,7 @@
 		"MarlowFabricMixin",
 		"MarlowSessionMixin",
 		"MenuBackgroundMixin",
+		"MenuMusicMixin",
 		"MinecraftFrameMixin",
 		"MinecraftMixin",
 		"MinecraftServerAccess",

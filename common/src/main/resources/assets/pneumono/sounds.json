@@ -1,3 +1,8 @@
 {
-	"screenshot": {"sounds": ["pneumono:screenshot"]}
+	"screenshot": {"sounds": ["pneumono:screenshot"]},
+	"click_creamy": {"sounds": ["pneumono:click/creamy1", "pneumono:click/creamy2", "pneumono:click/creamy3", "pneumono:click/creamy4", "pneumono:click/creamy5"]},
+	"click_deep": {"sounds": ["pneumono:click/deep1", "pneumono:click/deep2", "pneumono:click/deep3", "pneumono:click/deep4", "pneumono:click/deep5"]},
+	"click_soft": {"sounds": ["pneumono:click/soft1", "pneumono:click/soft2", "pneumono:click/soft3", "pneumono:click/soft4", "pneumono:click/soft5"]},
+	"click_snappy": {"sounds": ["pneumono:click/snappy1", "pneumono:click/snappy2", "pneumono:click/snappy3", "pneumono:click/snappy4", "pneumono:click/snappy5"]},
+	"menu_music": {"sounds": [{"name": "pneumono:music/first_snow", "stream": true}, {"name": "pneumono:music/wintery_loop", "stream": true}]}
 }
