@@ -5,6 +5,7 @@ import dev.pneumono.client.early.EarlyWorld;
 import dev.pneumono.client.platform.ClientScreen;
 import dev.pneumono.client.mods.PackMods;
 import dev.pneumono.client.platform.Game;
+import dev.pneumono.client.platform.WaypointLayer;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.gui.ClientTitleScreen;
 import dev.pneumono.client.gui.MenuScreen;
@@ -59,6 +60,10 @@ public final class PneumonoClient implements ClientModInitializer {
 	/** While it is held, anti-drop lets items go. Z is close to Q, and Minecraft does not use it. */
 	public static final KeyMapping ANTI_DROP_KEY = new KeyMapping("key.pneumono.anti_drop", InputConstants.KEY_Z, CATEGORY);
 
+	/** Marks the block that the player looks at. B is the key that waypoint mods use, and Minecraft doesn't. */
+	public static final KeyMapping WAYPOINT_KEY = new KeyMapping("key.pneumono.waypoint", InputConstants.KEY_B, CATEGORY);
+	public static final KeyMapping CLEAR_WAYPOINTS_KEY = new KeyMapping("key.pneumono.clear_waypoints", InputConstants.KEY_COMMA, CATEGORY);
+
 	/** Opens the menu with all screenshots. Minecraft does not use F9. */
 	public static final KeyMapping SCREENSHOTS_KEY = new KeyMapping("key.pneumono.screenshots", InputConstants.KEY_F9, CATEGORY);
 
@@ -85,6 +90,9 @@ public final class PneumonoClient implements ClientModInitializer {
 		Game.registerKey(AUTO_CLICK_KEY);
 		Game.registerKey(ANTI_DROP_KEY);
 		Game.registerKey(SCREENSHOTS_KEY);
+		Game.registerKey(WAYPOINT_KEY);
+		Game.registerKey(CLEAR_WAYPOINTS_KEY);
+		if (!BASELINE) WaypointLayer.register();
 		Game.registerHud(Identifier.fromNamespaceAndPath("pneumono", "hud"), HudRenderer::draw);
 		EarlyWorld.cleanUp();
 		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> EarlyWorld.gameStops());
@@ -115,6 +123,7 @@ public final class PneumonoClient implements ClientModInitializer {
 			Modules.AUTO_CLICKER.tick(minecraft);
 			Modules.ANTI_DROP.tick(minecraft);
 			Modules.NAME_CHANGER.tick(minecraft);
+			Modules.WAYPOINTS.tick(minecraft);
 			PackMods.tick(minecraft);
 			AutoTune.tick();
 			Modules.SHADERS.tick();
@@ -138,6 +147,7 @@ public final class PneumonoClient implements ClientModInitializer {
 		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> {
 			Benchmark.stop();
 			Modules.SHADERS.gameStops();
+			Modules.WAYPOINTS.stop();
 			save();
 			KeptClasses.stopping();
 		});

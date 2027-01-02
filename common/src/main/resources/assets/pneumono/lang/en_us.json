@@ -4,6 +4,8 @@
 	"key.pneumono.zoom": "Zoom",
 	"key.pneumono.freelook": "Freelook",
 	"key.pneumono.freecam": "Freecam",
+	"key.pneumono.waypoint": "Mark a block (hold for more)",
+	"key.pneumono.clear_waypoints": "Delete all waypoints",
 	"key.pneumono.screenshots": "See all screenshots",
 	"key.pneumono.anti_drop": "Hold to drop locked items",
 	"key.pneumono.auto_clicker": "Start or stop the auto clicker"

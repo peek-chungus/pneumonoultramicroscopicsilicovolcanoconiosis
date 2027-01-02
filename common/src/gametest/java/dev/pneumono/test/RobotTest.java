@@ -106,7 +106,7 @@ public final class RobotTest implements FabricClientGameTest {
 	private static final int WORLDS = 2000, WORLD_STEPS = 20;
 	/** Games from this number on change many blocks while flying around, and check how the world is drawn after every twenty steps. */
 	private static final int BUILDS = 3000;
-	private static final List<Supplier<Screen>> OWN_SCREENS = List.of(() -> new MenuScreen(null), () -> new HudEditorScreen(null), () -> MenuScreen.presets(null),
+	private static final List<Supplier<Screen>> OWN_SCREENS = List.of(() -> new MenuScreen(null), () -> new HudEditorScreen(null), () -> MenuScreen.presets(null), () -> MenuScreen.waypoints(null),
 			() -> new PresetScreen(null, "", Presets.now(), false), () -> new PresetScreen(null, "PvP", Presets.all().getFirst().setup(), false),
 			() -> new FogEditorScreen(null), () -> new TuneScreen(null));
 	/** The last steps before a world closes, without putting anything back. */

@@ -37,6 +37,8 @@ import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -170,6 +172,20 @@ public final class Game {
 	/** What the camera is attached to, or null outside a world. */
 	public static Entity cameraEntity() {
 		return Minecraft.getInstance().gameRenderer.mainCamera().entity();
+	}
+
+	public static Vec3 cameraPlace() {
+		return Minecraft.getInstance().gameRenderer.mainCamera().position();
+	}
+
+	/** The way the camera looks, one block long. */
+	public static Vec3 cameraLook() {
+		return new Vec3(new Vector3f(Minecraft.getInstance().gameRenderer.mainCamera().forwardVector()));
+	}
+
+	/** Whether the player switched the HUD off with F1. */
+	public static boolean hudHidden() {
+		return Minecraft.getInstance().gui.hud.isHidden();
 	}
 
 	/** What F5 does, but to this view. */

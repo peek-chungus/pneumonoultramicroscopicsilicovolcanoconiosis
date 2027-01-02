@@ -37,6 +37,7 @@ final class Icons {
 			Map.entry("auto_clicker", "Auto clicker"),
 			Map.entry("anti_drop", "Anti-drop"),
 			Map.entry("name_changer", "Name changer"),
+			Map.entry("waypoints", "Waypoints"),
 			Map.entry("sidebar_and_chat", "Sidebar, chat"),
 			Map.entry("items", "Item counter"),
 			Map.entry("saturation", "Saturation"),
@@ -62,6 +63,7 @@ final class Icons {
 	/** Other words players use for a feature, for the search. */
 	private static final Map<String, String> WORDS = Map.ofEntries(
 			Map.entry("crowds", "crowd lobby hypixel multiplayer fps lag"),
+			Map.entry("waypoints", "waypoint mark marker highlight block coordinates map base home cube"),
 			Map.entry("motion_blur", "smooth camera shader"),
 			Map.entry("fog", "mist haze render distance"),
 			Map.entry("no_fog", "mist haze remove clear nether render distance"),

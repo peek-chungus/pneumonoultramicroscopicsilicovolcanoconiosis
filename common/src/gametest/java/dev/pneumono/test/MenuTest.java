@@ -70,7 +70,7 @@ public final class MenuTest implements FabricClientGameTest {
 		}
 	}
 
-	/** Every feature has a tile on exactly one tab. */
+	/** Every feature has a tile on exactly one tab, but the waypoints have a page of their own. */
 	private static void tabs(ClientGameTestContext context) {
 		int found = 0;
 		for (String tab : List.of("HUD", "Game", "Boost", "Mods")) {
@@ -83,14 +83,14 @@ public final class MenuTest implements FabricClientGameTest {
 			// The button in the bar that shows all screenshots has the name of a tile.
 			// More rows than this do not exist, and scrolling past the end does nothing.
 			for (int row = 0; row < 5; row++) {
-				for (Module m : Modules.TILES) if (count(context, m.name) > (m == Modules.SCREENSHOTS ? 1 : 0)) tiles.add(m.name);
+				for (Module m : Modules.TILES) if (m != Modules.WAYPOINTS && count(context, m.name) > (m == Modules.SCREENSHOTS ? 1 : 0)) tiles.add(m.name);
 				context.getInput().scroll(-1);
 				context.waitTick();
 			}
 			context.takeScreenshot("menu-tab-" + tab.toLowerCase() + "-end");
 			found += tiles.size();
 		}
-		check(found == Modules.TILES.size(), found + " tiles for " + Modules.TILES.size() + " features");
+		check(found == Modules.TILES.size() - 1, found + " tiles for " + (Modules.TILES.size() - 1) + " features");
 	}
 
 	/** Presses a button of a tile in the open tab. In a small window not every tile has room, so this scrolls to it. */
@@ -279,7 +279,7 @@ public final class MenuTest implements FabricClientGameTest {
 		finds(context, "items", "Item counter");
 		// The same two buttons at the bottom, in the same places, whatever is typed in whichever tab.
 		List<String> bottom = null;
-		for (String tab : List.of("Quick access", "HUD", "Game", "Boost", "Mods", "Presets")) {
+		for (String tab : List.of("Quick access", "HUD", "Game", "Boost", "Mods", "Presets", "Waypoints")) {
 			context.clickScreenButton(tab);
 			for (char letter : "reset".toCharArray()) {
 				context.getInput().typeChars(String.valueOf(letter));
@@ -454,7 +454,7 @@ public final class MenuTest implements FabricClientGameTest {
 				}
 				int search = screen.children().stream().filter(EditBox.class::isInstance).mapToInt(box -> ((EditBox) box).getX()).findFirst().orElseThrow();
 				check(button("Mods").getRight() < search, "the bar with the pages runs into the search box at " + size[0] + "x" + size[1]);
-				check(button("Presets").getBottom() <= button("Move things around").getY(), "the pages in the bar run into the buttons below at " + size[0] + "x" + size[1]);
+				check(button("Waypoints").getBottom() <= button("Move things around").getY(), "the pages in the bar run into the buttons below at " + size[0] + "x" + size[1]);
 			});
 		}
 		context.setScreen(() -> null);

@@ -20,6 +20,7 @@ import dev.pneumono.core.Search;
 import dev.pneumono.core.Setting;
 import dev.pneumono.core.Snapshot;
 import dev.pneumono.core.Theme;
+import dev.pneumono.core.Waypoints;
 import dev.pneumono.core.Wheel;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.Button;
@@ -46,7 +47,7 @@ import java.util.function.Consumer;
 public final class MenuScreen extends ClientScreen {
 	private enum Tab {
 		FAVORITES("Quick access", "favorites", List.of()), HUD("HUD", "hud", TileOrder.HUD), GAME("Game", "game", TileOrder.GAME), SPEED("Boost", "boost", TileOrder.SPEED), MODS("Mods", "mods", TileOrder.MODS),
-		PRESETS("Presets", "presets", List.of());
+		PRESETS("Presets", "presets", List.of()), WAYPOINTS("Waypoints", "waypoints", List.of());
 
 		private final String label;
 		/** One of the pictures in icons.txt. */
@@ -89,6 +90,7 @@ public final class MenuScreen extends ClientScreen {
 	static final long DOUBLE_CLICK = 400_000_000L;
 	private static final String PICK = "Press the key you want. Escape for no key";
 	private static final String UNDO = " You can undo it until you quit the game.";
+	private static final String UNDO_WAYPOINTS = " You can undo it until you leave the world.";
 	private static final String PRESETS_HELP = "Click one to use it. It changes only what it is about.";
 	private static final String HELP = "Click to switch. Right-click for settings.";
 
@@ -125,6 +127,7 @@ public final class MenuScreen extends ClientScreen {
 	private final Motion page = new Motion();
 	private final FavoritesPage favorites = new FavoritesPage(this);
 	private final PresetsPage presets = new PresetsPage(this);
+	private final WaypointsPage waypoints = new WaypointsPage(this);
 	/** Whether this is the first thing that a new player sees. */
 	private boolean welcome;
 	/** Rows of tiles on screen. */
@@ -179,6 +182,12 @@ public final class MenuScreen extends ClientScreen {
 	/** The page with the presets. */
 	public static MenuScreen presets(Screen parent) {
 		tab = Tab.PRESETS;
+		return new MenuScreen(parent);
+	}
+
+	/** The page with the waypoints. */
+	public static MenuScreen waypoints(Screen parent) {
+		tab = Tab.WAYPOINTS;
 		return new MenuScreen(parent);
 	}
 
@@ -308,7 +317,22 @@ public final class MenuScreen extends ClientScreen {
 			if (!Presets.load()) message = "Your saved presets could not be read";
 			refreshPresets();
 		}
+		if (tab == Tab.WAYPOINTS) refreshWaypoints();
 		placeTiles();
+	}
+
+	private void refreshWaypoints() {
+		waypoints.stops().forEach(this::removeWidget);
+		waypoints.refresh();
+		waypoints.layOut(left() + PAD, right() - PAD, tilesBody);
+	}
+
+	/** After some came or went, or another section was opened. */
+	void waypointsChanged(String said) {
+		firstRow = 0;
+		refreshWaypoints();
+		placeTiles();
+		message = said;
 	}
 
 	private void refreshPresets() {
@@ -362,6 +386,24 @@ public final class MenuScreen extends ClientScreen {
 				Presets.undo();
 				presetUsed("Back to what you had");
 			})) : List.of());
+			case WAYPOINTS -> {
+				Waypoints points = Modules.WAYPOINTS.points();
+				Action key = keyAction(PneumonoClient.WAYPOINT_KEY);
+				if (points == null) {
+					footer(List.of(key), List.of());
+					return;
+				}
+				List<Action> right = new ArrayList<>();
+				if (points.canUndo()) right.add(new Action("Undo", () -> {
+					points.undo();
+					waypointsChanged("They are back");
+				}));
+				if (!points.all().isEmpty()) right.add(new Action("Delete all", () -> {
+					points.delete(List.copyOf(points.all()));
+					waypointsChanged("Deleted. Undo brings them back");
+				}));
+				footer(List.of(new Action("New waypoint", waypoints::create), key), right);
+			}
 			case HUD, MODS -> footer(List.of(), List.of());
 		}
 	}
@@ -407,10 +449,7 @@ public final class MenuScreen extends ClientScreen {
 		if (m == Modules.SCREENSHOTS) actions.add(new Action("See all", () -> Game.setScreen(new ScreenshotScreen(this))));
 		if (m == Modules.SKINS) actions.add(new Action("Change skin", () -> Game.setScreen(new SkinScreen(this))));
 		KeyMapping key = keyOf(m);
-		if (key != null) actions.add(new Action("Key: " + (key.isUnbound() ? "none" : key.getTranslatedKeyMessage().getString()), () -> {
-			waitingFor = key;
-			message = PICK;
-		}));
+		if (key != null) actions.add(keyAction(key));
 		footer(PneumonoClient.BASELINE ? List.of() : actions, m.settings().isEmpty() ? List.of() : List.of(new Action("Reset", () -> {
 			// Also what it shows of another feature.
 			m.shownSettings().forEach(Setting::reset);
@@ -419,6 +458,14 @@ public final class MenuScreen extends ClientScreen {
 				if (s instanceof Setting.Text text) textBox.setValue(text.get());
 			});
 		})));
+	}
+
+	/** Lets the player pick another key. */
+	private Action keyAction(KeyMapping key) {
+		return new Action("Key: " + (key.isUnbound() ? "none" : key.getTranslatedKeyMessage().getString()), () -> {
+			waitingFor = key;
+			message = PICK;
+		});
 	}
 
 	private void addTextBox(Setting.Text text) {
@@ -513,12 +560,22 @@ public final class MenuScreen extends ClientScreen {
 		favorites.leave();
 		favorites.stops().forEach(this::removeWidget);
 		presets.stops().forEach(this::removeWidget);
+		waypoints.stops().forEach(this::removeWidget);
 		if (shows(Tab.PRESETS)) {
 			body = tilesBody;
 			tileRows = List.of();
 			firstRow = Math.clamp(firstRow, 0, lastRow());
 			presets.place(bodyTop(), firstRow);
 			presets.stops().forEach(this::addRenderableWidget);
+			tileFooter();
+			return;
+		}
+		if (shows(Tab.WAYPOINTS)) {
+			body = tilesBody;
+			tileRows = List.of();
+			firstRow = Math.clamp(firstRow, 0, lastRow());
+			waypoints.place(bodyTop(), firstRow);
+			waypoints.stops().forEach(this::addRenderableWidget);
 			tileFooter();
 			return;
 		}
@@ -570,6 +627,7 @@ public final class MenuScreen extends ClientScreen {
 	private int lastRow() {
 		if (favorites()) return Math.max(0, favorites.lines() - favoritesBody / FavoritesPage.ROW);
 		if (shows(Tab.PRESETS)) return Math.max(0, presets.rows() - presets.visible());
+		if (shows(Tab.WAYPOINTS)) return Math.max(0, waypoints.rows() - waypoints.visible());
 		return Math.max(0, open == null ? tileRows.size() - rows : open.shownSettings().size() - settingRows());
 	}
 
@@ -649,6 +707,7 @@ public final class MenuScreen extends ClientScreen {
 		if (!message.isEmpty()) Shapes.banner(paint, theme, message, middle(), bodyTop() + fullBody() + HINT / 2F);
 		paint.done();
 		if (shows(Tab.PRESETS)) presets.drawPictures(draw, theme, width, height);
+		if (shows(Tab.WAYPOINTS)) waypoints.drawPictures(draw);
 		// These two are made of the game's own squares.
 		if (open == Modules.CROSSHAIR) Modules.CROSSHAIR.drawPreview(draw, switchLeft() - 30, top() + HEADER / 2);
 		if (open == Modules.CLEAR_VIEW) {
@@ -724,6 +783,14 @@ public final class MenuScreen extends ClientScreen {
 			drawHint(paint, help != null ? help : lastRow() > 0 ? PRESETS_HELP + " Scroll for more." : PRESETS_HELP, theme);
 			return;
 		}
+		if (shows(Tab.WAYPOINTS)) {
+			String help = waypoints.draw(paint, theme, sink, mouseX, mouseY);
+			paint.fade(1);
+			scrollBar(paint, theme, waypoints.rows(), waypoints.visible());
+			if (help == null) help = footerHelp(mouseX, mouseY);
+			drawHint(paint, help != null ? help : waypoints.rows() == 0 ? "" : WaypointsPage.hint(), theme);
+			return;
+		}
 		Module chosen = null;
 		boolean overTile = tiles.stream().anyMatch(t -> t.button.isMouseOver(mouseX, mouseY));
 		for (int i = 0; i < tiles.size(); i++) {
@@ -775,6 +842,12 @@ public final class MenuScreen extends ClientScreen {
 				}
 				case "Paste a code" -> {
 					return "Shows what a friend's code would change, before you use it.";
+				}
+				case "New waypoint" -> {
+					return "Makes one from coordinates, starting with where you stand.";
+				}
+				case "Delete all" -> {
+					return "Deletes every waypoint of this world, in all three dimensions." + UNDO_WAYPOINTS;
 				}
 				default -> {}
 			}
@@ -918,6 +991,7 @@ public final class MenuScreen extends ClientScreen {
 	private static String describe(Module m) {
 		if (PneumonoClient.BASELINE) return "The game was started in baseline mode, to measure it without the client's features";
 		if (m == Modules.FULLBRIGHT && Modules.SHADERS.running()) return "Lights up dark areas, but little or nothing while shaders are on. Some servers do not allow it";
+		if (m == Modules.WAYPOINTS) return WaypointsPage.hint();
 		if (m == Modules.FREELOOK || m == Modules.FREECAM) return withKey(m, keyOf(m));
 		if (m == Modules.AUTO_CLICKER) {
 			KeyMapping key = PneumonoClient.AUTO_CLICK_KEY, other = OwnKeys.takenBy(key);
@@ -1027,6 +1101,7 @@ public final class MenuScreen extends ClientScreen {
 		}
 		if (favorites()) return favorites.clicked(event);
 		if (shows(Tab.PRESETS)) return presets.clicked(event);
+		if (shows(Tab.WAYPOINTS)) return waypoints.clicked(event);
 		if (open == null || event.button() != InputConstants.MOUSE_BUTTON_LEFT || event.x() < left() + PAD || event.x() >= right() - PAD) return false;
 		if (event.y() >= top() && event.y() < bodyTop()) {
 			if (event.x() < switchLeft() - 4) return false;
@@ -1092,6 +1167,7 @@ public final class MenuScreen extends ClientScreen {
 		firstRow = next;
 		if (favorites()) placeFavorites();
 		else if (shows(Tab.PRESETS)) presets.place(bodyTop(), firstRow);
+		else if (shows(Tab.WAYPOINTS)) waypoints.place(bodyTop(), firstRow);
 		else if (open == null) placeTiles();
 		return true;
 	}
@@ -1113,6 +1189,9 @@ public final class MenuScreen extends ClientScreen {
 		} else if (shows(Tab.PRESETS)) {
 			firstRow = presets.firstFor(listener);
 			presets.place(bodyTop(), firstRow);
+		} else if (shows(Tab.WAYPOINTS)) {
+			firstRow = waypoints.firstFor(listener);
+			waypoints.place(bodyTop(), firstRow);
 		}
 		if (open == null && search != null && listener != search) Game.typing(search, true);
 	}

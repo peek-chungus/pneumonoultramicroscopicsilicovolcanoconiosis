@@ -11,8 +11,13 @@ import java.util.Map;
 /** The menu starts out on Right Shift. Some players sneak with that, often with settings from an older Minecraft. */
 public final class OwnKeys {
 	/** The keys that only do something while their feature is on. */
-	private static final Map<Module, KeyMapping> KEYS = Map.of(Modules.ZOOM, PneumonoClient.ZOOM_KEY, Modules.FREELOOK, PneumonoClient.FREELOOK_KEY, Modules.FREECAM, PneumonoClient.FREECAM_KEY,
-			Modules.AUTO_CLICKER, PneumonoClient.AUTO_CLICK_KEY, Modules.ANTI_DROP, PneumonoClient.ANTI_DROP_KEY, Modules.SCREENSHOTS, PneumonoClient.SCREENSHOTS_KEY);
+	private static final Map<Module, KeyMapping> KEYS = Map.ofEntries(Map.entry(Modules.ZOOM, PneumonoClient.ZOOM_KEY),
+			Map.entry(Modules.FREELOOK, PneumonoClient.FREELOOK_KEY),
+			Map.entry(Modules.FREECAM, PneumonoClient.FREECAM_KEY),
+			Map.entry(Modules.AUTO_CLICKER, PneumonoClient.AUTO_CLICK_KEY),
+			Map.entry(Modules.ANTI_DROP, PneumonoClient.ANTI_DROP_KEY),
+			Map.entry(Modules.SCREENSHOTS, PneumonoClient.SCREENSHOTS_KEY),
+			Map.entry(Modules.WAYPOINTS, PneumonoClient.WAYPOINT_KEY));
 
 	private OwnKeys() {}
 
@@ -24,6 +29,7 @@ public final class OwnKeys {
 	/** Whether this key belongs to a feature that is off. It stays in the settings, but does nothing and is in nobody's way. */
 	private static boolean sleeps(KeyMapping key) {
 		if (key.getName().equals("totemcounter.reset")) return PackMods.TOTEMS.off();
+		if (key == PneumonoClient.CLEAR_WAYPOINTS_KEY) return !Modules.WAYPOINTS.on();
 		for (Map.Entry<Module, KeyMapping> own : KEYS.entrySet()) if (own.getValue() == key) return !own.getKey().on();
 		return false;
 	}
