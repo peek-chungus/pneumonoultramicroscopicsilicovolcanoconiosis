@@ -135,12 +135,21 @@ public final class Shaders extends Module {
 
 	/** Tells Iris that this is a way to draw lines. It would not know what to do with it otherwise. */
 	public static void drawsLines(RenderPipeline pipeline) {
+		assign(pipeline, "LINES");
+	}
+
+	/** The same for filled shapes that have only a color. */
+	public static void drawsShapes(RenderPipeline pipeline) {
+		assign(pipeline, "BASIC");
+	}
+
+	private static void assign(RenderPipeline pipeline, String as) {
 		if (!FabricLoader.getInstance().isModLoaded("iris")) return;
 		try {
 			Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi"), program = Class.forName("net.irisshaders.iris.api.v0.IrisProgram");
-			api.getMethod("assignPipeline", RenderPipeline.class, program).invoke(api.getMethod("getInstance").invoke(null), pipeline, program.getField("LINES").get(null));
+			api.getMethod("assignPipeline", RenderPipeline.class, program).invoke(api.getMethod("getInstance").invoke(null), pipeline, program.getField(as).get(null));
 		} catch (ReflectiveOperationException | RuntimeException e) {
-			PneumonoClient.LOGGER.warn("This Iris works differently, so hidden edges may not show with shaders", e);
+			PneumonoClient.LOGGER.warn("This Iris works differently, so hidden edges and waypoints may not show with shaders", e);
 		}
 	}
 }

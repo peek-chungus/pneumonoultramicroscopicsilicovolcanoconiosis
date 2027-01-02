@@ -6,6 +6,7 @@ import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.gui.MenuScreen;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.OnDemandMod;
+import dev.pneumono.core.Waypoint;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -78,6 +79,15 @@ public final class ShadersTest implements FabricClientGameTest {
 			Modules.MOTION_BLUR.enabled.set(false);
 			Modules.MOTION_BLUR.strength.reset();
 			check(difference(shaded, blurred) < 5, "motion blur changes the picture with shaders while nothing moves: " + difference(shaded, blurred));
+
+			// This pack has no program for lines, and there Iris on 1.21.11 leaves out all lines, also the game's. So the sides have to show.
+			boolean marks = Modules.WAYPOINTS.enabled.get();
+			Modules.WAYPOINTS.enabled.set(true);
+			Waypoint block = context.computeOnClient(mc -> Modules.WAYPOINTS.points().create(Modules.WAYPOINTS.dimension(), "", Waypoint.Tint.WHITE, new Waypoint.Spot(0, 99, 3)));
+			BufferedImage marked = shot(context, world, "shaders-on-with-waypoint");
+			context.runOnClient(mc -> Modules.WAYPOINTS.points().delete(List.of(block)));
+			Modules.WAYPOINTS.enabled.set(marks);
+			check(difference(shaded, marked) > 1, "a waypoint changes the picture with shaders by only " + difference(shaded, marked));
 
 			// Many servers send a resource pack, and then the game loads everything again.
 			CompletableFuture<Void> reload = context.computeOnClient(Minecraft::reloadResourcePacks);

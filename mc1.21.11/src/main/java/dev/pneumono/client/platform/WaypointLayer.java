@@ -3,6 +3,7 @@ package dev.pneumono.client.platform;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.pneumono.client.shaders.Shaders;
 import dev.pneumono.client.waypoint.WaypointDrawing;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -17,9 +18,14 @@ import net.minecraft.resources.Identifier;
 public final class WaypointLayer {
 	/** Made the first time that there is a waypoint. */
 	private static final class OnTop {
-		static final RenderType SIDES = RenderType.create("pneumono_waypoint_sides", RenderSetup.builder(RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+		private static final RenderPipeline PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
 				.withLocation(Identifier.fromNamespaceAndPath("pneumono", "pipeline/waypoint_sides")).withCull(false)
-				.withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST).withDepthWrite(false).build()).setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET).createRenderSetup());
+				.withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST).withDepthWrite(false).build();
+		static final RenderType SIDES = RenderType.create("pneumono_waypoint_sides", RenderSetup.builder(PIPELINE).setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET).createRenderSetup());
+
+		static {
+			Shaders.drawsShapes(PIPELINE);
+		}
 	}
 
 	private WaypointLayer() {}
