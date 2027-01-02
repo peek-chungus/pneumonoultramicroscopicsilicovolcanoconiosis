@@ -119,6 +119,8 @@ public final class HudLayout {
 	private int kept;
 	private int around;
 	private boolean noRoom;
+	/** How far the box that is being placed stays away from the others. */
+	private int gap = GAP;
 	private int screenWidth;
 	private int screenHeight;
 	private int hotbarLeft;
@@ -237,11 +239,16 @@ public final class HudLayout {
 		return true;
 	}
 
-	/** At the edge of the screen, or where a sidebar or a map leaves no room there, beside what is there. */
+	/** At the edge of the screen, closer to the others if it has to be, or where a sidebar or a map leaves no room there, beside what is there. */
 	private boolean upperRight(Box b) {
-		int lowest = screenHeight * 2 / 3;
-		for (int right = screenWidth - MARGIN; right - b.across.full > screenWidth / 2; right = leftOf(right, lowest)) {
-			if (find(b, right - b.across.full, MARGIN, false, Math.min(screenHeight / 2, lowest - b.down.full), Anchor.END)) return true;
+		int lowest = screenHeight * 2 / 3, edge = screenWidth - MARGIN - b.across.full, last = Math.min(screenHeight / 2, lowest - b.down.full);
+		if (find(b, edge, MARGIN, false, last, Anchor.END)) return true;
+		gap = 0;
+		boolean close = find(b, edge, MARGIN, false, last, Anchor.END);
+		gap = GAP;
+		if (close) return true;
+		for (int right = leftOf(screenWidth - MARGIN, lowest); right - b.across.full > screenWidth / 2; right = leftOf(right, lowest)) {
+			if (find(b, right - b.across.full, MARGIN, false, last, Anchor.END)) return true;
 		}
 		return false;
 	}
@@ -261,7 +268,7 @@ public final class HudLayout {
 	private boolean find(Box b, int left, int top, boolean up, int last, Anchor keeps) {
 		int right = left + b.across.full, height = b.down.full;
 		if (left < 0 || right > screenWidth) return false;
-		for (int[] in; (in = inTheWay(left, top, right, top + height)) != null; ) top = up ? in[1] - GAP - height : in[3] + GAP;
+		for (int[] in; (in = inTheWay(left, top, right, top + height)) != null; ) top = up ? in[1] - gap - height : in[3] + gap;
 		if (top < 0 || top + height > screenHeight || (up ? top < last : top > last)) return false;
 		b.across.put(left, keeps);
 		b.down.put(top, up ? Anchor.END : Anchor.START);
@@ -275,7 +282,7 @@ public final class HudLayout {
 		for (int i = 0; i < count; i++) {
 			boolean byPlayer = i >= PARTS && i < moved;
 			if (byPlayer && !aroundMoved || i >= GAME_PARTS + around && i < PARTS) continue;
-			int gap = byPlayer ? -TOUCH : GAP;
+			int gap = byPlayer ? -TOUCH : this.gap;
 			int[] t = taken[i];
 			if (left < t[2] + gap && t[0] < right + gap && top < t[3] + gap && t[1] < bottom + gap) return t;
 		}

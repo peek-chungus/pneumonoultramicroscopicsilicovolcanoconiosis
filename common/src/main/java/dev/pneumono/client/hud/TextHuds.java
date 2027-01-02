@@ -51,7 +51,7 @@ public final class TextHuds {
 	public static List<HudItem> create() {
 		return List.of(
 				new FpsHud(),
-				new TextHud("cps", "CPS", "Clicks per second: attack, then use", false, Anchor.END, Anchor.START, -4, 21, List.of("0 | 0 CPS"), mc -> {
+				new TextHud("cps", "CPS", "Clicks per second: attack, then use", false, Anchor.END, Anchor.START, -4, 96, List.of("0 | 0 CPS"), mc -> {
 					long now = System.nanoTime();
 					return List.of(Clicks.LEFT.perSecond(now) + " | " + Clicks.RIGHT.perSecond(now) + " CPS");
 				}),
@@ -82,7 +82,7 @@ public final class TextHuds {
 				},
 				new TextHud("tps", "TPS", "Ticks per second of the server. 20 is full speed, and less means that the server lags", false, Anchor.START, Anchor.START, 4, 38, List.of("20.0 TPS"),
 						mc -> mc.level == null ? List.of() : List.of(tps(mc))),
-				new TextHud("clock", "Clock", "The time outside the game", false, Anchor.END, Anchor.START, -4, 4, List.of("12:00"),
+				new TextHud("clock", "Clock", "The time outside the game", false, Anchor.END, Anchor.START, -4, 79, List.of("12:00"),
 						mc -> List.of(LocalTime.now().format(CLOCK))));
 	}
 }

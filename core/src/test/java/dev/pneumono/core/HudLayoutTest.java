@@ -17,12 +17,12 @@ class HudLayoutTest {
 
 	private static final List<Kind> KINDS = List.of(
 			new Kind("fps", Anchor.START, Anchor.START, 4, 4, 48, 14, 92, 14),
-			new Kind("cps", Anchor.END, Anchor.START, -4, 21, 52, 14, 58, 14),
+			new Kind("cps", Anchor.END, Anchor.START, -4, 96, 52, 14, 58, 14),
 			new Kind("coordinates", Anchor.START, Anchor.START, 4, 55, 100, 24, 136, 24),
 			new Kind("ping", Anchor.START, Anchor.START, 4, 21, 34, 14, 40, 14),
 			new Kind("tps", Anchor.START, Anchor.START, 4, 38, 52, 14, 52, 14),
-			new Kind("clock", Anchor.END, Anchor.START, -4, 4, 32, 14, 32, 14),
-			new Kind("keystrokes", Anchor.END, Anchor.START, -4, 38, 62, 72, 62, 72),
+			new Kind("clock", Anchor.END, Anchor.START, -4, 79, 32, 14, 32, 14),
+			new Kind("keystrokes", Anchor.END, Anchor.START, -4, 4, 62, 72, 62, 72),
 			new Kind("items", Anchor.CENTER, Anchor.END, -210, -4, 42, 20, 114, 20),
 			new Kind("sprint", Anchor.START, Anchor.END, 4, -4, 58, 14, 64, 14));
 	private static final int ALL = (1 << KINDS.size()) - 1;
@@ -314,7 +314,7 @@ class HudLayoutTest {
 					String where = size[0] + "x" + size[1] + " with GUI scale " + gui;
 					assertEquals(List.of(), problems(), where);
 					assertEquals(List.of(), over(icons), "over the potions at " + where);
-					assertEquals(List.of(width - 4, width - 4, width - 4), List.of(box("keystrokes").x() + 62, box("cps").x() + 58, box("clock").x() + 32), "on the right at " + where);
+					assertEquals(List.of(width - 4, Math.max((int) Math.ceil(high * unit) + 3, 4)), List.of(box("keystrokes").x() + 62, box("keystrokes").y()), "right below them at " + where);
 				}
 			}
 		}
@@ -322,7 +322,7 @@ class HudLayoutTest {
 		layout.keepFree(HudLayout.POTIONS, unit, gameWidth - 25, 0, gameWidth, 25);
 		place(bits("keystrokes", "cps", "clock"), true);
 		int below = (int) Math.ceil(25 * unit) + 3;
-		assertEquals(List.of(below, below + 17, below + 34), List.of(box("clock").y(), box("cps").y(), box("keystrokes").y()), "right below them");
+		assertEquals(List.of(below, below + 75, below + 92), List.of(box("keystrokes").y(), box("clock").y(), box("cps").y()), "below each other");
 	}
 
 	/** A sidebar in the middle of the right edge often leaves too little room above it for the keys. They are beside the others then, and not on the left. */
@@ -458,12 +458,12 @@ class HudLayoutTest {
 		window(new int[] {2560, 1440}, 0);
 		place(bits("fps", "tps", "coordinates"), true);
 		assertEquals(List.of(4, 21, 38), List.of(box("fps").y(), box("tps").y(), box("coordinates").y()));
-		// The time, the clicks and the keys have the right side, in this order.
+		// The keys, the time and the clicks have the right side, in this order.
 		place(bits("fps", "keystrokes", "cps", "clock"), true);
 		for (String name : List.of("keystrokes", "cps", "clock")) assertEquals(width - 4, box(name).x() + box(name).width(), name);
-		assertEquals(List.of(4, 21, 38), List.of(box("clock").y(), box("cps").y(), box("keystrokes").y()));
-		place(bits("fps", "keystrokes"), true);
-		assertEquals(4, box("keystrokes").y());
+		assertEquals(List.of(4, 79, 96), List.of(box("keystrokes").y(), box("clock").y(), box("cps").y()));
+		place(bits("fps", "clock", "cps"), true);
+		assertEquals(List.of(4, 21), List.of(box("clock").y(), box("cps").y()));
 		place(bits("items"), true);
 		assertEquals(height - 4, box("items").y() + box("items").height());
 	}

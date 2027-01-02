@@ -59,6 +59,7 @@ public final class DefaultsTest implements FabricClientGameTest {
 					check(box[0] > width / 2 && box[3] < height * 0.67, id + " is not in the upper right, but at " + Arrays.toString(box) + at);
 					check(box[1] * unit >= 25 || (width - box[2]) * unit >= 50, id + " is over the two potions, at " + Arrays.toString(box) + at);
 				}
+				check(context.computeOnClient(mc -> mc.getWindow().getGuiScaledWidth() / (double) Game.uiScale() - edges(item("keystrokes"))[2]) <= 5 || size[0] < 1000, "the keys are not right below the potions" + at);
 				for (String id : List.of("coordinates", "keystrokes", "items")) item(id).enabled.set(false);
 				subtitles(context, at);
 				Modules.HUD.forEach(m -> m.enabled.set(true));

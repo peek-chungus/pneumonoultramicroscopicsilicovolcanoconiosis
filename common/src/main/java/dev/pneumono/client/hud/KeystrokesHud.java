@@ -36,7 +36,7 @@ public final class KeystrokesHud extends HudItem {
 	private long next;
 
 	public KeystrokesHud() {
-		super("keystrokes", "Keystrokes", "Shows the movement keys and mouse buttons you press", false, Anchor.END, Anchor.START, -4, 38, false);
+		super("keystrokes", "Keystrokes", "Shows the movement keys and mouse buttons you press", false, Anchor.END, Anchor.START, -4, 4, false);
 		for (int i = 0; i < lights.length; i++) lights[i] = new Motion();
 	}
 
