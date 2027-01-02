@@ -22,12 +22,6 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: launcher
-          run-id: 53316712466 # The one that the user got
-          github-token: ${{ github.token }}
-          path: got
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: launcher
           run-id: 53319087642 # The newest
           github-token: ${{ github.token }}
           path: newer
@@ -51,17 +45,26 @@ jobs:
           $program = "$env:LOCALAPPDATA\Programs\Magma Client"
           Try-It 'msi' "$pwd\Magma-Client.msi"
           Get-ChildItem -Recurse -File $program, "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Magma*", "$env:USERPROFILE\Desktop\Magma*" | % { "HASH $($_.Length) $($_.FullName)" }
-          # By hand, while the launcher is open
-          Start-Process "$pwd\newer.msi"; Start-Sleep 20; Look 'newer' 'started while the launcher is open' "$program\Magma.exe"; Picture 'msi-open'
-          Get-Process msiexec | ? MainWindowTitle | % { "TRY newer: window '$($_.MainWindowTitle)'"; $_.CloseMainWindow() | Out-Null }; Start-Sleep 5; Close-All
-          Get-Process msiexec -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep 5
-          # Without a window, while the launcher is open
-          Start-Process "$program\Magma.exe"; Start-Sleep 8
+          Start-Process ms-settings:appsfeatures; Start-Sleep 8; Picture 'msi-settings'; Get-Process SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force
+          foreach ($key in 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall') { Get-ChildItem $key -ErrorAction SilentlyContinue | ? { $_.GetValue('DisplayName') -eq 'Magma Client' } | % { "HASH $($_.Name)" } }
+          [Environment]::SetEnvironmentVariable('WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS', '--remote-debugging-port=9222', 'User')
+          function Open-Launcher { Close-All; Start-Process "$program\Magma.exe"; Start-Sleep 8 }
+          function Port { try { "HASH port: $((Invoke-RestMethod http://127.0.0.1:9222/json).url -join ' ')" } catch { 'HASH port: closed' } }
+          # As the launcher does it, but while it is still open
+          Open-Launcher; $old = (Get-Process Magma).Id
+          Start-Process msiexec '/i', "$pwd\newer.msi", '/passive', '/norestart'; Start-Sleep 4; Picture 'passive-4'; Start-Sleep 26; Look 'passive' "launcher was $old, is $((Get-Process Magma -ErrorAction SilentlyContinue).Id)" "$program\Magma.exe"; Picture 'passive-30'; Port
+          # By hand, with a click on OK if Windows asks something
+          Open-Launcher; $old = (Get-Process Magma).Id
+          Start-Process "$pwd\Magma-Client.msi"; Start-Sleep 8; Picture 'hand-8'
+          $w = Get-Process msiexec | ? MainWindowTitle | Select -First 1; "TRY hand: window '$($w.MainWindowTitle)'"
+          if ($w) { (New-Object -ComObject WScript.Shell).AppActivate($w.Id) | Out-Null; Start-Sleep 1; (New-Object -ComObject WScript.Shell).SendKeys('{ENTER}') }
+          Start-Sleep 25; Look 'hand' "launcher was $old, is $((Get-Process Magma -ErrorAction SilentlyContinue).Id)" "$program\Magma.exe"; Picture 'hand-34'
+          # Without a window
+          Open-Launcher
           $p = Start-Process msiexec '/i', "$pwd\newer.msi", '/qn', '/norestart', '/l*v', "$pwd\installer.log" -PassThru -Wait; "TRY silent: ended with $($p.ExitCode)"; Look 'silent' 'afterwards' "$program\Magma.exe"
-          Select-String -Path installer.log -Pattern 'RESTART MANAGER|Return value 3|RmShutdown|Magma.exe|error' | Select -First 30 | % { "HASH $($_.Line)" }
+          Select-String -Path installer.log -Pattern 'RESTART MANAGER|Return value 3|RmShutdown' | Select -First 12 | % { "HASH $($_.Line)" }
+          Open-Launcher
           $p = Start-Process msiexec '/x', "$pwd\newer.msi", '/qn', '/norestart' -PassThru -Wait; "TRY remove: ended with $($p.ExitCode), folder there $(Test-Path $program)"; Look 'remove' 'afterwards' $program
-          Found
-          Try-It 'got' "$pwd\got\Magma-Client-Setup.exe"
           Found
       - if: always()
         shell: bash

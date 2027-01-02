@@ -19,7 +19,7 @@ function Picture($name) {
   Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $s = [Windows.Forms.SystemInformation]::VirtualScreen; $b = New-Object Drawing.Bitmap $s.Width, $s.Height
   [Drawing.Graphics]::FromImage($b).CopyFromScreen($s.Location, [Drawing.Point]::Empty, $s.Size); $b.Save("$pwd\$name.png")
 }
-function Versions { @(Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* -ErrorAction SilentlyContinue | ? DisplayName -eq 'Magma Client').DisplayVersion -join ' ' }
+function Versions { powershell -NoProfile -Command "@(Get-Package 'Magma Client' -ErrorAction SilentlyContinue).Version -join ' '" }
 function Look($name, $when, $file) { "TRY $name`: $when, there $(Test-Path $file), launcher runs $(@(Get-Process Magma -ErrorAction SilentlyContinue).Count), installed '$(Versions)', threats $(@(Get-MpThreatDetection).Count)" }
 function Scan($name, $file) { & $defender -Scan -ScanType 3 -File $file -DisableRemediation | ? { $_ -match 'found|Threat  ' } | % { "TRY $name`: $_" } }
 function Mark($folder) { Get-ChildItem -Recurse -File $folder | % { Set-Content $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3" } }
