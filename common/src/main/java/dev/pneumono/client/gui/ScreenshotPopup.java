@@ -5,6 +5,7 @@ import com.mojang.blaze3d.platform.Window;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.OwnKeys;
 import dev.pneumono.client.PneumonoClient;
+import dev.pneumono.client.hud.PotionIcons;
 import dev.pneumono.client.platform.Draw;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.client.shots.Shot;
@@ -17,7 +18,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.world.effect.MobEffectInstance;
 
 /**
  * The last screenshot, in the top right corner for a few seconds, below what the game shows there. While a menu is open, the mouse can go there: small buttons come up,
@@ -95,15 +95,9 @@ public final class ScreenshotPopup {
 		return top;
 	}
 
-	/** How much of the corner the icons of the player's effects take: one row for good ones, and one below for bad ones. */
 	private static int effects() {
-		Minecraft minecraft = Minecraft.getInstance();
-		if (minecraft.player == null || minecraft.player.getActiveEffects().isEmpty()) return 0;
 		Screen screen = Game.screen();
-		if (screen != null && screen.showsActiveEffects()) return 0;
-		int high = 0;
-		for (MobEffectInstance effect : minecraft.player.getActiveEffects()) if (effect.showIcon()) high = Math.max(high, effect.getEffect().value().isBeneficial() ? 25 : 51);
-		return high;
+		return screen != null && screen.showsActiveEffects() ? 0 : PotionIcons.high();
 	}
 
 	/** @param notices how much of the corner the game's own notices take, in its units */

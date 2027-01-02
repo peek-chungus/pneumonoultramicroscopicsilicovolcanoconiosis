@@ -23,14 +23,13 @@ public final class HudLayout {
 	private static final int GAME_PARTS = 2;
 	/**
 	 * What others draw, with the most important first: lines of the F3 screen that stay on the screen, on the left and on the right,
-	 * the texts of MiniHUD and FPS Display, another mod's map, the armor, the server's sidebar and the game's subtitles.
+	 * the texts of MiniHUD and FPS Display, another mod's map, the armor, the icons of the player's potions, the server's sidebar and the
+	 * game's subtitles.
 	 */
-	public static final int LINES_LEFT = 0, LINES_RIGHT = 1, MINIHUD = 2, FPS_DISPLAY = 3, MINIMAP = 4, ARMOR = 5, SIDEBAR = 6, SUBTITLES = 7;
-	private static final int OTHERS = 8;
+	public static final int LINES_LEFT = 0, LINES_RIGHT = 1, MINIHUD = 2, FPS_DISPLAY = 3, MINIMAP = 4, ARMOR = 5, POTIONS = 6, SIDEBAR = 7, SUBTITLES = 8;
+	private static final int OTHERS = 9;
 	/** Both are always the first in the list of what has its place. */
 	private static final int PARTS = GAME_PARTS + OTHERS;
-	/** How far a box may climb over its neighbors before it counts as being somewhere else. */
-	private static final int CLIMB = 40;
 	/** Up to here, a box that is being dragged lines up with another one. */
 	private static final int NEIGHBOR = 24;
 	/** A box that the player drops this little over the edge of another one does not push it away. */
@@ -120,13 +119,15 @@ public final class HudLayout {
 	private int kept;
 	private int around;
 	private boolean noRoom;
+	/** How far the box that is being placed stays away from the others. */
+	private int gap = GAP;
 	private int screenWidth;
 	private int screenHeight;
 	private int hotbarLeft;
-	private int hotbarRight;
 	private int chat;
-	/** Where the boxes under each other on the left end. */
+	/** Where the boxes under each other on the left end, and how far to the right they reach. */
 	private int columnEnd;
+	private int columnRight;
 	/** The box the player is dragging. The others do not give way to it until it is dropped. */
 	private Box held;
 	/** Where {@link #along} wants the dragged box. */
@@ -164,10 +165,9 @@ public final class HudLayout {
 		int offHand = Math.round(OFF_HAND * gameUnit);
 		int other = indicator ? Math.round(INDICATOR * gameUnit) : hotbar;
 		hotbarLeft = middle - (leftHanded ? other : offHand);
-		hotbarRight = middle + (leftHanded ? offHand : other);
 		chat = screenHeight - Math.round(CHAT * gameUnit);
 		take(middle - hotbar, screenHeight - Math.round(BARS_HEIGHT * gameUnit), middle + hotbar, screenHeight);
-		take(hotbarLeft, screenHeight - Math.round(SIDES_HEIGHT * gameUnit), hotbarRight, screenHeight);
+		take(hotbarLeft, screenHeight - Math.round(SIDES_HEIGHT * gameUnit), middle + (leftHanded ? offHand : other), screenHeight);
 		for (int[] o : others) take(o[0], o[1], o[2], o[3]);
 		// Boxes over each other would be worse than one over the subtitles, or even over the sidebar.
 		if (!settle(OTHERS) && !settle(SUBTITLES)) settle(0);
@@ -178,6 +178,7 @@ public final class HudLayout {
 		kept = most;
 		count = PARTS;
 		columnEnd = MARGIN - GAP;
+		columnRight = 0;
 		noRoom = false;
 
 		for (Box b : boxes) {
@@ -188,8 +189,8 @@ public final class HudLayout {
 		}
 		moved = count;
 		settle(Anchor.START, Anchor.START);
+		settle(Anchor.END, Anchor.START);
 		settle(Anchor.CENTER, Anchor.END);
-		settle(Anchor.END, Anchor.END);
 		settle(Anchor.START, Anchor.END);
 		for (Box b : boxes) if (!b.placed) asSet(b);
 		return !noRoom;
@@ -214,36 +215,60 @@ public final class HudLayout {
 		return out;
 	}
 
-	/** First where the box starts out, which is below the chat on the left. Then under the boxes on the left, then on the right. */
+	/**
+	 * First where the box starts out, which is below the chat on the left. Then under the boxes on the left, then in the upper right, then beside
+	 * the ones on the left. The lower right stays empty.
+	 */
 	private boolean settle(Box b, boolean aroundMoved, int around) {
 		this.aroundMoved = aroundMoved;
 		this.around = around;
 		int lowest = screenHeight - MARGIN - b.down.full;
-		boolean home = b.position.v() == Anchor.END && switch (b.position.h()) {
-			case START -> find(b, MARGIN, lowest, true, chat, Anchor.START);
-			case CENTER -> b.position.dx() > 0 ? find(b, hotbarRight + MARGIN, lowest, true, lowest - CLIMB, Anchor.START)
-					: find(b, hotbarLeft - MARGIN - b.across.full, lowest, true, chat, Anchor.END);
-			case END -> corner(b, screenHeight / 2);
+		boolean home = switch (b.position.h()) {
+			case START -> b.position.v() == Anchor.END && find(b, MARGIN, lowest, true, chat, Anchor.START);
+			case CENTER -> find(b, hotbarLeft - MARGIN - b.across.full, lowest, true, chat, Anchor.END);
+			case END -> upperRight(b);
 		};
 		if (home) b.across.anchor = b.position.h();
-		return home || column(b) || corner(b, 0);
+		return home || column(b) || upperRight(b) || find(b, columnRight + GAP, MARGIN, false, lowest, Anchor.START);
 	}
 
 	private boolean column(Box b) {
 		if (!find(b, MARGIN, columnEnd + GAP, false, screenHeight, Anchor.START)) return false;
 		columnEnd = b.down.from + b.down.full;
+		columnRight = Math.max(columnRight, b.across.from + b.across.full);
 		return true;
 	}
 
-	private boolean corner(Box b, int highest) {
-		return find(b, screenWidth - MARGIN - b.across.full, screenHeight - MARGIN - b.down.full, true, highest, Anchor.END);
+	/** At the edge of the screen, closer to the others if it has to be, or where a sidebar or a map leaves no room there, beside what is there. */
+	private boolean upperRight(Box b) {
+		int lowest = screenHeight * 2 / 3, edge = screenWidth - MARGIN - b.across.full, last = Math.min(screenHeight / 2, lowest - b.down.full);
+		if (find(b, edge, MARGIN, false, last, Anchor.END)) return true;
+		gap = 0;
+		boolean close = find(b, edge, MARGIN, false, last, Anchor.END);
+		gap = GAP;
+		if (close) return true;
+		for (int right = leftOf(screenWidth - MARGIN, lowest); right - b.across.full > screenWidth / 2; right = leftOf(right, lowest)) {
+			if (find(b, right - b.across.full, MARGIN, false, last, Anchor.END)) return true;
+		}
+		return false;
+	}
+
+	/** The next place to the left of this one that is right beside something in the upper part of the screen. */
+	private int leftOf(int right, int lowest) {
+		int next = 0;
+		for (int i = GAME_PARTS; i < count; i++) {
+			int[] t = taken[i];
+			if (i >= GAME_PARTS + around && i < PARTS || t[1] >= lowest || t[0] - GAP >= right) continue;
+			next = Math.max(next, t[0] - GAP);
+		}
+		return next;
 	}
 
 	/** Goes up or down from here until nothing is in the way, but not past {@code last}. False if there is no room. */
 	private boolean find(Box b, int left, int top, boolean up, int last, Anchor keeps) {
 		int right = left + b.across.full, height = b.down.full;
 		if (left < 0 || right > screenWidth) return false;
-		for (int[] in; (in = inTheWay(left, top, right, top + height)) != null; ) top = up ? in[1] - GAP - height : in[3] + GAP;
+		for (int[] in; (in = inTheWay(left, top, right, top + height)) != null; ) top = up ? in[1] - gap - height : in[3] + gap;
 		if (top < 0 || top + height > screenHeight || (up ? top < last : top > last)) return false;
 		b.across.put(left, keeps);
 		b.down.put(top, up ? Anchor.END : Anchor.START);
@@ -257,7 +282,7 @@ public final class HudLayout {
 		for (int i = 0; i < count; i++) {
 			boolean byPlayer = i >= PARTS && i < moved;
 			if (byPlayer && !aroundMoved || i >= GAME_PARTS + around && i < PARTS) continue;
-			int gap = byPlayer ? -TOUCH : GAP;
+			int gap = byPlayer ? -TOUCH : this.gap;
 			int[] t = taken[i];
 			if (left < t[2] + gap && t[0] < right + gap && top < t[3] + gap && t[1] < bottom + gap) return t;
 		}

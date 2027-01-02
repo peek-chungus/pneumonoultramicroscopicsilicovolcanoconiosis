@@ -137,6 +137,17 @@ public final class MenuTest implements FabricClientGameTest {
 			context.waitTick();
 			check(down.equals(labels(context)), "a small turn of the wheel with a click moved the tiles");
 		}
+		// Nobody holds the mouse still while they click. Version 1.21.11 took that for typing in the search box, and the tiles went back to the top.
+		for (int click = 0; click < 2; click++) {
+			context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			context.getInput().setCursorPos(middle[0] + 3, middle[1] + click);
+			context.waitTick();
+			context.getInput().setCursorPos(middle[0], middle[1]);
+			context.waitTick();
+			context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			context.waitTick();
+			check(down.equals(labels(context)), "the mouse moved a little during a click, and that moved the tiles");
+		}
 		for (int i = 0; i < 10; i++) context.getInput().scroll(0.1);
 		context.waitTick();
 		check(top.equals(labels(context)), "ten small turns do not move the tiles like a whole one");
@@ -262,15 +273,25 @@ public final class MenuTest implements FabricClientGameTest {
 			finds(context, "food", "Saturation");
 			finds(context, "saturation", "Saturation");
 		}
-		finds(context, "auto tune", "Auto-tune");
-		finds(context, "low end", "Auto-tune");
 		if (PackMods.EFFECTS.hasTile()) finds(context, "potion effects", "Potion timer");
 		finds(context, "fps counter", "FPS");
-		finds(context, "edit hud", "Move things around");
 		finds(context, "items", "Item counter");
-		finds(context, "friend", "Presets");
-		finds(context, "reset", "Reset all");
-		context.takeScreenshot("menu-search-reset");
+		// The same two buttons at the bottom, in the same places, whatever is typed in whichever tab.
+		List<String> bottom = null;
+		for (String tab : List.of("Quick access", "HUD", "Game", "Boost", "Mods")) {
+			context.clickScreenButton(tab);
+			for (char letter : "reset".toCharArray()) {
+				context.getInput().typeChars(String.valueOf(letter));
+				context.waitTick();
+				List<String> now = context.computeOnClient(mc -> Game.screen().children().stream().filter(c -> c instanceof AbstractWidget w && w.isActive() && w.getY() > mc.getWindow().getGuiScaledHeight() / 2
+					&& List.of("Move things around", "Presets", "Theme", "Auto-tune", "Benchmark", "Screenshots", "All off", "Reset all", "Undo", "Done").contains(w.getMessage().getString()))
+					.map(c -> ((AbstractWidget) c).getMessage().getString() + " " + ((AbstractWidget) c).getX() + " " + ((AbstractWidget) c).getY()).toList());
+				check(now.size() == 2 && now.get(0).startsWith("Move things around") && now.get(1).startsWith("Screenshots"), "while searching in " + tab + " the buttons at the bottom are " + now);
+				check(bottom == null || bottom.equals(now), "the buttons at the bottom moved while searching: " + bottom + " " + now);
+				bottom = now;
+			}
+		}
+		context.takeScreenshot("menu-search-nothing");
 		context.clickScreenButton("HUD");
 		check(exists(context, "Clock"), "a tab did not end the search");
 	}

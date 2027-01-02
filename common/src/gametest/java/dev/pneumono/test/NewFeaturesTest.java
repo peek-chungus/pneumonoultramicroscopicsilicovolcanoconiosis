@@ -35,7 +35,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
 
-/** The sprint toggle, crosshair, rules of servers, item counter, sidebar and chat. */
+/** The sprint toggle, crosshair, known servers, item counter, sidebar and chat. */
 public final class NewFeaturesTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -246,11 +246,11 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		HudItem timers = Modules.HUD.stream().filter(m -> m.id.equals("clock")).findFirst().orElseThrow();
 		timers.enabled.set(true);
 		timers.scale.set(3.0);
-		// The clock is in the corner below the sidebar, so the sidebar moves down to it.
+		// The clock is in the corner above the sidebar, so the sidebar moves up to it.
 		Modules.SIDEBAR_AND_CHAT.settings().forEach(Setting::reset);
 		Modules.SIDEBAR_AND_CHAT.enabled.set(true);
-		Modules.SIDEBAR_AND_CHAT.down.set(40.0);
-		// Wide enough for this box beside the hotbar, and as low as before.
+		Modules.SIDEBAR_AND_CHAT.down.set(-40.0);
+		// Wide enough for this box beside the sidebar, and as low as before.
 		context.getInput().resizeWindow(1280, 480);
 		context.waitFor(mc -> !sidebarShown(), 2400);
 		int[] alone = timers(context);
@@ -258,7 +258,7 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		context.waitFor(mc -> sidebarShown(), 200);
 		int[] next = timers(context), sidebar = sidebar(context);
 		context.takeScreenshot("features-3-timers-and-sidebar");
-		check(alone[2] > sidebar[0] && alone[1] < sidebar[3], "the sidebar at " + Arrays.toString(sidebar) + " is not in the way of the clock at " + Arrays.toString(alone) + ", so this tests nothing");
+		check(alone[2] > sidebar[0] && alone[3] > sidebar[1], "the sidebar at " + Arrays.toString(sidebar) + " is not in the way of the clock at " + Arrays.toString(alone) + ", so this tests nothing");
 		check(next[2] <= sidebar[0] || next[1] >= sidebar[3], "the clock at " + Arrays.toString(next) + " is over the sidebar at " + Arrays.toString(sidebar));
 		run(world, "scoreboard objectives setdisplay sidebar");
 		context.waitTicks(5);
@@ -439,30 +439,22 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		return client;
 	}
 
-	/** Pretends that the test server has Hypixel's address. Nothing goes off there, but the player is told once what its rules do not allow. */
+	/** Pretends that the test server has Hypixel's address. Nothing goes off there, and the client does not talk about rules. */
 	private static void rules(ClientGameTestContext context, TestDedicatedServerContext server) {
 		Modules.SATURATION.enabled.set(true);
 		Modules.SPRINT_TOGGLE.enabled.set(true);
 		Modules.SPRINT_TOGGLE.always.set(true);
-		context.waitTicks(7);
-		check(told(context) == 0, "the player hears of rules on a server that the client does not know");
 		String real = context.computeOnClient(mc -> mc.getCurrentServer().ip);
 		context.runOnClient(mc -> mc.getCurrentServer().ip = "mc.hypixel.net:25565");
 		context.waitTicks(3);
-		check(told(context) == 1, "the player should hear once what the rules of Hypixel do not allow");
-		context.takeScreenshot("features-5-rules");
 		check(Modules.SATURATION.on(), "saturation should stay on");
 		context.getInput().holdKey(o -> o.keyUp);
 		context.waitTicks(20);
 		check(doing(context, server, "sprint"), "always sprint should stay on");
 		context.getInput().releaseKey(o -> o.keyUp);
 		changeLobby(context, server);
-		check(told(context) == 1, "the player heard it again after a change of lobby");
+		check(context.computeOnClient(mc -> messages().stream().noneMatch(m -> m.toString().contains("do not allow"))), "the client talks about the rules of a server");
 		context.runOnClient(mc -> mc.getCurrentServer().ip = real);
-	}
-
-	private static int told(ClientGameTestContext context) {
-		return context.computeOnClient(mc -> (int) messages().stream().filter(m -> m.toString().contains("The rules of Hypixel do not allow: ")).count());
 	}
 
 	/** What a network does to move a player to another of its servers. */

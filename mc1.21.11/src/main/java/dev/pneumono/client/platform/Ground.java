@@ -1,21 +1,20 @@
 package dev.pneumono.client.platform;
 
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.early.Buildings;
+import dev.pneumono.client.early.Lakes;
 import dev.pneumono.client.early.OnlyTheGame;
-import dev.pneumono.client.mixin.BeardifierAccess;
 import dev.pneumono.client.mixin.BlendDensityAccess;
 import dev.pneumono.client.mixin.NoiseAccess;
-import dev.pneumono.client.mixin.NoiseBasedAquiferAccess;
 import dev.pneumono.client.mixin.RangeChoiceAccess;
+import dev.pneumono.client.mixin.ShiftedNoiseAccess;
 import dev.pneumono.core.Range;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Aquifer;
-import net.minecraft.world.level.levelgen.Beardifier;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.NoiseChunk;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.synth.BlendedNoise;
 import org.jspecify.annotations.Nullable;
 
@@ -78,12 +77,37 @@ public final class Ground {
 		/** With fewer layers than before. */
 		void pneumono$makeRoom(int layers, int boxes);
 
+		/** Goes to another box. */
+		void pneumono$select(int layer, int z);
+
 		/** Works out the number for one place in the box. */
 		void pneumono$mix(double x, double y, double z);
+
+		/** The same for all blocks of the box, starting with the highest ones. */
+		void pneumono$mixBlocks(double[] numbers, int width, int height);
+
+		/** What the formula for the ground gets, which the game mixes in another order. The last digits are different. */
+		void pneumono$mixBox(double[] numbers, int width, int height);
+
+		/** The numbers for all corners above each other, on the left or on the right side of the boxes. */
+		double[] pneumono$column(boolean left, int z);
 	}
 
 	public interface Layers {
 		int pneumono$layers();
+	}
+
+	/** What is known about a box before any of its blocks. */
+	public enum Inside {
+		ROCK, ROCK_AND_ORE, AIR,
+		/** No rock, but maybe walls between different water levels. */
+		GAP,
+		MIXED
+	}
+
+	/** The box that the game works out numbers for right now. */
+	public interface Box {
+		void pneumono$add(Buildings buildings, double[] numbers);
 	}
 
 	private enum Kind {
@@ -137,8 +161,8 @@ public final class Ground {
 	/** Nothing if this kind of world is not known well enough. */
 	public static @Nullable Ground of(DensityFunction rock, @Nullable DensityFunction veins, Aquifer water, boolean oldChunksAround) {
 		if (!Modules.FAST_WORLD_LOAD.on() || !OnlyTheGame.MAKES_LAND) return null;
-		if (water instanceof NoiseBasedAquiferAccess known) return new Ground(rock, veins, water, known.pneumono$waterUpTo(), oldChunksAround);
-		return water.getClass().getEnclosingClass() == Aquifer.class ? new Ground(rock, veins, water, Integer.MIN_VALUE, oldChunksAround) : null;
+		if (water instanceof Lakes lakes) return new Ground(rock, veins, water, lakes.waterUpTo(), oldChunksAround);
+		return water.getClass().isAnonymousClass() && water.getClass().getEnclosingClass() == Aquifer.class ? new Ground(rock, veins, water, Integer.MIN_VALUE, oldChunksAround) : null;
 	}
 
 	/** Counts the layers of boxes from the ground up to where the sky starts. Above that there is nothing but air. */
@@ -160,24 +184,37 @@ public final class Ground {
 		return 1;
 	}
 
-	/** What is in the box that starts here, or nothing if every block has to be asked. */
-	public NoiseChunk.@Nullable BlockStateFiller look(int x, int y, int z, int width, int height) {
+	/** What is in the box that starts here. */
+	public Inside inside(int x, int y, int z, int width, int height) {
 		this.x = x;
 		this.y = y;
 		this.z = z;
 		this.width = width;
 		this.height = height;
 		rock.update();
-		if (rock.isAbove(UNCLEAR)) {
-			if (veins != null) {
-				veins.update();
-				if (!veins.isAbove(UNCLEAR - VEIN) || !veins.isNeverAbove(VEIN - UNCLEAR)) return null;
-			}
-			answer.rock = true;
-			return answer;
-		}
+		if (rock.isAbove(UNCLEAR)) return mayHaveOre() ? Inside.ROCK_AND_ORE : Inside.ROCK;
+		if (!rock.isNeverAbove(-UNCLEAR)) return Inside.MIXED;
 		// Farther down, whether there is water or air in a cave depends on the exact number.
-		return rock.isNeverAbove(-UNCLEAR) && y > waterUpTo ? air() : null;
+		return y > waterUpTo ? Inside.AIR : Inside.GAP;
+	}
+
+	/** Whether there may be big ore veins in the box from the last question. */
+	public boolean mayHaveOre() {
+		if (veins == null) return false;
+		veins.update();
+		return !veins.isAbove(UNCLEAR - VEIN) || !veins.isNeverAbove(VEIN - UNCLEAR);
+	}
+
+	/** The answer for all blocks of a box, or nothing if every block has to be asked. */
+	public NoiseChunk.@Nullable BlockStateFiller look(int x, int y, int z, int width, int height) {
+		return switch (inside(x, y, z, width, height)) {
+			case ROCK -> {
+				answer.rock = true;
+				yield answer;
+			}
+			case AIR -> air();
+			default -> null;
+		};
 	}
 
 	public NoiseChunk.BlockStateFiller air() {
@@ -210,10 +247,16 @@ public final class Ground {
 			case LAND -> Range.between(-LAND_NOISE, LAND_NOISE);
 			case OTHER -> {
 				if (part instanceof RangeChoiceAccess choice) yield Range.choice(range(choice.pneumono$number()), choice.pneumono$from(), choice.pneumono$to(), range(choice.pneumono$inside()), range(choice.pneumono$outside()));
-				if (part instanceof Beardifier) yield buildings(((BeardifierAccess) part).pneumono$around());
+				if (part instanceof Buildings.Keeper keeper) yield buildings(keeper.pneumono$buildings());
 				yield corners && part instanceof NoiseAccess noise && noise.pneumono$height() == 0 ? columns(part) : limits(part);
 			}
 		};
+	}
+
+	static boolean isSameAtEveryHeight(DensityFunction part) {
+		return part.minValue() == part.maxValue() || Kind.of(part) == Kind.COLUMN || part instanceof NoiseAccess noise && noise.pneumono$height() == 0
+				|| part instanceof ShiftedNoiseAccess noise && noise.pneumono$height() == 0
+				&& isSameAtEveryHeight(noise.pneumono$shiftX()) && isSameAtEveryHeight(noise.pneumono$shiftY()) && isSameAtEveryHeight(noise.pneumono$shiftZ());
 	}
 
 	/** What the game itself says about a part that is not worth a closer look. It leaves out what can give NaN, such as the islands far out in the End. */
@@ -262,12 +305,12 @@ public final class Ground {
 		return Range.between(low, high);
 	}
 
-	/** Around buildings the game adds and takes away ground. It leaves everything outside of this box alone. */
-	private Range buildings(@Nullable BoundingBox around) {
+	/** Around buildings the game adds and takes away ground. */
+	private Range buildings(Buildings buildings) {
 		return new Range() {
 			@Override
 			public void update() {
-				boolean near = around != null && around.intersects(new BoundingBox(x, y, z, x + width - 1, y + height - 1, z + width - 1));
+				boolean near = buildings.reach(x, y, z, x + width - 1, y + height - 1, z + width - 1);
 				set(near ? Double.NEGATIVE_INFINITY : 0, near ? Double.POSITIVE_INFINITY : 0);
 			}
 		};

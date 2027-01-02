@@ -1,12 +1,15 @@
 package dev.pneumono.client.platform;
 
+import dev.pneumono.client.Modules;
 import dev.pneumono.client.TextOrder;
 import dev.pneumono.core.LeftToRight;
 import dev.pneumono.core.UiScale;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.data.AtlasIds;
@@ -14,14 +17,22 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix3x2f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /** The 2D drawing the client needs, in one shape for every Minecraft version. */
 public final class Draw {
 	private final GuiGraphics graphics;
 	private static final Identifier TOTEM = Identifier.withDefaultNamespace("item/totem_of_undying");
 	private final Font font = Minecraft.getInstance().font;
+
+	/** How high the game draws a player who stands, in blocks. */
+	private static final float CHARACTER = 1.875F;
 
 	private final float scale;
 
@@ -119,6 +130,42 @@ public final class Draw {
 	public void totem(int x, int y, int size) {
 		TextureAtlasSprite totem = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.ITEMS).getSprite(TOTEM);
 		graphics.blit(totem.atlasLocation(), x, y, x + size, y + size, totem.getU0(), totem.getU1(), totem.getV0(), totem.getV1());
+	}
+
+	/**
+	 * A whole player in 3D. The game has one place for this, so only one of them can be on a screen.
+	 *
+	 * @param x    its middle, and the same for y
+	 * @param high from the feet to the top of the head
+	 * @param turn how far it is turned to its left, in degrees, and the same for the head on top of that
+	 * @param tilt how far the viewer looks down on it
+	 * @param down how far it looks down
+	 * @param age  in seconds, for its breath
+	 */
+	public void character(PlayerSkin skin, float x, float y, float high, float turn, float headTurn, float tilt, float down, float age) {
+		Options options = Minecraft.getInstance().options;
+		AvatarRenderState state = new AvatarRenderState();
+		state.entityType = EntityType.PLAYER;
+		state.boundingBoxWidth = 0.6F;
+		state.boundingBoxHeight = CHARACTER;
+		state.eyeHeight = 1.62F;
+		state.skin = skin;
+		state.ageInTicks = age * 20;
+		state.bodyRot = 180 + turn;
+		state.yRot = headTurn;
+		state.xRot = down;
+		state.showHat = options.isModelPartEnabled(PlayerModelPart.HAT);
+		state.showJacket = options.isModelPartEnabled(PlayerModelPart.JACKET);
+		state.showLeftPants = options.isModelPartEnabled(PlayerModelPart.LEFT_PANTS_LEG);
+		state.showRightPants = options.isModelPartEnabled(PlayerModelPart.RIGHT_PANTS_LEG);
+		state.showLeftSleeve = options.isModelPartEnabled(PlayerModelPart.LEFT_SLEEVE);
+		state.showRightSleeve = options.isModelPartEnabled(PlayerModelPart.RIGHT_SLEEVE);
+		state.showCape = Modules.CAPES.on() || options.isModelPartEnabled(PlayerModelPart.CAPE);
+		Quaternionf viewer = new Quaternionf().rotateX((float) Math.toRadians(tilt)), whole = new Quaternionf().rotateZ((float) Math.PI).mul(viewer);
+		// The game takes the place in its own units, whatever the size of this.
+		float unit = graphics.pose().m00(), middleX = unit * x + graphics.pose().m20(), middleY = unit * y + graphics.pose().m21(), side = unit * high;
+		int left = Math.round(middleX - side * 0.5F), top = Math.round(middleY - side * 0.62F);
+		graphics.submitEntityRenderState(state, side / CHARACTER, new Vector3f(0, CHARACTER / 2, 0), whole, viewer, left, top, left + Math.round(side), top + Math.round(side * 1.24F));
 	}
 
 	public void clip(int x1, int y1, int x2, int y2) {

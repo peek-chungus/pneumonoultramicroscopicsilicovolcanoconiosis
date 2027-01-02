@@ -46,6 +46,7 @@ public final class StartTest implements FabricClientGameTest {
 			check(Integer.parseInt(m.group(2)) < 100, "many listed classes are gone, so make the lists again with tools/start_classes.py: " + result);
 		}
 		if ("again".equals(WorldLoadTest.START)) archive();
+		else newInstall();
 		fullSpeed(context);
 		context.runOnClient(mc -> walls());
 		context.runOnClient(mc -> {
@@ -58,6 +59,12 @@ public final class StartTest implements FabricClientGameTest {
 				}
 			}
 		});
+	}
+
+	/** What the game starts with when there are no saved options. */
+	private static void newInstall() {
+		String wanted = PneumonoClient.BASELINE ? "GUI scale 0, FPS limit 120, VSync true" : "GUI scale 3, FPS limit 260, VSync false";
+		check(wanted.equals(OtherMod.startedWith), "a new install starts with " + OtherMod.startedWith);
 	}
 
 	/** All kinds of wall share their shapes, which have to be the ones that the game puts together for each of them. */

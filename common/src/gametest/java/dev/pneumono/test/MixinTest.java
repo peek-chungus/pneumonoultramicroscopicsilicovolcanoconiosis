@@ -4,6 +4,7 @@ import com.google.common.util.concurrent.Uninterruptibles;
 import com.mojang.authlib.GameProfile;
 import de.keksuccino.fancymenu.LogoStandIn;
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.early.OnlyTheGame;
 import dev.pneumono.client.gui.ClientTitleScreen;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.client.visual.Capes;
@@ -12,6 +13,7 @@ import dev.pneumono.core.Setting;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.ChatComponent;
@@ -29,6 +31,7 @@ import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ThrottlingChunkTaskDispatcher;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.entity.player.PlayerSkin;
@@ -54,6 +57,7 @@ public final class MixinTest implements FabricClientGameTest {
 		if (WorldLoadTest.requested()) return;
 		for (Module m : Modules.ALL) m.enabled.set(false);
 		try {
+			changesByOthers();
 			headInText(context, () -> fade(context));
 			messages(context);
 			title(context);
@@ -88,6 +92,13 @@ public final class MixinTest implements FabricClientGameTest {
 			}
 		}
 		if (!problems.isEmpty()) throw new AssertionError(String.join("\n", problems));
+	}
+
+	/** Land is made in our own way only if no other mod changes how the game does it. */
+	private void changesByOthers() {
+		check(!OnlyTheGame.unchanged(Screen.class), "nobody notices that another mod changes the game's screens");
+		check(OnlyTheGame.unchanged(ThrottlingChunkTaskDispatcher.class), "a mod that only reads something counts as one that changes it");
+		if (!FabricLoader.getInstance().isModLoaded("moonrise")) check(OnlyTheGame.MAKES_LAND, "another mod changes how land is made");
 	}
 
 	/** Text can have a player's head in it. After everything is loaded again, drawing the old picture of the skin crashes the game. */

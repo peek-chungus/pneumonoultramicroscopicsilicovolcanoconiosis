@@ -1891,8 +1891,6 @@ net.minecraft.class_372$class_373
 net.minecraft.class_5348$4
 net.minecraft.class_11741$class_11742
 net.minecraft.class_12099
-dev.pneumono.core.ServerRules
-dev.pneumono.core.ServerRules$Rule
 net.caffeinemc.mods.lithium.common.entity.LithiumEntityCollisions$SupportingBlockCollisionShapeProvider
 net.caffeinemc.mods.lithium.common.util.collections.LazyList
 net.caffeinemc.mods.lithium.common.util.collections.LazyList$1

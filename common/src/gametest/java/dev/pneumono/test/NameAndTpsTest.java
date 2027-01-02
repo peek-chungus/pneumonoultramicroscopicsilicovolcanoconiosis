@@ -34,8 +34,9 @@ public final class NameAndTpsTest implements FabricClientGameTest {
 		List<Boolean> before = Modules.ALL.stream().map(m -> m.enabled.get()).toList();
 		context.runOnClient(mc -> reset());
 		String real = context.computeOnClient(mc -> mc.getUser().getName());
-		boolean tps = Modules.HUD.stream().filter(m -> m.id.equals("tps")).findFirst().orElseThrow().on();
-		check(tps, "the TPS are not shown to new players");
+		Module tps = Modules.HUD.stream().filter(m -> m.id.equals("tps")).findFirst().orElseThrow();
+		check(!tps.on(), "the TPS are shown to new players");
+		tps.enabled.set(true);
 		check(!Modules.NAME_CHANGER.on(), "the name changer is on for new players");
 		context.getInput().resizeWindow(1280, 720);
 		try {

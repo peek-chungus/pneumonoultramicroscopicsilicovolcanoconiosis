@@ -43,7 +43,7 @@ import java.util.function.Consumer;
  */
 public final class MenuScreen extends ClientScreen {
 	private enum Tab {
-		FAVORITES("Favorites", "favorites", List.of()), HUD("HUD", "hud", TileOrder.HUD), GAME("Game", "game", TileOrder.GAME), SPEED("Boost", "boost", TileOrder.SPEED), MODS("Mods", "mods", TileOrder.MODS);
+		FAVORITES("Quick access", "favorites", List.of()), HUD("HUD", "hud", TileOrder.HUD), GAME("Game", "game", TileOrder.GAME), SPEED("Boost", "boost", TileOrder.SPEED), MODS("Mods", "mods", TileOrder.MODS);
 
 		private final String label;
 		/** One of the pictures in icons.txt. */
@@ -266,19 +266,19 @@ public final class MenuScreen extends ClientScreen {
 		return (int) Math.ceil(Paint.width(t.label, Shapes.TEXT, false, dots())) + (picture ? 2 * TAB_SIDE + TAB_ICON + TAB_BETWEEN : 14);
 	}
 
-	/** The buttons of the open tab, or while searching, of any tab where they match. */
+	/** The buttons of the open tab. */
 	private void tileFooter() {
-		Action move = new Action("Move things around", "edit hud editor layout position drag", () -> Game.setScreen(new HudEditorScreen(this)));
-		Action presets = new Action("Presets", "share friend code layout", () -> Game.setScreen(new HudPresetScreen(this)));
-		Action theme = new Action("Theme", "color colour dark light mode", () -> openSettings(Modules.LOOK));
-		Action tune = new Action("Auto-tune", "more fps boost low-end mode graphics", () -> Game.setScreen(new TuneScreen(this)));
-		Action benchmark = new Action("Benchmark", "more fps test framerate", this::startBenchmark);
-		Action shots = new Action("Screenshots", "pictures gallery viewer camera see all", () -> Game.setScreen(new ScreenshotScreen(this)));
-		Action allOff = new Action("All off", "disable everything", () -> changeAll(m -> {
+		Action move = new Action("Move things around", () -> Game.setScreen(new HudEditorScreen(this)));
+		Action presets = new Action("Presets", () -> Game.setScreen(new HudPresetScreen(this)));
+		Action theme = new Action("Theme", () -> openSettings(Modules.LOOK));
+		Action tune = new Action("Auto-tune", () -> Game.setScreen(new TuneScreen(this)));
+		Action benchmark = new Action("Benchmark", this::startBenchmark);
+		Action shots = new Action("Screenshots", () -> Game.setScreen(new ScreenshotScreen(this)));
+		Action allOff = new Action("All off", () -> changeAll(m -> {
 			// A part without a tile could not be switched on again.
 			if (m.hasTile()) m.enabled.set(false);
 		}));
-		Action resetAll = new Action("Reset all", "default restore", () -> changeAll(m -> {
+		Action resetAll = new Action("Reset all", () -> changeAll(m -> {
 			m.enabled.reset();
 			Snapshot.reset(m);
 		}));
@@ -286,21 +286,21 @@ public final class MenuScreen extends ClientScreen {
 			footer(List.of(benchmark), List.of());
 			return;
 		}
-		// Found by the same words as what it takes back, so it is there right after a click on one of those.
-		Action undo = new Action("Undo", allOff.label + " " + allOff.words + " " + resetAll.label + " " + resetAll.words, () -> {
+		Action undo = new Action("Undo", () -> {
 			UNDOS.pop().restore();
 			changePage();
 		});
 		List<Action> everything = UNDOS.isEmpty() ? List.of(allOff, resetAll) : List.of(undo, allOff, resetAll);
 		List<Action> right = new ArrayList<>(List.of(shots));
 		if (!search.getValue().isBlank()) {
-			footer(found(List.of(move, presets, theme, tune, benchmark, shots)), found(everything));
+			// Only what every tab has, so that nothing down there changes while the player types.
+			footer(List.of(move), List.of(shots));
 			return;
 		}
 		// Moving things around is what players come back for, so it has the same place everywhere. The screenshots are at the other end.
 		switch (tab) {
 			case FAVORITES -> {
-				right.add(new Action("Done", "", this::onClose));
+				right.add(new Action("Done", this::onClose));
 				footer(List.of(move, tune), right);
 			}
 			case HUD -> footer(List.of(move, presets), right);
@@ -311,10 +311,6 @@ public final class MenuScreen extends ClientScreen {
 			case SPEED -> footer(List.of(move, tune, benchmark), right);
 			case MODS -> footer(List.of(move), right);
 		}
-	}
-
-	private List<Action> found(List<Action> actions) {
-		return actions.stream().filter(a -> Search.matches(a.label + " " + a.words, search.getValue())).toList();
 	}
 
 	private void changeAll(Consumer<Module> change) {
@@ -354,16 +350,17 @@ public final class MenuScreen extends ClientScreen {
 		for (Setting<?> s : m.settings()) if (s instanceof Setting.Text text) addTextBox(text);
 		placeRows();
 		List<Action> actions = new ArrayList<>();
-		if (m == Modules.FOG && minecraft.level != null) actions.add(new Action("Edit in world", "", () -> Game.setScreen(new FogEditorScreen(this))));
-		if (m.category == Module.Category.HUD || m == Modules.SPRINT_TOGGLE) actions.add(new Action("Move things around", "", () -> Game.setScreen(new HudEditorScreen(this))));
-		if (m == Modules.ANTI_DROP && minecraft.player != null) actions.add(new Action("Pick items", "", () -> Game.setScreen(new AntiDropScreen(this))));
-		if (m == Modules.SCREENSHOTS) actions.add(new Action("See all", "", () -> Game.setScreen(new ScreenshotScreen(this))));
+		if (m == Modules.FOG && minecraft.level != null) actions.add(new Action("Edit in world", () -> Game.setScreen(new FogEditorScreen(this))));
+		if (m.category == Module.Category.HUD || m == Modules.SPRINT_TOGGLE) actions.add(new Action("Move things around", () -> Game.setScreen(new HudEditorScreen(this))));
+		if (m == Modules.ANTI_DROP && minecraft.player != null) actions.add(new Action("Pick items", () -> Game.setScreen(new AntiDropScreen(this))));
+		if (m == Modules.SCREENSHOTS) actions.add(new Action("See all", () -> Game.setScreen(new ScreenshotScreen(this))));
+		if (m == Modules.SKINS) actions.add(new Action("Change skin", () -> Game.setScreen(new SkinScreen(this))));
 		KeyMapping key = keyOf(m);
-		if (key != null) actions.add(new Action("Key: " + (key.isUnbound() ? "none" : key.getTranslatedKeyMessage().getString()), "", () -> {
+		if (key != null) actions.add(new Action("Key: " + (key.isUnbound() ? "none" : key.getTranslatedKeyMessage().getString()), () -> {
 			waitingFor = key;
 			message = PICK;
 		}));
-		footer(PneumonoClient.BASELINE ? List.of() : actions, m.settings().isEmpty() ? List.of() : List.of(new Action("Reset", "", () -> {
+		footer(PneumonoClient.BASELINE ? List.of() : actions, m.settings().isEmpty() ? List.of() : List.of(new Action("Reset", () -> {
 			// Also what it shows of another feature.
 			m.shownSettings().forEach(Setting::reset);
 			Snapshot.reset(m);
@@ -383,7 +380,7 @@ public final class MenuScreen extends ClientScreen {
 
 	/** The key that belongs to a feature and that the player can pick in its settings, or null. */
 	private static KeyMapping keyOf(Module m) {
-		return m == Modules.ZOOM ? null : OwnKeys.of(m); // That one is picked on the Favorites tab.
+		return m == Modules.ZOOM ? null : OwnKeys.of(m); // That one is picked on the Quick access tab.
 	}
 
 	private void bindOpen(InputConstants.Key key) {
@@ -418,26 +415,29 @@ public final class MenuScreen extends ClientScreen {
 		return -1;
 	}
 
-	/** The words are for the search, next to the label. */
-	private record Action(String label, String words, Runnable run) {}
+	private record Action(String label, Runnable run) {}
 
 	/** Buttons that change a lot at once go on the right, away from where the mouse often is. */
 	private void footer(List<Action> left, List<Action> right) {
 		footer.forEach(this::removeWidget);
 		footer.clear();
-		int x = left() + PAD;
-		for (Action action : left) x = footerButton(action, x);
+		int x = left() + PAD, needed = -GAP, count = left.size() + right.size();
+		for (Action action : left) needed += footerWidth(action) + GAP;
+		for (Action action : right) needed += footerWidth(action) + GAP;
+		// In a tiny window they have less space around their texts, and do not cover each other.
+		int less = count == 0 ? 0 : Math.ceilDiv(Math.max(0, needed - (right() - PAD - x)), count);
+		for (Action action : left) x = footerButton(action, x, less);
 		x = right() - PAD + GAP;
-		for (Action action : right) x -= footerWidth(action) + GAP;
-		for (Action action : right) x = footerButton(action, x);
+		for (Action action : right) x -= footerWidth(action) - less + GAP;
+		for (Action action : right) x = footerButton(action, x, less);
 	}
 
 	private int footerWidth(Action action) {
 		return (int) Math.ceil(ButtonLook.Kind.PLAIN.width(action.label, FOOTER_BUTTON, dots()));
 	}
 
-	private int footerButton(Action action, int x) {
-		int w = footerWidth(action);
+	private int footerButton(Action action, int x, int less) {
+		int w = footerWidth(action) - less;
 		Button button = Button.builder(Component.literal(action.label), b -> action.run.run()).bounds(x, footerTop(), w, FOOTER_BUTTON).build();
 		// The one that closes this, for who does not know another way.
 		if (action.label.equals("Done")) ButtonLook.set(button, new ButtonLook(ButtonLook.Kind.MAIN, null, null));
@@ -519,7 +519,7 @@ public final class MenuScreen extends ClientScreen {
 	}
 
 	static boolean hasSettings(Module m) {
-		return !m.settings().isEmpty() || m == Modules.ANTI_DROP || (m == Modules.ARMOR || m == PackMods.SKINS || m == PackMods.TOTEMS || m == PackMods.SHULKERS || m == PackMods.SHIELDS) && m.hasTile() || m == Modules.SHADERS && Modules.SHADERS.loaded();
+		return !m.settings().isEmpty() || m == Modules.ANTI_DROP || (m == Modules.ARMOR || m == PackMods.SKINS || m == PackMods.TOTEMS || m == PackMods.SHULKERS || m == PackMods.SHIELDS || m == PackMods.SHIELD_FIXES) && m.hasTile() || m == Modules.SHADERS && Modules.SHADERS.loaded();
 	}
 
 	void openSettings(Module m) {
@@ -531,7 +531,7 @@ public final class MenuScreen extends ClientScreen {
 			Game.setScreen(Modules.ARMOR.screen(this));
 			return;
 		}
-		if (m instanceof OtherMod mod) {
+		if (m instanceof OtherMod mod && mod.settings().isEmpty()) {
 			Game.setScreen(mod.screen(this));
 			return;
 		}
@@ -642,7 +642,7 @@ public final class MenuScreen extends ClientScreen {
 			drawTile(paint, theme, tile, sink, light(tile.module, lit), dotsChosen || tile.dots != null && tile.dots.isMouseOver(mouseX, mouseY));
 			if (hover || chosen == null && lit) chosen = tile.module;
 		}
-		if (tiles.isEmpty()) paint.centered(footer.isEmpty() ? "Nothing found" : "See the buttons below", width / 2F, bodyTop() + body / 2F, Shapes.TEXT, false, theme.dim);
+		if (tiles.isEmpty()) paint.centered(!search.getValue().isBlank() ? "Nothing found" : "See the buttons below", width / 2F, bodyTop() + body / 2F, Shapes.TEXT, false, theme.dim);
 		paint.fade(1);
 		scrollBar(paint, theme, tileRows.size(), rows);
 		String help = footerHelp(mouseX, mouseY);
@@ -833,7 +833,7 @@ public final class MenuScreen extends ClientScreen {
 			return m.description + ". Pick them with /antidrop or in the settings" + (key.isUnbound() ? "" : ", and hold " + key.getTranslatedKeyMessage().getString() + " to drop one anyway");
 		}
 		if (m != Modules.ZOOM) return m.description;
-		if (PneumonoClient.ZOOM_KEY.isUnbound()) return "Has no key yet. Pick one on the Favorites tab";
+		if (PneumonoClient.ZOOM_KEY.isUnbound()) return "Has no key yet. Pick one on the Quick access tab";
 		String key = PneumonoClient.ZOOM_KEY.getTranslatedKeyMessage().getString();
 		if (ZoomState.takenBy() == null) return "Hold " + key + " to look closer";
 		return "Another mod already zooms with " + key + ". To use this zoom, give one of them another key in the game's Controls";
@@ -917,7 +917,11 @@ public final class MenuScreen extends ClientScreen {
 		}
 		if (super.clicked(event, doubleClick)) {
 			// A clicked tile would keep the keyboard, and Space would switch it back.
-			if (open == null && Game.screen() == this) setFocused(search);
+			if (open == null && Game.screen() == this) {
+				// The mouse often moves a little before the button is up. That is no drag over the letters in the search box.
+				if (getFocused() != search) setDragging(false);
+				setFocused(search);
+			}
 			return true;
 		}
 		if (open == null && event.x() >= searchLeft() && event.x() < right() - PAD && event.y() >= top() + 7 && event.y() < bodyTop() - 6) {

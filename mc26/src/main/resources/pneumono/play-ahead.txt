@@ -2146,8 +2146,6 @@ it.unimi.dsi.fastutil.objects.AbstractReference2IntSortedMap
 it.unimi.dsi.fastutil.objects.Reference2IntLinkedOpenHashMap
 it.unimi.dsi.fastutil.objects.Reference2IntSortedMap$FastSortedEntrySet
 net.minecraft.client.renderer.state.level.QuadParticleRenderState
-dev.pneumono.core.ServerRules
-dev.pneumono.core.ServerRules$Rule
 net.minecraft.world.phys.shapes.PositionCollisionContext
 dev.pneumono.client.platform.EmptyAir
 it.unimi.dsi.fastutil.longs.Long2BooleanFunction

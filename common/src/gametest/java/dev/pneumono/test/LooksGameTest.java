@@ -143,6 +143,9 @@ public final class LooksGameTest implements FabricClientGameTest {
 	/** An invite to a Realm and news about them are shown at our button for Realms, as the game's own title screen does it. */
 	private static void realmsNews(ClientGameTestContext context) {
 		Modules.LOOK.moving.set(false);
+		// The character can wear a moving cape.
+		boolean character = Modules.SKINS.on();
+		context.runOnClient(mc -> Modules.SKINS.enabled.set(false));
 		context.setScreen(TitleScreen::new);
 		context.waitTicks(3);
 		BufferedImage without = Pictures.take(context, "looks-title-no-realms-news");
@@ -151,6 +154,7 @@ public final class LooksGameTest implements FabricClientGameTest {
 		BufferedImage with = Pictures.take(context, "looks-title-realms-news");
 		realmsNews(context, false);
 		Modules.LOOK.moving.reset();
+		context.runOnClient(mc -> Modules.SKINS.enabled.set(character));
 		context.setScreen(TitleScreen::new);
 
 		Rectangle changed = new Rectangle(-1, -1);

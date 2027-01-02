@@ -9,7 +9,7 @@ import dev.pneumono.core.Setting;
 
 /** Mixes each frame of the world with the ones before it. The HUD and menus are drawn later and stay sharp. */
 public final class MotionBlur extends Module {
-	public final Setting.Num strength = add(new Setting.Num("strength", "Strength (%)", 50, 5, 90, 5));
+	public final Setting.Num strength = add(new Setting.Num("strength", "Strength (%)", 15, 5, 90, 5));
 
 	private final BlurPass pass = new BlurPass();
 	private long last;

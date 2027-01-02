@@ -9,7 +9,7 @@ claims here until they have been measured against normal Minecraft.
 ## Features
 
 - First start: Auto-tune says what suits your PC and changes nothing unless you say yes. After that comes one page with the settings
-  nearly everyone changes, Minecraft's own on one side and the client's on the other. It stays the first tab, Favorites, of the menu
+  nearly everyone changes, Minecraft's own on one side and the client's on the other. It stays the first tab, Quick access, of the menu
 - One menu for everything (Right Shift): a tile for each feature that glows while it is on, a tab with the mods that come along, search by typing, and a drag-and-drop HUD editor
 - Its own title screen, with a landscape of blocks and a volcano that throws sparks. Five themes change its time of day and
   recolor every menu. Minecraft's own menus outside of a world get the same rounded look and background, and the Right Shift key opens the
@@ -26,7 +26,7 @@ claims here until they have been measured against normal Minecraft.
   - [Shield Fixes](https://modrinth.com/mod/complete-shield-fixes) (only 1.21.11) and [Shield Statuses](https://modrinth.com/mod/shield-statuses), which colors shields by whether they are up or broken
   - [Combat Hitboxes+](https://modrinth.com/mod/combat-hitboxes-plus), [Totem Counter](https://modrinth.com/mod/totemcounter), [Shulker Box Tooltip](https://modrinth.com/mod/shulkerboxtooltip),
     [Status Effect Timer](https://modrinth.com/mod/statuseffecttimer) and [3D Skin Layers](https://modrinth.com/mod/3dskinlayers)
-- Zoom (pick a key on the Favorites tab, scroll to change), fullbright, block outline color, your own crosshair (also in a color that changes with what is behind it, like Minecraft's), sprint and sneak toggle, always sprint
+- Zoom (pick a key on the Quick access tab, scroll to change), fullbright, block outline color, your own crosshair (also in a color that changes with what is behind it, like Minecraft's), sprint and sneak toggle, always sprint
 - Clear view, the small changes many people get from a texture pack, in one tile: low fire, no explosion particles, a smaller totem animation, smaller totem particles, and a smaller shield and sword in your hand. No explosion sounds and no particles at all are there too, off until you want them. Each can be picked on its own, and the rest of the game looks as always
 - Freelook (Left Alt) to look around while your character keeps facing the same way, and Freecam (F6) to fly the camera away while
   your character stays where it is. Both are off until you turn them on. They only move your own view: the server gets what it gets
@@ -38,8 +38,8 @@ claims here until they have been measured against normal Minecraft.
 - Screenshots: F2 plays a short sound and shows the picture in the corner instead of a line in chat. F9 opens a menu with all of them: look at them large, copy, favorite and delete
 - Anti-drop, off until you switch it on in the Mods tab: pick items with `/antidrop`, and they can't be dropped by accident. Hold Z to
   drop one anyway
-- A line in chat when you join Hypixel, MCC Island, DonutSMP or PikaNetwork with something on that their rules do not allow. It stays on until you turn it off
 - Motion blur that lasts equally long at any FPS, no fog in the distance (and in the Nether, a setting if you use Sodium), a live fog editor, and six moving capes that only you can see
+- Change your skin inside the game: add skins from a file, a link or a player's name, keep them in a collection, and wear one with a click. Your character stands on the title screen
 - Less input delay: the mouse is read again right before each frame is drawn. On 1.21.11 without VulkanMod, fewer finished frames wait in line too
 - Smooth motion: movement is drawn at the exact time of each frame, not rounded to a millisecond
 - Fewer freezes: gets menus, blocks, mobs and shaders ready while you are on the title screen, not the moment you first need them.
@@ -68,7 +68,7 @@ It has no combat or movement cheats, and it adds no network packets of its own. 
 it is there, also while it is switched off. Marlow's Crystal Optimizer, Consumable Optimizer and Shield Statuses tell them too, but only
 while you have them on. Servers can switch these three off for you, and the client obeys. Some servers do not allow crystal or anchor optimizers, hitboxes, showing saturation,
 fullbright, Freelook, Freecam, seeing without fog or sprinting without a key, and many do not allow auto clickers. All but No fog
-and saturation are off by default. The client does not turn anything off by itself on a server, so read the rules of the one you play on: you can be
+and saturation are off by default. The client does not turn anything off by itself on a server, and it does not warn you, so read the rules of the one you play on: you can be
 banned for these. The auto clicker sends what a click of your own sends, once per game tick at most. It waits while a player is in front of you, and its random pauses are no protection from a ban.
 
 ## Install (Windows)
@@ -128,6 +128,8 @@ started and joined a server. With what the updater downloads, this is everything
 | `raw.githubusercontent.com` | Once while you play, and at some starts | Our client looks for a new version of itself. It only downloads a small file and sends nothing about you |
 | `cdn.modrinth.com` and `github.com` | At the first start and when there is an update | The updater downloads the mods and our client |
 | `api.modrinth.com` | At every start of the `1.21.11` pack | VulkanMod looks for a new version of itself. It sends your Minecraft version |
+| `api.minecraftservices.com` | When you press "Wear this skin" | The skin goes to Mojang with your sign-in, as on minecraft.net. The sign-in goes nowhere else and is never saved |
+| Mojang's servers, or the site of your link | When you add a skin by a player's name or by a link, and once when you first open the Skins screen, for your own skin | The picture is downloaded. Nothing about you is sent |
 
 Our launcher connects to these, and starts Prism Launcher, which gets Minecraft and signs you in:
 

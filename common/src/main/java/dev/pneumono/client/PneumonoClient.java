@@ -12,6 +12,7 @@ import dev.pneumono.client.gui.Scenery;
 import dev.pneumono.client.gui.ScreenshotPopup;
 import dev.pneumono.client.gui.ScreenshotScreen;
 import dev.pneumono.client.shots.ShotPictures;
+import dev.pneumono.client.skin.SkinPictures;
 import dev.pneumono.client.hud.HudRenderer;
 import dev.pneumono.client.hud.TextHuds;
 import dev.pneumono.client.start.FullSpeed;
@@ -110,7 +111,6 @@ public final class PneumonoClient implements ClientModInitializer {
 			Benchmark.tick(minecraft);
 			EarlyWorld.tick();
 			Modules.FEWER_FREEZES.tick(minecraft);
-			ServerNotice.tick(minecraft);
 			Modules.SPRINT_TOGGLE.tick(minecraft);
 			Modules.AUTO_CLICKER.tick(minecraft);
 			Modules.ANTI_DROP.tick(minecraft);
@@ -123,6 +123,7 @@ public final class PneumonoClient implements ClientModInitializer {
 			saveOpenMenu();
 			if (minecraft.level != null && Game.screen() == null) Scenery.SHARED.release();
 			ShotPictures.tick();
+			SkinPictures.tick();
 			while (SCREENSHOTS_KEY.consumeClick()) {
 				if (Modules.SCREENSHOTS.on() && Game.screen() == null && OwnKeys.takenBy(SCREENSHOTS_KEY) == null) Game.setScreen(new ScreenshotScreen(null));
 			}

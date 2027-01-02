@@ -41,7 +41,7 @@ the tick. Do not add anything that plays for the user or shows what the game hid
   own attack or use key once in a while. The owner also asked for its random range, a plain setting around the pause that is 0 at
   first. More than that is not allowed: it must not aim, pick targets, copy how people click, or do anything because of an anticheat.
 - Freecam (`OwnCamera`) is off by default. The owner asked for it "without restrictions" (2026-12-30), so it also works on servers and
-  goes through blocks there. It must say once that many servers do not allow it, and never hide from a server or an anticheat.
+  goes through blocks there. Its description says that many servers do not allow it, and it must never hide from a server or an anticheat.
 - The packs have the mod AppleSkin, which announces `appleskin:saturation`, `appleskin:exhaustion` and `appleskin:natural_regeneration`
   to every server, also while the player has it switched off. The owner decided that (2026-12-31). They were told that Hypixel sees it
   too, and that it shows saturation there although the rules do not clearly allow it. The mod only receives on these channels. The packet
@@ -53,7 +53,8 @@ the tick. Do not add anything that plays for the user or shows what the game hid
   them. A server that switches one off is obeyed, never worked around.
 
 The client does not switch features off on servers whose rules do not allow them. The owner decided that (2026-12-30) and had the
-"Server lock" that did so removed. It only tells the player, once per join (`ServerNotice`, with the rules in `ServerRules`).
+"Server lock" that did so removed. It does not warn in chat about the rules of servers either. It did until the owner had those lines
+removed (2027-01-02). The descriptions in the menu still say which features many servers do not allow.
 
 **Before the title screen**
 
