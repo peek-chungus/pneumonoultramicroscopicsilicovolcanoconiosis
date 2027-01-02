@@ -83,10 +83,18 @@ fn page(app: &App, path: &str) -> Answer {
 	if let Some(logo) = path.strip_prefix("logo/") {
 		let parts: Vec<String> = logo.split('/').map(decoded).collect();
 		let [game, place, file] = parts.as_slice() else { return nothing() };
-		return app.logo(game, place, file).map_or_else(nothing, |picture| Answer { status: 200, headers: vec![("Content-Type", "image/png"), ("Cache-Control", "no-cache")], body: picture.into() });
+		return app.logo(game, place, file).map_or_else(nothing, |picture| Answer {
+			status: 200,
+			headers: vec![("Content-Type", "image/png"), ("Cache-Control", "no-cache")],
+			body: picture.into(),
+		});
 	}
 	let Some(&(_, kind, body)) = PAGES.iter().find(|(name, _, _)| *name == path) else { return nothing() };
-	Answer { status: 200, headers: vec![("Content-Type", kind), ("Content-Security-Policy", RULES), ("X-Content-Type-Options", "nosniff"), ("Cache-Control", "no-cache")], body: body.into() }
+	Answer {
+		status: 200,
+		headers: vec![("Content-Type", kind), ("Content-Security-Policy", RULES), ("X-Content-Type-Options", "nosniff"), ("Cache-Control", "no-cache")],
+		body: body.into(),
+	}
 }
 
 fn call(app: &Arc<App>, name: &str, values: Values) -> Result<Value> {

@@ -83,7 +83,9 @@ impl App {
 	/// Copies everything from another game into one of ours, while the pages show how far that is.
 	pub fn bring(self: &Arc<App>, game: &str, folder: &str) -> Result<()> {
 		let own = self.own(game)?;
-		let Some(other) = self.others(game)?.into_iter().find(|other| other.folder == Path::new(folder)) else { return problem("This game is not there any more.") };
+		let Some(other) = self.others(game)?.into_iter().find(|other| other.folder == Path::new(folder)) else {
+			return problem("This game is not there any more.");
+		};
 		let free = self.work("Copying", "Nothing was copied", move |app| {
 			if app.is_open(app.catalog.game(&own.game)?) {
 				return problem(format!("Minecraft {} is open. Close it, then try again.", own.game));
@@ -126,7 +128,12 @@ impl Copy<'_> {
 		let mut worlds: Vec<PathBuf> = worlds.into_iter().filter_map(inside).collect();
 		// The ones that can keep their names come first, so that nobody else gets those.
 		worlds.sort_by_key(|world| to.folder.join(world).exists());
-		let packs = PACKS.into_iter().flat_map(|kind| files::inside(&from.folder.join(kind))).filter_map(inside).filter(|pack| !to.folder.join(pack).exists()).collect();
+		let packs = PACKS
+			.into_iter()
+			.flat_map(|kind| files::inside(&from.folder.join(kind)))
+			.filter_map(inside)
+			.filter(|pack| !to.folder.join(pack).exists())
+			.collect();
 		let there = |file: &&str| from.folder.join(file).exists();
 		let client: &[&str] = if from.minecraft.as_ref() == Some(&to.game) && there(&CLIENT[0]) { &[CONFIG] } else { &CLIENT };
 		let settings = SETTINGS.iter().chain(client).filter(|file| there(file)).map(PathBuf::from).collect();
@@ -182,7 +189,10 @@ impl Copy<'_> {
 			}
 		};
 		let _ = fs::remove_dir_all(new);
-		self.files.iter().try_for_each(&mut copy).or_else(|error| if error.kind() == ErrorKind::Interrupted { problem(STOPPED) } else { Err(error).doing("Could not copy the files") })
+		self.files
+			.iter()
+			.try_for_each(&mut copy)
+			.or_else(|error| if error.kind() == ErrorKind::Interrupted { problem(STOPPED) } else { Err(error).doing("Could not copy the files") })
 	}
 
 	/// Puts what is copied into the game's folder.
@@ -262,12 +272,29 @@ mod tests {
 	fn copies_everything_and_loses_nothing() {
 		let folder = Folder::new("bring");
 		let (old, new, here, removed) = (folder.0.join("old"), folder.0.join("new"), folder.0.join("games/26.4.1"), folder.0.join("removed"));
-		game(&old, &[
-			("saves/World/level.dat", "old"), ("saves/World/region/r.0.0.mca", "chunks"), ("saves/World/session.lock", "x"), ("saves/World (2)/level.dat", "old 2"),
-			("saves/not a world.txt", "x"), ("options.txt", "fov:1"), ("servers.dat", "servers"), ("resourcepacks/Blue.zip", "blue"), ("resourcepacks/Red/pack.mcmeta", "red"),
-			("shaderpacks/Sun.zip", "sun"), ("shaderpacks/Sun.zip.txt", "settings"), ("config/pneumono.json", "client"), ("config/sodium-options.json", "sodium"), ("mods/a.jar", "x"),
-		]);
-		game(&here, &[("saves/World/level.dat", "here"), ("options.txt", "fov:0"), ("resourcepacks/Blue.zip", "other blue"), ("config/iris.properties", "a=b")]);
+		game(
+			&old,
+			&[
+				("saves/World/level.dat", "old"),
+				("saves/World/region/r.0.0.mca", "chunks"),
+				("saves/World/session.lock", "x"),
+				("saves/World (2)/level.dat", "old 2"),
+				("saves/not a world.txt", "x"),
+				("options.txt", "fov:1"),
+				("servers.dat", "servers"),
+				("resourcepacks/Blue.zip", "blue"),
+				("resourcepacks/Red/pack.mcmeta", "red"),
+				("shaderpacks/Sun.zip", "sun"),
+				("shaderpacks/Sun.zip.txt", "settings"),
+				("config/pneumono.json", "client"),
+				("config/sodium-options.json", "sodium"),
+				("mods/a.jar", "x"),
+			],
+		);
+		game(
+			&here,
+			&[("saves/World/level.dat", "here"), ("options.txt", "fov:0"), ("resourcepacks/Blue.zip", "other blue"), ("config/iris.properties", "a=b")],
+		);
 		let own = Own { game: "26.4.1".to_owned(), format: 104, folder: here.clone(), removed: removed.clone() };
 		let other = |minecraft: &str| Other::new("Old".to_owned(), "Prism Launcher", Some(minecraft.to_owned()), old.clone()).unwrap();
 		assert_eq!(other("26.4.1").worlds, 2);
@@ -279,10 +306,22 @@ mod tests {
 		copy.put(&new).unwrap();
 		assert_eq!(copy.about().text, "Copied 2 worlds, 3 packs and your settings into 26.4.1. The game they came from still has its own.");
 		for (file, there) in [
-			("saves/World/level.dat", "here"), ("saves/World (2)/level.dat", "old 2"), ("saves/World (3)/level.dat", "old"), ("saves/World (3)/region/r.0.0.mca", "chunks"),
-			("saves/World (3)/session.lock", "nothing"), ("saves/not a world.txt", "nothing"), ("options.txt", "fov:1"), ("servers.dat", "servers"),
-			("resourcepacks/Blue.zip", "other blue"), ("resourcepacks/Red/pack.mcmeta", "red"), ("shaderpacks/Sun.zip", "sun"), ("shaderpacks/Sun.zip.txt", "settings"),
-			("config/pneumono.json", "client"), ("config/sodium-options.json", "sodium"), ("config/iris.properties", "nothing"), ("mods/a.jar", "nothing"),
+			("saves/World/level.dat", "here"),
+			("saves/World (2)/level.dat", "old 2"),
+			("saves/World (3)/level.dat", "old"),
+			("saves/World (3)/region/r.0.0.mca", "chunks"),
+			("saves/World (3)/session.lock", "nothing"),
+			("saves/not a world.txt", "nothing"),
+			("options.txt", "fov:1"),
+			("servers.dat", "servers"),
+			("resourcepacks/Blue.zip", "other blue"),
+			("resourcepacks/Red/pack.mcmeta", "red"),
+			("shaderpacks/Sun.zip", "sun"),
+			("shaderpacks/Sun.zip.txt", "settings"),
+			("config/pneumono.json", "client"),
+			("config/sodium-options.json", "sodium"),
+			("config/iris.properties", "nothing"),
+			("mods/a.jar", "nothing"),
 		] {
 			assert_eq!(text(&here, file), there, "{file}");
 		}
@@ -296,7 +335,10 @@ mod tests {
 		assert!(copy.packs.is_empty() && copy.settings.iter().any(|file| file.ends_with("pneumono.json")) && !copy.settings.contains(&PathBuf::from(CONFIG)));
 		copy.run(&new, &Unwatched).unwrap();
 		copy.put(&new).unwrap();
-		assert_eq!((text(&removed, "26.4.1/settings/options.txt"), text(&removed, "26.4.1/settings/options.txt (2)")), ("fov:0".to_owned(), "fov:1".to_owned()));
+		assert_eq!(
+			(text(&removed, "26.4.1/settings/options.txt"), text(&removed, "26.4.1/settings/options.txt (2)")),
+			("fov:0".to_owned(), "fov:1".to_owned())
+		);
 		assert_eq!(text(&here, "config/sodium-options.json"), "sodium");
 	}
 

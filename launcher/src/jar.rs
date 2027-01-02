@@ -128,7 +128,8 @@ impl Pack {
 
 	/// Whether it is made for a game with this format. A format is one number or, since 1.21.9, also two: [104, 1].
 	pub fn fits(&self, format: u64) -> bool {
-		let number = |value: &Value, minor| value.as_u64().map(|major| (major, minor)).or_else(|| Some((value[0].as_u64()?, value[1].as_u64().unwrap_or(minor))));
+		let number =
+			|value: &Value, minor| value.as_u64().map(|major| (major, minor)).or_else(|| Some((value[0].as_u64()?, value[1].as_u64().unwrap_or(minor))));
 		let range = |least: &Value, most: &Value| Some((number(least, 0)?, number(most, u64::MAX)?));
 		let (several, one) = (&self.0["supported_formats"], &self.0["pack_format"]);
 		let range = range(&self.0["min_format"], &self.0["max_format"])
@@ -170,12 +171,15 @@ impl About {
 	/// Which versions of Minecraft it is for, if this is not one of them.
 	pub fn other_minecraft(&self, minecraft: &str) -> Option<String> {
 		let wanted = texts(self.depends.get("minecraft")?);
-		(!wanted.is_empty() && wanted.iter().all(|one| fits(one, minecraft) == Some(false))).then(|| wanted.iter().map(|one| spoken(one)).collect::<Vec<_>>().join(" or "))
+		(!wanted.is_empty() && wanted.iter().all(|one| fits(one, minecraft) == Some(false)))
+			.then(|| wanted.iter().map(|one| spoken(one)).collect::<Vec<_>>().join(" or "))
 	}
 
 	/// Whether one of the two says that it can't run together with the other one.
 	pub fn refuses(&self, other: &About) -> bool {
-		let breaks = |one: &About, other: &About| one.breaks.get(&other.id).is_some_and(|wanted| texts(wanted).iter().any(|wanted| fits(wanted, &other.version) == Some(true)));
+		let breaks = |one: &About, other: &About| {
+			one.breaks.get(&other.id).is_some_and(|wanted| texts(wanted).iter().any(|wanted| fits(wanted, &other.version) == Some(true)))
+		};
 		breaks(self, other) || breaks(other, self)
 	}
 
@@ -343,8 +347,16 @@ pub mod tests {
 			assert_eq!(fits(wanted, minecraft), Some(answer), "{wanted} for {minecraft}");
 		}
 		assert_eq!(fits("25w14a", "26.4.1"), None);
-		assert_eq!([">=26.4-", ">1.21.10 <26.1.0", "1.20.x", "~1.20.1"].map(spoken), ["26.4 or newer", "newer than 1.21.10, but older than 26.1.0", "1.20", "1.20.1"]);
-		for (wanted, version, answer) in [("<0.8", "0.8.15+mc1.21.11", false), ("<=0.8.15", "0.8.15+mc1.21.11", true), (">=0.9.4", "0.9.4-beta.2+mc26.4", false), ("<0.9.4", "0.9.4-beta.2", true)] {
+		assert_eq!(
+			[">=26.4-", ">1.21.10 <26.1.0", "1.20.x", "~1.20.1"].map(spoken),
+			["26.4 or newer", "newer than 1.21.10, but older than 26.1.0", "1.20", "1.20.1"]
+		);
+		for (wanted, version, answer) in [
+			("<0.8", "0.8.15+mc1.21.11", false),
+			("<=0.8.15", "0.8.15+mc1.21.11", true),
+			(">=0.9.4", "0.9.4-beta.2+mc26.4", false),
+			("<0.9.4", "0.9.4-beta.2", true),
+		] {
 			assert_eq!(fits(wanted, version), Some(answer), "{wanted} for {version}");
 		}
 	}
@@ -421,7 +433,13 @@ pub mod tests {
 		] {
 			assert!(fits(good), "{good}");
 		}
-		for bad in [r#"{"pack_format": 64}"#, r#"{"supported_formats": 74}"#, r#"{"supported_formats": [80, 90]}"#, r#"{"min_format": [75, 1], "max_format": 80}"#, "{}"] {
+		for bad in [
+			r#"{"pack_format": 64}"#,
+			r#"{"supported_formats": 74}"#,
+			r#"{"supported_formats": [80, 90]}"#,
+			r#"{"min_format": [75, 1], "max_format": 80}"#,
+			"{}",
+		] {
 			assert!(!fits(bad), "{bad}");
 		}
 		let folder = Folder::new("folder-pack");

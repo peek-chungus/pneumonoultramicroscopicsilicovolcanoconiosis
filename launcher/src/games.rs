@@ -93,7 +93,9 @@ pub fn prepare(folder: &Path, drawer: &Drawer, wanted: &[&Managed], store: &Stor
 	}
 	name_shader_mod(folder, drawer, names_shader_mod(folder)).doing(TROUBLE)?;
 	// Without its pack, a start with shaders would look as if they were broken.
-	if let Some(ours) = of(Place::Shaderpacks).next().filter(|_| packs::shader_pack(folder, drawer).is_none_or(|chosen| !folder.join("shaderpacks").join(chosen).exists())) {
+	if let Some(ours) =
+		of(Place::Shaderpacks).next().filter(|_| packs::shader_pack(folder, drawer).is_none_or(|chosen| !folder.join("shaderpacks").join(chosen).exists()))
+	{
 		packs::set_shader_pack(folder, drawer, &ours.filename).doing(TROUBLE)?;
 	}
 	// The mod loader makes these from the mods and the game. It only looks whether they are there, not whether they are whole.

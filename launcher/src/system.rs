@@ -25,8 +25,8 @@ pub fn program_folder() -> io::Result<PathBuf> {
 #[cfg(windows)]
 mod os {
 	use std::ffi::OsStr;
-	use std::io;
 	use std::fs::OpenOptions;
+	use std::io;
 	use std::os::windows::ffi::OsStrExt;
 	use std::os::windows::fs::OpenOptionsExt;
 	use std::path::{Path, PathBuf};

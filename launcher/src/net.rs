@@ -159,7 +159,9 @@ fn retry<T>(url: &str, mut action: impl FnMut() -> std::result::Result<T, Error>
 			Error::StatusCode(429) => format!("{site} says that this was too much at once. Try again in a minute."),
 			Error::StatusCode(code) => format!("{site} has a problem right now (error {code}). Try again later."),
 			Error::Json(_) => format!("{site} gave an answer that this launcher doesn't understand."),
-			Error::Io(error) if error.kind() == ErrorKind::InvalidData => format!("A file from {site} was not the right one, so it was thrown away. Try again."),
+			Error::Io(error) if error.kind() == ErrorKind::InvalidData => {
+				format!("A file from {site} was not the right one, so it was thrown away. Try again.")
+			}
 			Error::Io(error) if error.kind() == ErrorKind::StorageFull => "This disk is full.".to_owned(),
 			Error::Io(error) if error.kind() == ErrorKind::PermissionDenied => format!("Windows doesn't let the launcher save a file: {error}"),
 			_ => format!("Could not reach {site}. Is this PC online?"),

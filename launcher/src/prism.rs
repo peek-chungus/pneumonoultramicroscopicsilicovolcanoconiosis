@@ -146,7 +146,8 @@ fn write(place: &Path, start: &Start) -> Result<bool> {
 		let mut values = values.to_vec();
 		if old.is_empty() {
 			values.push(("name", format!("Magma Client {} (launcher)", start.minecraft)));
-			values.push(("notes", format!("This game belongs to Magma Client's own launcher. Its worlds, mods and settings are in {}", start.folder.display())));
+			values
+				.push(("notes", format!("This game belongs to Magma Client's own launcher. Its worlds, mods and settings are in {}", start.folder.display())));
 		}
 		files::save(&settings, ini::set(&old, &values).as_bytes()).doing(FAILED)?;
 	}
@@ -177,7 +178,10 @@ fn guard(place: &Path, folder: &Path) -> std::io::Result<()> {
 	let file = place.join(GUARD);
 	if !file.exists() {
 		let text = "This game belongs to Magma Client's own launcher. Its worlds, mods and settings are not in here, but in\r\n\r\n";
-		fs::write(&file, format!("{text}{}\r\n\r\nPlease leave this file here. It keeps them safe if somebody deletes the game in Prism.\r\n", folder.display()))?;
+		fs::write(
+			&file,
+			format!("{text}{}\r\n\r\nPlease leave this file here. It keeps them safe if somebody deletes the game in Prism.\r\n", folder.display()),
+		)?;
 	}
 	let mut rights = fs::metadata(&file)?.permissions();
 	rights.set_readonly(true);
@@ -218,8 +222,11 @@ mod tests {
 		let settings = place.join(INSTANCE);
 		let played = fs::read_to_string(&settings).unwrap() + "totalTimePlayed=5\n";
 		fs::write(&settings, played).unwrap();
-		fs::write(place.join(COMPONENTS), r#"{"components": [{"uid": "net.minecraft", "version": "26.4.1", "cachedName": "Minecraft"}, {"uid": "org.lwjgl3", "version": "3"},
-			{"uid": "net.fabricmc.fabric-loader", "version": "0.20.1"}], "formatVersion": 1}"#)
+		fs::write(
+			place.join(COMPONENTS),
+			r#"{"components": [{"uid": "net.minecraft", "version": "26.4.1", "cachedName": "Minecraft"}, {"uid": "org.lwjgl3", "version": "3"},
+			{"uid": "net.fabricmc.fabric-loader", "version": "0.20.1"}], "formatVersion": 1}"#,
+		)
 		.unwrap();
 		assert!(!write(&place, &start(&game, "-Da=@b;@c")).unwrap());
 		assert!(write(&place, &start(&game, "-Da=@d")).unwrap());
@@ -285,7 +292,8 @@ mod tests {
 		save("magma-26.4.1/instance.cfg", "name=Ours\n");
 		save("magma-26.4.1/minecraft/options.txt", "");
 		save("instgroups.json", "{}");
-		let mut others: Vec<_> = Prism::at(&folder.0.join(PROGRAM)).unwrap().others().into_iter().map(|other| (other.name, other.minecraft, other.worlds)).collect();
+		let mut others: Vec<_> =
+			Prism::at(&folder.0.join(PROGRAM)).unwrap().others().into_iter().map(|other| (other.name, other.minecraft, other.worlds)).collect();
 		others.sort();
 		assert_eq!(others, [("My, game".to_owned(), Some("1.21.11".to_owned()), 0), ("Older".to_owned(), None, 1)]);
 	}

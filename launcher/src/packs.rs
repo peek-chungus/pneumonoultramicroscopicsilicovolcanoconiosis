@@ -136,7 +136,11 @@ mod tests {
 		assert_eq!(read(&folder.0, OPTIONS), "resourcePacks:[\"vanilla\",\"file/Old.zip\",\"file/New.zip\"]\nincompatibleResourcePacks:[\"file/Old.zip\"]\n");
 		rename_resource_pack(&folder.0, "Old.zip", "Old 2.zip", true).unwrap();
 		assert_eq!(read(&folder.0, OPTIONS), "resourcePacks:[\"vanilla\",\"file/Old 2.zip\",\"file/New.zip\"]\nincompatibleResourcePacks:[]\n");
-		fs::write(folder.0.join(OPTIONS), "version:4000\nresourcePacks:[\"vanilla\",\"fabric\",\"file/A \\\"b\\\".zip\"]\nincompatibleResourcePacks:[]\nfov:0.5\n").unwrap();
+		fs::write(
+			folder.0.join(OPTIONS),
+			"version:4000\nresourcePacks:[\"vanilla\",\"fabric\",\"file/A \\\"b\\\".zip\"]\nincompatibleResourcePacks:[]\nfov:0.5\n",
+		)
+		.unwrap();
 		assert_eq!(resource_packs(&folder.0), ["A \"b\".zip"]);
 		set_resource_pack(&folder.0, "Б.zip", true, true).unwrap();
 		assert_eq!(resource_packs(&folder.0), ["A \"b\".zip", "Б.zip"]);

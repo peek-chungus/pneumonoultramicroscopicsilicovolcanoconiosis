@@ -87,7 +87,8 @@ impl Own {
 
 	/// Shader packs that come with the client are in the same folder, but not in this list.
 	pub fn list(&self, kind: Kind, drawer: &Drawer) -> Vec<Item> {
-		let packs = if kind == Kind::ResourcePack { packs::resource_packs(&self.folder) } else { packs::shader_pack(&self.folder, drawer).into_iter().collect() };
+		let packs =
+			if kind == Kind::ResourcePack { packs::resource_packs(&self.folder) } else { packs::shader_pack(&self.folder, drawer).into_iter().collect() };
 		let ours = |file: &str| kind == Kind::Shader && drawer.mods.iter().any(|one| one.folder == Place::Shaderpacks && one.filename == file);
 		self.files(kind)
 			.into_iter()
@@ -212,7 +213,8 @@ impl Own {
 		if !path.is_file() || !safe_name(file) {
 			return Err(why(Problem("is not a mod, a resource pack or a shader pack.".to_owned())));
 		}
-		let kind = Jar::open(path).map_err(|_| Problem("is not a mod, a resource pack or a shader pack.".to_owned())).and_then(|mut jar| jar.kind()).map_err(why)?;
+		let kind =
+			Jar::open(path).map_err(|_| Problem("is not a mod, a resource pack or a shader pack.".to_owned())).and_then(|mut jar| jar.kind()).map_err(why)?;
 		let file = if file.to_lowercase().ends_with(kind.ending()) { file.to_owned() } else { format!("{file}{}", kind.ending()) };
 		let name = self.add(kind, path, &file, None)?;
 		Ok((kind, file, name))
@@ -251,7 +253,9 @@ pub fn built_in(own: &Own, drawer: &Drawer, kind: Kind, off: &BTreeSet<String>, 
 fn in_use(error: std::io::Error) -> Problem {
 	crate::log::write(&format!("Could not change a file: {error}"));
 	match error.kind() {
-		ErrorKind::PermissionDenied | ErrorKind::ResourceBusy => Problem("Close Minecraft first. Windows doesn't let anyone change a file that the game has open.".to_owned()),
+		ErrorKind::PermissionDenied | ErrorKind::ResourceBusy => {
+			Problem("Close Minecraft first. Windows doesn't let anyone change a file that the game has open.".to_owned())
+		}
 		ErrorKind::NotFound => Problem("This file is not there any more.".to_owned()),
 		_ => Problem(format!("Could not change the file: {error}")),
 	}

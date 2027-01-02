@@ -195,7 +195,12 @@ impl Version {
 	pub fn file(&self, kind: Kind) -> Result<(&str, Remote)> {
 		// The start of the fingerprint also becomes the name of a folder.
 		let fingerprint = |text: &str| text.len() == 128 && text.bytes().all(|letter| letter.is_ascii_hexdigit());
-		let fits = |file: &&File| file.url.starts_with(FILES) && safe_name(&file.filename) && file.filename.to_lowercase().ends_with(kind.ending()) && fingerprint(&file.hashes.sha512);
+		let fits = |file: &&File| {
+			file.url.starts_with(FILES)
+				&& safe_name(&file.filename)
+				&& file.filename.to_lowercase().ends_with(kind.ending())
+				&& fingerprint(&file.hashes.sha512)
+		};
 		match self.files.iter().filter(fits).max_by_key(|file| file.primary) {
 			Some(file) => Ok((&file.filename, Remote { url: file.url.clone(), size: file.size, sha512: file.hashes.sha512.clone() })),
 			None => problem("Modrinth has no file for this that the game could use."),
@@ -205,11 +210,13 @@ impl Version {
 	/// The projects that it can't run without.
 	pub fn needs(&self, net: &Net) -> Result<Vec<String>> {
 		let needed = self.dependencies.iter().filter(|one| one.dependency_type == "required");
-		needed.filter_map(|one| match (&one.project_id, &one.version_id) {
-			(Some(project), _) => Some(Ok(project.clone())),
-			(None, Some(version)) => Some(net.get::<Version>(&format!("{API}/version/{}", encoded(version))).map(|version| version.project_id)),
-			(None, None) => None,
-		}).collect()
+		needed
+			.filter_map(|one| match (&one.project_id, &one.version_id) {
+				(Some(project), _) => Some(Ok(project.clone())),
+				(None, Some(version)) => Some(net.get::<Version>(&format!("{API}/version/{}", encoded(version))).map(|version| version.project_id)),
+				(None, None) => None,
+			})
+			.collect()
 	}
 }
 
@@ -232,7 +239,11 @@ mod tests {
 	#[test]
 	fn prefers_stable_versions() {
 		let version = |number, stable, date| version(number, stable, date, json!([]));
-		let versions = vec![version("4", "beta", "2026-12-10T08:22:34Z"), version("3", "release", "2026-09-24T00:00:00Z"), version("2", "release", "2026-03-25T00:00:00Z")];
+		let versions = vec![
+			version("4", "beta", "2026-12-10T08:22:34Z"),
+			version("3", "release", "2026-09-24T00:00:00Z"),
+			version("2", "release", "2026-03-25T00:00:00Z"),
+		];
 		assert_eq!(best(versions).unwrap().version_number, "3");
 		assert_eq!(best(vec![version("1", "alpha", "2026-12-10"), version("0", "beta", "2026-01-10")]).unwrap().version_number, "0");
 		assert!(best(vec![]).is_none());

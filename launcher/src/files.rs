@@ -138,7 +138,23 @@ pub mod tests {
 		for good in ["sodium-fabric-0.9.4+mc26.4.jar", "Faithful 32x - 1.21.11.zip", "§lPack.zip", "Наш пак.zip", "COM10.jar", "console.jar"] {
 			assert!(safe_name(good), "{good}");
 		}
-		for bad in ["", "..", "../a.jar", "a/b.jar", "a\\b.jar", "C:a.jar", "a.jar:b", ".hidden", "a.jar.", "a.jar ", "nul.jar", "COM1.zip", "lpt¹.zip", "a\n.jar", "a?.jar"] {
+		for bad in [
+			"",
+			"..",
+			"../a.jar",
+			"a/b.jar",
+			"a\\b.jar",
+			"C:a.jar",
+			"a.jar:b",
+			".hidden",
+			"a.jar.",
+			"a.jar ",
+			"nul.jar",
+			"COM1.zip",
+			"lpt¹.zip",
+			"a\n.jar",
+			"a?.jar",
+		] {
 			assert!(!safe_name(bad), "{bad}");
 		}
 	}

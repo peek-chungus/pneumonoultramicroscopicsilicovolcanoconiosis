@@ -5,12 +5,12 @@ use crate::app::{Added, App, DOWNLOADS};
 use crate::catalog::{Drawer, Place};
 use crate::games;
 use crate::jar::{About, Jar, Kind};
-use crate::mods::{self, Item, Own};
 use crate::modrinth::{self, Version};
+use crate::mods::{self, Item, Own};
 use crate::net::Unwatched;
-use crate::projects::Project;
 use crate::packs;
 use crate::problem::{Doing, Result, Trouble, WayOut, listed, problem};
+use crate::projects::Project;
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -60,7 +60,8 @@ impl App {
 	/// Which of the player's files have a newer version, and what that is called.
 	pub fn updates(&self, game: &str, kind: Kind) -> Result<BTreeMap<String, String>> {
 		let own = self.own(game)?;
-		let files: Vec<(String, String)> = own.files(kind).into_iter().filter_map(|(file, _)| Some((file.clone(), self.projects.hash(&own.there(kind, &file).ok()?)?))).collect();
+		let files: Vec<(String, String)> =
+			own.files(kind).into_iter().filter_map(|(file, _)| Some((file.clone(), self.projects.hash(&own.there(kind, &file).ok()?)?))).collect();
 		let unknown: Vec<String> = files.iter().map(|(_, hash)| hash).filter(|hash| self.projects.of(hash).is_none()).cloned().collect();
 		if !unknown.is_empty() {
 			self.projects.add(modrinth::versions(&self.net, &unknown)?.into_iter().map(|(hash, version)| (hash, Project::new(&version, None))));
@@ -155,7 +156,9 @@ impl App {
 	/// Puts a download into the game's folder. Other versions of it go away.
 	fn put(&self, own: &Own, new: &Download, older: Option<&str>) -> Result<String> {
 		self.projects.add([(new.hash.clone(), Project::new(&new.version, new.title.clone()))]);
-		let same = |file: &String| own.there(new.kind, file).ok().and_then(|path| self.projects.of_file(&path)).is_some_and(|project| project.id == new.version.project_id);
+		let same = |file: &String| {
+			own.there(new.kind, file).ok().and_then(|path| self.projects.of_file(&path)).is_some_and(|project| project.id == new.version.project_id)
+		};
 		let older = older.map(str::to_owned).or_else(|| own.files(new.kind).into_iter().map(|(file, _)| file).find(same));
 		let name = own.add(new.kind, &new.path, &new.file, older.as_deref())?;
 		let _ = new.path.parent().map(fs::remove_dir_all);
@@ -210,7 +213,11 @@ impl App {
 		if kind == Kind::Mod && drawer.mods.iter().any(|one| one.slug == file && !one.fixed) {
 			self.change_settings(|settings| {
 				let off = settings.off.entry(game.to_owned()).or_default();
-				if on { off.remove(file) } else { off.insert(file.to_owned()) };
+				if on {
+					off.remove(file)
+				} else {
+					off.insert(file.to_owned())
+				};
 			})?;
 		} else {
 			let _changing = self.changing.lock().unwrap_or_else(PoisonError::into_inner);
@@ -261,7 +268,11 @@ impl App {
 		if let Some((name, one)) = self.shaders_refuse(own, drawer, &abouts) {
 			let text = format!("Shaders need {one}, and the two can't run together.");
 			let calls = vec![("shaders", json!({"game": own.game, "on": false})), play()];
-			return Some(Trouble { title: format!("{name} can't run with shaders"), text, way_out: Some(WayOut { label: "Play without shaders".to_owned(), calls }) });
+			return Some(Trouble {
+				title: format!("{name} can't run with shaders"),
+				text,
+				way_out: Some(WayOut { label: "Play without shaders".to_owned(), calls }),
+			});
 		}
 		let others: Vec<(&String, &About, String)> = abouts.iter().filter_map(|(file, about)| Some((file, about, about.other_minecraft(&own.game)?))).collect();
 		let (_, _, version) = others.first()?;
@@ -280,7 +291,8 @@ impl App {
 		if !games::has_shaders(&own.folder) {
 			return None;
 		}
-		let coming = drawer.mods.iter().filter(|one| one.folder == Place::ShaderMod).filter_map(|one| Some((one, Jar::open(&self.store.path(one)).ok()?.about().ok()?)));
+		let coming =
+			drawer.mods.iter().filter(|one| one.folder == Place::ShaderMod).filter_map(|one| Some((one, Jar::open(&self.store.path(one)).ok()?.about().ok()?)));
 		coming.into_iter().find_map(|(one, mod_for_shaders)| {
 			let (_, about) = abouts.iter().find(|(_, about)| about.refuses(&mod_for_shaders))?;
 			Some((about.name.clone().unwrap_or(about.id.clone()), one.name.clone()))
@@ -304,7 +316,12 @@ impl App {
 			let text = format!("Take {} out of your mods to play.", if one { "it" } else { "them" });
 			return Some(Trouble { title, text, way_out: None });
 		};
-		let text = format!("{} with {}, which can draw the game too. You can go back to {} at any time in the settings.", if one { "It runs" } else { "They run" }, other.name, drawer.name);
+		let text = format!(
+			"{} with {}, which can draw the game too. You can go back to {} at any time in the settings.",
+			if one { "It runs" } else { "They run" },
+			other.name,
+			drawer.name
+		);
 		let calls = vec![("choose_drawer", json!({"game": game, "drawer": other.id})), call];
 		Some(Trouble { title, text, way_out: Some(WayOut { label: format!("Use {} and {then}", other.name), calls }) })
 	}

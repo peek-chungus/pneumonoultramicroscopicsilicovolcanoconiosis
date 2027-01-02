@@ -45,7 +45,9 @@ impl Projects {
 	pub fn hash(&self, path: &Path) -> Option<String> {
 		let about = fs::metadata(path).ok().filter(fs::Metadata::is_file)?;
 		let (size, time) = (about.len(), about.modified().ok()?);
-		if let Some((_, _, hash)) = self.hashes.lock().unwrap_or_else(PoisonError::into_inner).get(path).filter(|(old, before, _)| (*old, *before) == (size, time)) {
+		if let Some((_, _, hash)) =
+			self.hashes.lock().unwrap_or_else(PoisonError::into_inner).get(path).filter(|(old, before, _)| (*old, *before) == (size, time))
+		{
 			return Some(hash.clone());
 		}
 		let hash = files::sha512(path).ok()?;
@@ -83,7 +85,8 @@ mod tests {
 		fs::write(&jar, "one").unwrap();
 		let hash = projects.hash(&jar).unwrap();
 		assert_eq!(projects.of_file(&jar), None);
-		let version: Version = serde_json::from_str(r#"{"project_id": "p", "version_number": "1", "version_type": "release", "date_published": "2026", "files": []}"#).unwrap();
+		let version: Version =
+			serde_json::from_str(r#"{"project_id": "p", "version_number": "1", "version_type": "release", "date_published": "2026", "files": []}"#).unwrap();
 		let project = Project::new(&version, Some("A pack".to_owned()));
 		projects.add([(hash.clone(), project.clone())]);
 		assert_eq!(projects.of_file(&jar), Some(project.clone()));

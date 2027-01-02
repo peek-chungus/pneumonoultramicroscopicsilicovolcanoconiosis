@@ -255,7 +255,9 @@ impl App {
 
 	/// Asks the player where Prism is.
 	pub fn pick_prism(&self) -> Result<()> {
-		let Some(program) = system::pick("Where is Prism Launcher?", "Prism Launcher", &["exe"], false).and_then(|files| files.into_iter().next()) else { return Ok(()) };
+		let Some(program) = system::pick("Where is Prism Launcher?", "Prism Launcher", &["exe"], false).and_then(|files| files.into_iter().next()) else {
+			return Ok(());
+		};
 		if Prism::at(&program).is_none() {
 			return problem(format!("That is not Prism Launcher. Its file is called {}.", prism::PROGRAM));
 		}

@@ -123,9 +123,7 @@ pub mod tests {
 	use super::*;
 
 	pub fn catalog() -> Catalog {
-		let one = |slug: &str, folder: &str, url: Option<&str>| {
-			serde_json::json!({"slug": slug, "name": slug, "version": "1", "folder": folder, "filename": format!("{slug}.jar"), "url": url, "size": 1, "sha512": "", "fixed": false})
-		};
+		let one = |slug: &str, folder: &str, url: Option<&str>| serde_json::json!({"slug": slug, "name": slug, "version": "1", "folder": folder, "filename": format!("{slug}.jar"), "url": url, "size": 1, "sha512": "", "fixed": false});
 		let drawer = |id: &str| {
 			serde_json::json!({"id": id, "name": id, "text": "", "loader": "0.20.1", "config": {"iris.properties": "a=b"},
 			"clashes": if id == "vulkan" { serde_json::json!({"xaerominimap": "Xaero's Minimap"}) } else { serde_json::json!({}) },
