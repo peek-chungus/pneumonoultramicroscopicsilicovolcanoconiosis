@@ -28,7 +28,7 @@ public final class BackgroundJobs {
 	 * The thread is as important as most of the game's own. With a lower priority, a PC with few cores may not get to it for
 	 * seconds, and it can have something locked that the picture waits for.
 	 */
-	static void start(String what, Runnable work) {
+	public static void start(String what, Runnable work) {
 		Thread.ofPlatform().daemon().name("pneumono " + what).priority(Thread.NORM_PRIORITY).start(work);
 	}
 

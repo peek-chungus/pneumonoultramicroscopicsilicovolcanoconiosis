@@ -72,7 +72,7 @@ public final class MenuTest implements FabricClientGameTest {
 	/** Every feature has a tile on exactly one tab. */
 	private static void tabs(ClientGameTestContext context) {
 		int found = 0;
-		for (String tab : List.of("HUD", "Game", "Boost", "Mods")) {
+		for (String tab : List.of("HUD", "Game", "Boost", "Mods", "Slop")) {
 			context.clickScreenButton(tab);
 			context.getInput().setCursorPos(0, 0);
 			context.waitTick();
@@ -278,7 +278,7 @@ public final class MenuTest implements FabricClientGameTest {
 		finds(context, "items", "Item counter");
 		// The same two buttons at the bottom, in the same places, whatever is typed in whichever tab.
 		List<String> bottom = null;
-		for (String tab : List.of("Quick access", "HUD", "Game", "Boost", "Mods")) {
+		for (String tab : List.of("Quick access", "HUD", "Game", "Boost", "Mods", "Slop")) {
 			context.clickScreenButton(tab);
 			for (char letter : "reset".toCharArray()) {
 				context.getInput().typeChars(String.valueOf(letter));
@@ -451,7 +451,7 @@ public final class MenuTest implements FabricClientGameTest {
 							w.getMessage().getString() + " is off the screen at " + size[0] + "x" + size[1]);
 				}
 				int search = screen.children().stream().filter(EditBox.class::isInstance).mapToInt(box -> ((EditBox) box).getX()).findFirst().orElseThrow();
-				check(button("Mods").getRight() < search, "the tabs run into the search box at " + size[0] + "x" + size[1]);
+				check(button("Slop").getRight() < search, "the tabs run into the search box at " + size[0] + "x" + size[1]);
 			});
 		}
 		context.setScreen(() -> null);

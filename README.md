@@ -38,6 +38,8 @@ claims here until they have been measured against normal Minecraft.
 - Screenshots: F2 plays a short sound and shows the picture in the corner instead of a line in chat. F9 opens a menu with all of them: look at them large, copy, favorite and delete
 - Anti-drop, off until you switch it on in the Mods tab: pick items with `/antidrop`, and they can't be dropped by accident. Hold Z to
   drop one anyway
+- Kill effects, off until you switch it on in the Slop tab: a sound, an emblem and a burst of lava for every player you kill, which build up until the fifth kill without dying, the ace. Only you see and hear them
+- Your own numbers for each day (time played, kills, deaths, aces, best streak, totems) in `.pneumono/stats.json` in the game folder. They stay on your computer. A kill that is not clearly yours is not counted
 - A line in chat when you join Hypixel, MCC Island, DonutSMP or PikaNetwork with something on that their rules do not allow. It stays on until you turn it off
 - Motion blur that lasts equally long at any FPS, no fog in the distance (and in the Nether, a setting if you use Sodium), a live fog editor, and six moving capes that only you can see
 - Less input delay: the mouse is read again right before each frame is drawn. On 1.21.11 without VulkanMod, fewer finished frames wait in line too
@@ -143,5 +145,7 @@ Each version's jar ends up in its own `build/libs/`.
 | `updater/` | A small program in those files that starts the updater only when there is something to update |
 
 The smooth letters are the font [Rubik](https://github.com/googlefonts/rubik), under the SIL Open Font License, which comes along in the jar.
+
+The sounds of the kill effects are our own, made by a script.
 
 The camera sound is [camera shutter click](https://pixabay.com/sound-effects/technology-camera-13695/) by irinairinafomicheva from Pixabay, made louder, under the [Pixabay Content License](https://pixabay.com/service/license-summary/). It is here as a part of the client and must not be passed on by itself.

@@ -12,6 +12,8 @@ final class TileOrder {
 	/** Mods that others made and that come with our packs, and anti-drop, which was a mod of its own. One whose mod is missing has no tile. */
 	static final List<Module> MODS = modules("saturation", "armor", "anti_drop", "crystal_optimizer", "anchor_optimizer", "consumable_optimizer",
 			"shield_fixes", "shield_status", "hitboxes", "totem_counter", "effects", "shulker_tooltip", "skin_layers");
+	/** What is there for fun only. Nothing in it changes how anyone plays. */
+	static final List<Module> SLOP = modules("kill_effects");
 	static final List<Module> HUD = tab(List.of(Module.Category.HUD), "fps", "ping", "tps", "cps", "keystrokes", "coordinates", "clock", "items");
 	static final List<Module> GAME = tab(List.of(Module.Category.VISUAL, Module.Category.GAMEPLAY), "no_fog", "fullbright", "zoom", "crosshair",
 			"sprint_toggle", "sidebar_and_chat", "screenshots", "keep_playing", "auto_clicker", "name_changer", "freelook", "freecam",
@@ -25,10 +27,10 @@ final class TileOrder {
 		return Arrays.stream(ids).flatMap(id -> Modules.TILES.stream().filter(m -> m.id.equals(id))).toList();
 	}
 
-	/** Every tile of these categories that is not on the tab Mods. One that is not named comes last, so that no feature gets lost. */
+	/** Every tile of these categories that is not on the tabs Mods and Slop. One that is not named comes last, so that no feature gets lost. */
 	private static List<Module> tab(List<Module.Category> categories, String... ids) {
 		List<Module> tiles = new ArrayList<>(modules(ids));
-		for (Module m : Modules.TILES) if (categories.contains(m.category) && !tiles.contains(m) && !MODS.contains(m)) tiles.add(m);
+		for (Module m : Modules.TILES) if (categories.contains(m.category) && !tiles.contains(m) && !MODS.contains(m) && !SLOP.contains(m)) tiles.add(m);
 		return List.copyOf(tiles);
 	}
 }

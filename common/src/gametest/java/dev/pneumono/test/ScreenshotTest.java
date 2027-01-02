@@ -361,7 +361,7 @@ public final class ScreenshotTest implements FabricClientGameTest {
 			context.getInput().resizeWindow(size[0], size[1]);
 			context.setScreen(() -> new MenuScreen(null));
 			context.waitTicks(2);
-			for (String tab : List.of("Quick access", "HUD", "Game", "Boost", "Mods")) {
+			for (String tab : List.of("Quick access", "HUD", "Game", "Boost", "Mods", "Slop")) {
 				context.clickScreenButton(tab);
 				MenuTest.settle(context);
 				if (tab.equals("Game")) {

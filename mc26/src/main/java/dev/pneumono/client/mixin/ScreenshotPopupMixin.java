@@ -1,5 +1,6 @@
 package dev.pneumono.client.mixin;
 
+import dev.pneumono.client.gui.KillBanner;
 import dev.pneumono.client.gui.ScreenshotPopup;
 import dev.pneumono.client.platform.Draw;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -23,6 +24,10 @@ abstract class ScreenshotPopupMixin {
 
 	@Inject(method = "extractRenderState", at = @At("HEAD"))
 	private void pneumono$screenshot(GuiGraphicsExtractor graphics, CallbackInfo info) {
+		if (!KillBanner.gone()) {
+			graphics.nextStratum();
+			KillBanner.draw(new Draw(graphics));
+		}
 		if (ScreenshotPopup.gone()) return;
 		graphics.nextStratum();
 		ScreenshotPopup.draw(new Draw(graphics), occupiedSlots.length() * SLOT);

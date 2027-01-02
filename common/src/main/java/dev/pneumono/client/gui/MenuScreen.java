@@ -43,7 +43,7 @@ import java.util.function.Consumer;
  */
 public final class MenuScreen extends ClientScreen {
 	private enum Tab {
-		FAVORITES("Quick access", "favorites", List.of()), HUD("HUD", "hud", TileOrder.HUD), GAME("Game", "game", TileOrder.GAME), SPEED("Boost", "boost", TileOrder.SPEED), MODS("Mods", "mods", TileOrder.MODS);
+		FAVORITES("Quick access", "favorites", List.of()), HUD("HUD", "hud", TileOrder.HUD), GAME("Game", "game", TileOrder.GAME), SPEED("Boost", "boost", TileOrder.SPEED), MODS("Mods", "mods", TileOrder.MODS), SLOP("Slop", "slop", TileOrder.SLOP);
 
 		private final String label;
 		/** One of the pictures in icons.txt. */
@@ -75,7 +75,7 @@ public final class MenuScreen extends ClientScreen {
 	private static final int SEARCH = 96;
 	private static final int TAB_HEIGHT = 16;
 	/** From the left edge of a tab to its picture and of the search box to its picture, how big those are, and from there to the text. */
-	private static final int TAB_SIDE = 8, TAB_ICON = 9, TAB_BETWEEN = 4;
+	private static final int TAB_SIDE = 7, TAB_ICON = 9, TAB_BETWEEN = 4;
 	private static final int DOTS = 14;
 	private static final int SETTING_ROW = 17;
 	private static final int BACK = 40;
@@ -86,7 +86,7 @@ public final class MenuScreen extends ClientScreen {
 	private static final String HELP = "Click to switch. Right-click for settings.";
 
 	/** The settings on the first one are not there to measure the game without the client. */
-	private static final List<Tab> TABS = PneumonoClient.BASELINE ? List.of(Tab.HUD, Tab.GAME, Tab.SPEED, Tab.MODS) : List.of(Tab.values());
+	private static final List<Tab> TABS = PneumonoClient.BASELINE ? List.of(Tab.HUD, Tab.GAME, Tab.SPEED, Tab.MODS, Tab.SLOP) : List.of(Tab.values());
 	/** Stays the same the next time the menu opens. */
 	private static Tab tab = TABS.getFirst();
 	/** What "All off" and "Reset all" changed, the newest first. */
@@ -309,7 +309,7 @@ public final class MenuScreen extends ClientScreen {
 				footer(List.of(move, theme), right);
 			}
 			case SPEED -> footer(List.of(move, tune, benchmark), right);
-			case MODS -> footer(List.of(move), right);
+			case MODS, SLOP -> footer(List.of(move), right);
 		}
 	}
 
@@ -354,6 +354,7 @@ public final class MenuScreen extends ClientScreen {
 		if (m.category == Module.Category.HUD || m == Modules.SPRINT_TOGGLE) actions.add(new Action("Move things around", () -> Game.setScreen(new HudEditorScreen(this))));
 		if (m == Modules.ANTI_DROP && minecraft.player != null) actions.add(new Action("Pick items", () -> Game.setScreen(new AntiDropScreen(this))));
 		if (m == Modules.SCREENSHOTS) actions.add(new Action("See all", () -> Game.setScreen(new ScreenshotScreen(this))));
+		if (m == Modules.KILL_EFFECTS) actions.add(new Action("Try it", Modules.KILL_EFFECTS::tryIt));
 		KeyMapping key = keyOf(m);
 		if (key != null) actions.add(new Action("Key: " + (key.isUnbound() ? "none" : key.getTranslatedKeyMessage().getString()), () -> {
 			waitingFor = key;

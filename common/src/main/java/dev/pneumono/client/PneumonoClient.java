@@ -14,6 +14,7 @@ import dev.pneumono.client.gui.ScreenshotScreen;
 import dev.pneumono.client.shots.ShotPictures;
 import dev.pneumono.client.hud.HudRenderer;
 import dev.pneumono.client.hud.TextHuds;
+import dev.pneumono.client.slop.Kills;
 import dev.pneumono.client.start.FullSpeed;
 import dev.pneumono.client.start.JarsAhead;
 import dev.pneumono.client.start.KeptClasses;
@@ -23,6 +24,7 @@ import dev.pneumono.core.Config;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientLoginConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
@@ -94,6 +96,9 @@ public final class PneumonoClient implements ClientModInitializer {
 			TextHuds.TPS.restart();
 		});
 		ClientPlayConnectionEvents.JOIN.register((connection, sender, minecraft) -> TextHuds.PING.join(System.nanoTime()));
+		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+			if (!overlay) Kills.line(message);
+		});
 		if (!BASELINE) ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) -> ClientTitleScreen.addSettingsButton(screen));
 		if (!BASELINE) ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) -> ScreenMouseEvents.allowMouseClick(screen).register((on, event) -> !ScreenshotPopup.clicked(event)));
 		ScreenEvents.BEFORE_INIT.register((minecraft, screen, width, height) -> {
@@ -115,6 +120,7 @@ public final class PneumonoClient implements ClientModInitializer {
 			Modules.AUTO_CLICKER.tick(minecraft);
 			Modules.ANTI_DROP.tick(minecraft);
 			Modules.NAME_CHANGER.tick(minecraft);
+			Kills.tick(minecraft);
 			PackMods.tick(minecraft);
 			AutoTune.tick();
 			Modules.SHADERS.tick();
@@ -138,6 +144,7 @@ public final class PneumonoClient implements ClientModInitializer {
 			Benchmark.stop();
 			Modules.SHADERS.gameStops();
 			save();
+			Kills.save();
 			KeptClasses.stopping();
 		});
 	}

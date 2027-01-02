@@ -128,6 +128,11 @@ public final class Game {
 		Minecraft.getInstance().onTextInputFocusChange(box, on);
 	}
 
+	/** Whether the player hides the HUD with F1. */
+	public static boolean hudHidden() {
+		return Minecraft.getInstance().gui.hud.isHidden();
+	}
+
 	/** Whether the F3 screen is open. It fills the corners, so the HUD makes way. Hitboxes and chunk borders alone do not. */
 	public static boolean debugScreen() {
 		return Minecraft.getInstance().debugEntries.isOverlayVisible();

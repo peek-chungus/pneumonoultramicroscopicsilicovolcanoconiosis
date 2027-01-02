@@ -61,13 +61,16 @@ public final class KeyboardTest implements FabricClientGameTest {
 		menu(context, "Mods");
 		Set<String> mods = walk(context, InputConstants.KEY_TAB, 20);
 		check(mods.contains(Modules.ANTI_DROP.name), "Tab does not get to the tile of Anti-drop, only to " + mods);
+		menu(context, "Slop");
+		Set<String> slop = walk(context, InputConstants.KEY_TAB, 10);
+		check(slop.contains(Modules.KILL_EFFECTS.name), "Tab does not get to the tile of Kill effects, only to " + slop);
 		for (int key : new int[] {InputConstants.KEY_TAB, InputConstants.KEY_DOWN}) {
 			boolean tab = key == InputConstants.KEY_TAB;
 			menu(context, "Game");
 			Set<String> found = walk(context, key, 60);
 			context.takeScreenshot("keyboard-tiles-" + (tab ? "tab" : "down"));
 			for (Module m : Modules.TILES) {
-				if (m == Modules.ANTI_DROP || m instanceof OtherMod || m.category != Module.Category.VISUAL && m.category != Module.Category.GAMEPLAY) continue;
+				if (m == Modules.ANTI_DROP || m == Modules.KILL_EFFECTS || m instanceof OtherMod || m.category != Module.Category.VISUAL && m.category != Module.Category.GAMEPLAY) continue;
 				if (tab) check(found.contains(m.name), "Tab does not get to the tile of " + m.name + ", only to " + found);
 			}
 			// The down key stays in its column, so it gets to any tile of the last row.
