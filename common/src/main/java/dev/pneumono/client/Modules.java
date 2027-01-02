@@ -9,6 +9,7 @@ import dev.pneumono.client.hud.SprintHud;
 import dev.pneumono.client.hud.TextHuds;
 import dev.pneumono.client.mods.PackMods;
 import dev.pneumono.client.shaders.Shaders;
+import dev.pneumono.client.skin.SkinChanger;
 import dev.pneumono.client.visual.Capes;
 import dev.pneumono.client.visual.Fog;
 import dev.pneumono.client.visual.MotionBlur;
@@ -143,6 +144,7 @@ public final class Modules {
 	public static final NoFog NO_FOG = new NoFog();
 	public static final Fog FOG = new Fog();
 	public static final Capes CAPES = new Capes();
+	public static final SkinChanger SKINS = new SkinChanger();
 	public static final Shaders SHADERS = new Shaders();
 	public static final Saturation SATURATION = new Saturation();
 	public static final ArmorDisplay ARMOR = new ArmorDisplay();
@@ -152,7 +154,7 @@ public final class Modules {
 	public static final List<HudItem> HUD = Stream.concat(TextHuds.create().stream(), Stream.of(new KeystrokesHud(), ITEMS, SPRINT_STATUS)).toList();
 
 	public static final List<Module> ALL = Stream.of(
-			Stream.of(FAST_WORLD_LOAD, SMOOTH_MOTION, LOW_LATENCY, FEWER_FREEZES, QUICK_START, CROWDS, FAST_DRAWING, FAST_WORLDS, BACKGROUND_FPS, PARTICLES, ZOOM, FULLBRIGHT, CROSSHAIR, SPRINT_TOGGLE, CLEAR_VIEW, BLOCK_OUTLINE, MOTION_BLUR, NO_FOG, FOG, CAPES, SHADERS, SIDEBAR_AND_CHAT, SCREENSHOTS, KEEP_PLAYING, AUTO_CLICKER, NAME_CHANGER, ANTI_DROP, FREELOOK, FREECAM, SATURATION, ARMOR, LOOK),
+			Stream.of(FAST_WORLD_LOAD, SMOOTH_MOTION, LOW_LATENCY, FEWER_FREEZES, QUICK_START, CROWDS, FAST_DRAWING, FAST_WORLDS, BACKGROUND_FPS, PARTICLES, ZOOM, FULLBRIGHT, CROSSHAIR, SPRINT_TOGGLE, CLEAR_VIEW, BLOCK_OUTLINE, MOTION_BLUR, NO_FOG, FOG, CAPES, SKINS, SHADERS, SIDEBAR_AND_CHAT, SCREENSHOTS, KEEP_PLAYING, AUTO_CLICKER, NAME_CHANGER, ANTI_DROP, FREELOOK, FREECAM, SATURATION, ARMOR, LOOK),
 			PackMods.ALL.stream(),
 			HUD.stream().map(HudModule.class::cast)).flatMap(s -> s).map(Module.class::cast).toList();
 

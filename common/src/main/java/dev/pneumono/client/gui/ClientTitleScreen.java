@@ -8,6 +8,7 @@ import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.platform.Draw;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.client.platform.TitleBase;
+import dev.pneumono.client.skin.OwnSkin;
 import dev.pneumono.core.Theme;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -44,7 +45,7 @@ public final class ClientTitleScreen extends TitleBase {
 	private static final String FRIENDS = "gui.friends.open";
 	private static final List<String> PLAY = List.of("menu.singleplayer", "menu.multiplayer", "menu.playdemo");
 	private static final List<String> SMALL = List.of(REALMS, FRIENDS, LANGUAGE, ACCESSIBILITY);
-	private static final String SETTINGS = "Client settings", SCREENSHOTS = "Screenshots";
+	private static final String SETTINGS = "Client settings", SCREENSHOTS = "Screenshots", SKIN = "Change skin";
 	private static final String QUIT = "menu.quit", OPTIONS = "menu.options";
 	private static final int COLUMN = 98;
 	private static final int UNITS_HIGH = 360;
@@ -52,6 +53,8 @@ public final class ClientTitleScreen extends TitleBase {
 	private static final float SMALLEST = 1.7F;
 	private static final float SIDE = 38, WIDTH = 198, TALL_LETTERS = 37, LOW_LETTERS = 24, LINE = 1, UNDER_NAME = 16, TALL_LOGO = 64, LOW_LOGO = 32, BESIDE_LOGO = 6, BIG = 33, ROW = 23, LITTLE = 19, GAP = 5, BREAK = 8, FOOTER = 20;
 	private static final float FOOTER_TEXT = 6, SWATCH = 7;
+	/** The player's character: how high it is, how far its feet are from the bottom and its middle from the right, and the room that it needs at each side. */
+	private static final float CHARACTER = 168, FEET = 50, FROM_RIGHT = 72, AROUND = 50;
 
 	private Button realms;
 	/** Units of the game's GUI for each of ours. */
@@ -68,8 +71,14 @@ public final class ClientTitleScreen extends TitleBase {
 	private float swatchLeft;
 	private int laidOut;
 	private Look.Font laidOutFor;
+	/** A little to the menu, in degrees. */
+	private static final float TURN = 24;
 	private final Motion[] picked = new Motion[Theme.values().length];
 	private final long opened = System.nanoTime();
+	private Button skin;
+	/** The middle of the character, or 0 if there is no room for it. */
+	private float character;
+	private int mouseX, mouseY;
 
 	{
 		for (int i = 0; i < picked.length; i++) picked[i] = new Motion();
@@ -148,6 +157,7 @@ public final class ClientTitleScreen extends TitleBase {
 		addRenderableWidget(settingsButton(this).build());
 		// Square, so that it goes to the small ones at the bottom.
 		if (Modules.SCREENSHOTS.on()) addRenderableWidget(screenshotsButton(this).size(20, 20).tooltip(Tooltip.create(Component.literal(SCREENSHOTS))).build());
+		skin = Modules.SKINS.on() ? addRenderableWidget(Button.builder(Component.literal(SKIN), b -> Game.setScreen(new SkinScreen(this))).size(20, 20).build()) : null;
 		layOut();
 	}
 
@@ -171,6 +181,7 @@ public final class ClientTitleScreen extends TitleBase {
 			// Essential draws a menu of its own, and these only stand in for its parts. They show their names when they are moved.
 			if (!(child instanceof Button button) || child.getClass().getName().startsWith("gg.essential.") || !Game.visible(button)) continue;
 			String key = key(button);
+			if (button == skin) continue;
 			if (button instanceof PlainTextButton line) copyright = line;
 			else if (PLAY.contains(key)) big.add(button);
 			else if (key.equals(QUIT)) quit = button;
@@ -180,6 +191,7 @@ public final class ClientTitleScreen extends TitleBase {
 		}
 		rows.sort(Comparator.comparingInt(ClientTitleScreen::rank));
 		little.sort(Comparator.comparingInt(button -> SMALL.contains(key(button)) ? SMALL.indexOf(key(button)) : SMALL.size()));
+		if (skin != null && !roomForCharacter()) little.add(skin);
 		if (quit != null) little.add(quit);
 
 		int scale = Math.max(1, minecraft.getWindow().getGuiScale());
@@ -244,6 +256,15 @@ public final class ClientTitleScreen extends TitleBase {
 			x = at + wide + between;
 		}
 		bottom = y + low;
+		character = 0;
+		if (skin != null) skin.setTooltip(little.contains(skin) ? Tooltip.create(Component.literal(SKIN)) : null);
+		if (skin != null && !little.contains(skin)) {
+			character = width - FROM_RIGHT * unit;
+			ButtonLook look = new ButtonLook(ButtonLook.Kind.SMALL, "skins", null);
+			int wide = (int) Math.ceil(look.width(skin, low, scale));
+			place(skin, Math.round(character - wide / 2F), Math.round(height - (FEET - 9) * unit), wide, low, order);
+			ButtonLook.set(skin, look);
+		}
 
 		footer = height - 9 * unit;
 		float text = FOOTER_TEXT * unit;
@@ -254,6 +275,33 @@ public final class ClientTitleScreen extends TitleBase {
 			copyright.setPosition(Math.max(0, width - wide - Math.round(Math.min(left, 12 * unit))), Math.round(footer) - tall / 2);
 			ButtonLook.set(copyright, new ButtonLook(ButtonLook.Kind.LINE, null, null));
 		}
+	}
+
+	/** Next to the menu, in units of a window that is not narrow. */
+	private boolean roomForCharacter() {
+		float unit = Math.max(height / (float) UNITS_HIGH, SMALLEST / Math.max(1, minecraft.getWindow().getGuiScale()));
+		return width >= (SIDE + WIDTH + 2 * AROUND + FROM_RIGHT - AROUND + 10) * unit && height >= (CHARACTER + FEET + 10) * unit;
+	}
+
+	private boolean onCharacter(double x, double y) {
+		float feet = height - FEET * unit;
+		return character > 0 && Math.abs(x - character) < CHARACTER * 0.24F * unit && y < feet && y > feet - CHARACTER * unit;
+	}
+
+	/** Seconds for the character's breath, or none of it without animations. */
+	static float breath(long since) {
+		return Modules.LOOK.animated.get() && Modules.LOOK.moving.get() ? (System.nanoTime() - since) / 1e9F : 0;
+	}
+
+	private void drawCharacter(Draw draw) {
+		float high = CHARACTER * unit, feet = height - FEET * unit, middle = feet - high / 2;
+		Paint paint = Paint.on(draw);
+		// Its shadow on the grass.
+		paint.glow(character - high * 0.17F, feet - high * 0.012F, high * 0.34F, high * 0.02F, high * 0.01F, high * 0.05F, 0x90000000);
+		paint.done();
+		boolean away = minecraft.getLastInputType().isKeyboard();
+		float aside = away ? 30 : (float) Math.toDegrees(Math.atan((character - mouseX) / (150 * unit))), down = away ? 0 : (float) Math.toDegrees(Math.atan((mouseY - feet + high * 0.9F) / (260 * unit)));
+		draw.character(OwnSkin.now(), character, middle, high, TURN, Math.clamp(aside - TURN, -45, 45), 4, down * 0.35F, breath(opened));
 	}
 
 	/** Ours comes first, then the game's options, and then those of other mods. */
@@ -282,7 +330,7 @@ public final class ClientTitleScreen extends TitleBase {
 			case LANGUAGE -> new ButtonLook(ButtonLook.Kind.SMALL, "language", "");
 			case ACCESSIBILITY -> new ButtonLook(ButtonLook.Kind.SMALL, "accessibility", "");
 			case QUIT -> new ButtonLook(ButtonLook.Kind.SMALL, "quit", button.getMessage().getString().replace("Quit Game", "Quit"));
-			default -> button.getMessage().getString().equals(SCREENSHOTS) ? new ButtonLook(ButtonLook.Kind.SMALL, "screenshots", "") : null;
+			default -> button.getMessage().getString().equals(SKIN) ? new ButtonLook(ButtonLook.Kind.SMALL, "skins", "") : button.getMessage().getString().equals(SCREENSHOTS) ? new ButtonLook(ButtonLook.Kind.SMALL, "screenshots", "") : null;
 		};
 	}
 
@@ -305,10 +353,14 @@ public final class ClientTitleScreen extends TitleBase {
 		float low = 34 * unit;
 		paint.rect(0, height - low, width, low, Theme.alpha(theme.light() ? theme.panel : 0, 0), Theme.alpha(theme.light() ? theme.panel : 0, 170));
 		paint.done();
+		if (character > 0) drawCharacter(draw);
 	}
 
 	@Override
 	protected void drawOver(Draw draw, int mouseX, int mouseY) {
+		// For the next frame: the character looks at the mouse, and is drawn before this is known.
+		this.mouseX = mouseX;
+		this.mouseY = mouseY;
 		Theme theme = Theme.current();
 		Paint paint = Paint.on(draw);
 		drawName(draw, paint, theme);
@@ -389,7 +441,13 @@ public final class ClientTitleScreen extends TitleBase {
 		// "Quit Game" comes up right under the mouse after "Save and Quit to Title", so a double click there would end the game.
 		if (System.nanoTime() - opened < MenuScreen.DOUBLE_CLICK) return true;
 		Theme picked = event.button() == InputConstants.MOUSE_BUTTON_LEFT ? swatchAt(event.x(), event.y()) : null;
-		if (picked == null) return super.mouseClicked(event, doubleClick);
+		if (picked == null) {
+			if (super.mouseClicked(event, doubleClick)) return true;
+			if (event.button() != InputConstants.MOUSE_BUTTON_LEFT || !onCharacter(event.x(), event.y())) return false;
+			ShotArt.click();
+			Game.setScreen(new SkinScreen(this));
+			return true;
+		}
 		Modules.LOOK.theme.set(picked);
 		PneumonoClient.save();
 		return true;
