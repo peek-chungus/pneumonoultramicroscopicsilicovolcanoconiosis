@@ -23,6 +23,9 @@ Play does this, in this order:
 3. Makes a game in Prism whose folder is a link to ours, and runs `prismlauncher --launch` for it. It never looks at Prism's accounts.
 4. Closes itself once the game has a window.
 
+"Copy your worlds and settings" takes them from another game in Prism, from Minecraft's own launcher or from another version in here
+(`src/bring.rs`). That game stays as it is, and nothing here gets lost: worlds with the same name get a number, old settings go to `removed`.
+
 New versions come by themselves: while it is open, the launcher looks into `launcher.json` on the branch `pack` and downloads the installer
 that is named there. It runs when the player says so, otherwise before the launcher opens the next time. The list of mods and our own mods
 come along with it, so launcher and client always fit together.

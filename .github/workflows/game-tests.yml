@@ -8,7 +8,7 @@ on:
   pull_request:
     types: [opened, reopened, synchronize, labeled]
     # Nothing of this gets into the game or its tests.
-    paths-ignore: ['**.md', 'benchmark/**', 'tools/**', 'packet-test/**']
+    paths-ignore: ['**.md', 'benchmark/**', 'tools/**', 'packet-test/**', 'launcher/**', '.github/workflows/launcher.yml']
   # By hand, a robot can play instead of the normal tests, to find bugs that nobody thought of. See RobotTest.
   workflow_dispatch:
     inputs:

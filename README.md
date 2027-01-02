@@ -83,8 +83,8 @@ You need a Minecraft: Java Edition account and [Prism Launcher](https://prismlau
 2. Pick a version and press **Play**. The first time takes a while, because Prism asks you to sign in with Microsoft and downloads Minecraft.
 
 The launcher sets up the mod loader (Fabric) and our mods by itself, and gets mods, resource packs and shader packs from Modrinth for you:
-search, click **Add**, play. It says so if two mods can't run together. New versions of the launcher, the client and its mods come by
-themselves. [`launcher/`](launcher/) says how it works.
+search, click **Add**, play. It says so if two mods can't run together, and it can copy your worlds and settings from Prism or Minecraft's own
+launcher. New versions of the launcher, the client and its mods come by themselves. [`launcher/`](launcher/) says how it works.
 
 ### With only Prism Launcher
 

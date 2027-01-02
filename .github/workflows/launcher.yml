@@ -2,8 +2,15 @@
 name: launcher
 on:
   push:
-    branches: [main, claude/project-thread-5nrwz4]
-    paths: &paths ['launcher/**', '.github/workflows/launcher.yml']
+    branches: [main]
+    paths: &paths
+      - 'launcher/**'
+      - '.github/workflows/launcher.yml'
+      # These end up in the launcher too
+      - 'common/src/main/resources/assets/pneumono/land/**'
+      - 'common/src/main/resources/assets/pneumono/letters/**'
+      - 'common/src/main/resources/assets/pneumono/logo.png'
+      - 'pack/build_pack.py'
   pull_request:
     paths: *paths
   workflow_call: # A release has made our jars already, and the same ones have to be in the launcher
@@ -60,60 +67,10 @@ jobs:
           path: |
             launcher/target/Magma-Client-Setup.exe
             launcher/target/launcher.json
+          retention-days: 7 # 90 otherwise, and a private repository pays for them
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: launcher-pictures
           path: launcher/target/pictures/
-      # Only for trying it from the cloud, which can read this log but not download files. Not for main.
-      - if: always()
-        shell: pwsh
-        run: |
-          Start-Process -Wait launcher\target\Magma-Client-Setup.exe /S
-          $defender = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
-          & $defender -SignatureUpdate | Select -Last 3
-          foreach ($file in "$pwd\launcher\target\Magma-Client-Setup.exe", "$env:LOCALAPPDATA\Programs\Magma Client\Magma.exe") { & $defender -Scan -ScanType 3 -File $file -DisableRemediation; "SCAN $file $LASTEXITCODE" }
-          Add-Type 'using System; using System.Runtime.InteropServices; public class W { [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr w); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr w, uint m, IntPtr a, IntPtr b); }'
-          foreach ($round in 1..2) {
-            $clock = [Diagnostics.Stopwatch]::StartNew()
-            Start-Process "$env:LOCALAPPDATA\Programs\Magma Client\Magma.exe"
-            do { Start-Sleep -Milliseconds 10; $w = [W]::FindWindow('Magma Client Launcher', [NullString]::Value) } until (($w -ne 0 -and [W]::IsWindowVisible($w)) -or $clock.Elapsed.TotalSeconds -gt 20)
-            "ROUND $round window after $($clock.Elapsed.TotalSeconds) s"
-            $seen = @{}
-            while ($clock.Elapsed.TotalSeconds -lt 20) {
-              $ours = Get-CimInstance Win32_Process | ? { $_.Name -in 'Magma.exe', 'msedgewebview2.exe' }
-              Get-NetTCPConnection -ErrorAction SilentlyContinue | ? { $_.OwningProcess -in $ours.ProcessId -and $_.RemoteAddress -notin '0.0.0.0', '::', '127.0.0.1', '::1' } | % { $id = $_.OwningProcess; $seen["$(($ours | ? ProcessId -eq $id).Name) $($_.RemoteAddress):$($_.RemotePort)"] = 1 }
-              Start-Sleep -Milliseconds 300
-            }
-            Get-Process Magma, msedgewebview2 | % { "MEMORY $($_.Name) $([math]::Round($_.PrivateMemorySize64 / 1MB)) MB private, $([math]::Round($_.WorkingSet64 / 1MB)) MB working set" }
-            $seen.Keys | % { "CONNECTED $_" }
-            [W]::PostMessage($w, 0x10, 0, 0) | Out-Null
-            Start-Sleep 2
-            "ROUND $round still open after Alt+F4: $(@(Get-Process Magma -ErrorAction SilentlyContinue).Count)"
-          }
-          Add-Type -AssemblyName Microsoft.VisualBasic
-          $game = "$env:APPDATA\PrismLauncher\instances\magma-26.4.1"; $own = "$env:LOCALAPPDATA\Magma Client\games\26.4.1"
-          "OWN before $((Get-ChildItem -Recurse $own).Count)"
-          [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($game, 'OnlyErrorDialogs', 'SendToRecycleBin')
-          "OWN in the bin $((Get-ChildItem -Recurse $own).Count), Prism's folder is there: $(Test-Path $game)"
-          Clear-RecycleBin -Force -ErrorAction Continue
-          "OWN bin is empty $((Get-ChildItem -Recurse $own).Count)"
-      - if: always()
-        run: |
-          rm -rf "$LOCALAPPDATA/Programs/PrismLauncher" "$APPDATA/PrismLauncher"
-          powershell -Command "Remove-Item HKCU:\\Software\\PrismLauncher -Recurse"
-          curl -sSfLo prism-setup.exe https://github.com/PrismLauncher/PrismLauncher/releases/download/12.0.0/PrismLauncher-Windows-MSVC-Setup-12.0.0.exe
-          echo "13ec8066b9ac3f05d6a9ed75dbc7614df9153d925a9e2dee2e2a7f9789eb32a1  prism-setup.exe" | sha256sum -c
-          MSYS2_ARG_CONV_EXCL="*" ./prism-setup.exe /S
-          node try_prism.mjs
-          cat "$LOCALAPPDATA/Magma Client/logs/launcher.log"
-        working-directory: launcher
-      - if: always()
-        run: |
-          for file in target/pictures/*.png target/Magma-Client-Setup.exe; do
-            [ -e "$file" ] || continue
-            echo "FILE $file"
-            base64 -w 4000 "$file"
-          done
-          echo "FILE end"
-        working-directory: launcher
+          retention-days: 3
