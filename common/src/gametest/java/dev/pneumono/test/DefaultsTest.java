@@ -45,6 +45,7 @@ public final class DefaultsTest implements FabricClientGameTest {
 			for (int[] size : SIZES) {
 				String at = "-" + size[0] + "x" + size[1];
 				context.getInput().resizeWindow(size[0], size[1]);
+				context.runOnClient(mc -> mc.options.guiScale().set(3));
 				context.waitTicks(10);
 				context.takeScreenshot("defaults-1-hud" + at);
 				HudPreset mine = HudPreset.of(Modules.HUD);
@@ -81,6 +82,7 @@ public final class DefaultsTest implements FabricClientGameTest {
 			}
 		}
 		context.getInput().resizeWindow(854, 480);
+		context.runOnClient(mc -> mc.options.guiScale().set(0));
 		for (int i = 0; i < before.size(); i++) Modules.ALL.get(i).enabled.set(before.get(i));
 	}
 

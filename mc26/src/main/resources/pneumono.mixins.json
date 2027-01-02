@@ -119,6 +119,7 @@
 		"NewestLandTaskMixin",
 		"NoiseBasedAquiferAccess",
 		"NoiseChunkMixin",
+		"OptionsMixin",
 		"PackShadersMixin",
 		"ParticleCollisionMixin",
 		"ParticleEngineMixin",

@@ -43,7 +43,7 @@ import java.util.function.Consumer;
  */
 public final class MenuScreen extends ClientScreen {
 	private enum Tab {
-		FAVORITES("Favorites", "favorites", List.of()), HUD("HUD", "hud", TileOrder.HUD), GAME("Game", "game", TileOrder.GAME), SPEED("Boost", "boost", TileOrder.SPEED), MODS("Mods", "mods", TileOrder.MODS);
+		FAVORITES("Quick access", "favorites", List.of()), HUD("HUD", "hud", TileOrder.HUD), GAME("Game", "game", TileOrder.GAME), SPEED("Boost", "boost", TileOrder.SPEED), MODS("Mods", "mods", TileOrder.MODS);
 
 		private final String label;
 		/** One of the pictures in icons.txt. */
@@ -379,7 +379,7 @@ public final class MenuScreen extends ClientScreen {
 
 	/** The key that belongs to a feature and that the player can pick in its settings, or null. */
 	private static KeyMapping keyOf(Module m) {
-		return m == Modules.ZOOM ? null : OwnKeys.of(m); // That one is picked on the Favorites tab.
+		return m == Modules.ZOOM ? null : OwnKeys.of(m); // That one is picked on the Quick access tab.
 	}
 
 	private void bindOpen(InputConstants.Key key) {
@@ -420,19 +420,23 @@ public final class MenuScreen extends ClientScreen {
 	private void footer(List<Action> left, List<Action> right) {
 		footer.forEach(this::removeWidget);
 		footer.clear();
-		int x = left() + PAD;
-		for (Action action : left) x = footerButton(action, x);
+		int x = left() + PAD, needed = -GAP, count = left.size() + right.size();
+		for (Action action : left) needed += footerWidth(action) + GAP;
+		for (Action action : right) needed += footerWidth(action) + GAP;
+		// In a tiny window they have less space around their texts, and do not cover each other.
+		int less = count == 0 ? 0 : Math.ceilDiv(Math.max(0, needed - (right() - PAD - x)), count);
+		for (Action action : left) x = footerButton(action, x, less);
 		x = right() - PAD + GAP;
-		for (Action action : right) x -= footerWidth(action) + GAP;
-		for (Action action : right) x = footerButton(action, x);
+		for (Action action : right) x -= footerWidth(action) - less + GAP;
+		for (Action action : right) x = footerButton(action, x, less);
 	}
 
 	private int footerWidth(Action action) {
 		return (int) Math.ceil(ButtonLook.Kind.PLAIN.width(action.label, FOOTER_BUTTON, dots()));
 	}
 
-	private int footerButton(Action action, int x) {
-		int w = footerWidth(action);
+	private int footerButton(Action action, int x, int less) {
+		int w = footerWidth(action) - less;
 		Button button = Button.builder(Component.literal(action.label), b -> action.run.run()).bounds(x, footerTop(), w, FOOTER_BUTTON).build();
 		// The one that closes this, for who does not know another way.
 		if (action.label.equals("Done")) ButtonLook.set(button, new ButtonLook(ButtonLook.Kind.MAIN, null, null));
@@ -828,7 +832,7 @@ public final class MenuScreen extends ClientScreen {
 			return m.description + ". Pick them with /antidrop or in the settings" + (key.isUnbound() ? "" : ", and hold " + key.getTranslatedKeyMessage().getString() + " to drop one anyway");
 		}
 		if (m != Modules.ZOOM) return m.description;
-		if (PneumonoClient.ZOOM_KEY.isUnbound()) return "Has no key yet. Pick one on the Favorites tab";
+		if (PneumonoClient.ZOOM_KEY.isUnbound()) return "Has no key yet. Pick one on the Quick access tab";
 		String key = PneumonoClient.ZOOM_KEY.getTranslatedKeyMessage().getString();
 		if (ZoomState.takenBy() == null) return "Hold " + key + " to look closer";
 		return "Another mod already zooms with " + key + ". To use this zoom, give one of them another key in the game's Controls";
