@@ -9,11 +9,20 @@ permissions:
 jobs:
   defender:
     runs-on: windows-2022
-    timeout-minutes: 15
+    timeout-minutes: 12
     defaults:
       run:
         shell: pwsh
     steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          path: code
+      # Known holes and warnings about the libraries inside of the launcher
+      - shell: bash
+        run: |
+          cargo audit --version || cargo install --locked cargo-audit
+          (cd code/launcher && cargo audit --color never | sed 's/^/AUDIT /') || true
       # GitHub switches most of it off to save time. These are the values that Windows has by itself.
       - run: |
           $p = Get-MpPreference
@@ -45,32 +54,41 @@ jobs:
       - run: |
           function Picture($name) { Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $s = [Windows.Forms.SystemInformation]::VirtualScreen; $b = New-Object Drawing.Bitmap $s.Width, $s.Height; [Drawing.Graphics]::FromImage($b).CopyFromScreen($s.Location, [Drawing.Point]::Empty, $s.Size); $b.Save("$pwd\$name.png") }
           $defender = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
-          function Try-It($name, $folder, $program) {
-            $there = "$env:USERPROFILE\Downloads\$name"
-            Copy-Item -Recurse $folder $there -ErrorAction Continue
-            $file = "$there\$program"
-            if (-not (Test-Path $file)) { "TRY $name`: gone before the copy was there"; return }
-            Get-ChildItem -Recurse -File $there | % { Set-Content $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3" }
-            Start-Sleep 8
-            "TRY $name`: there after the download $(Test-Path $file)"
-            & $defender -Scan -ScanType 3 -File $file -DisableRemediation | ? { $_ -match 'found|Threat  ' } | % { "TRY $name`: $_" }
-            (New-Object -ComObject Shell.Application).ShellExecute($file)
-            Start-Sleep 20
-            "TRY $name`: there after opening it $(Test-Path $file), runs: $((Get-Process | ? { $_.Name -match 'smartscreen|Magma' } | % Name) -join ' ')"
-            Picture $name
+          function Look($name, $when, $file) { "TRY $name`: $when, there $(Test-Path $file), launcher runs $(@(Get-Process Magma -ErrorAction SilentlyContinue).Count), threats $(@(Get-MpThreatDetection).Count)" }
+          function Scan($name, $file) { & $defender -Scan -ScanType 3 -File $file -DisableRemediation | ? { $_ -match 'found|Threat  ' } | % { "TRY $name`: $_" } }
+          function Mark($folder) { Get-ChildItem -Recurse -File $folder | % { Set-Content $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3" } }
+          function Try-It($name, $file) {
+            Start-Sleep 8; Look $name 'after the download' $file; Scan $name $file
+            # Like a click in Explorer. SmartScreen asks first, and nobody answers here.
+            explorer.exe $file; Start-Sleep 15; Look $name 'after a click on it' $file; Picture $name
             Get-Process Magma*, smartscreen -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            # As if somebody had said yes
+            Get-ChildItem -Recurse -File (Split-Path $file) | Unblock-File
+            Start-Process $file; Start-Sleep 45; Look $name 'after running it' $file; Picture "$name-runs"
+            Get-Process Magma* -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
           }
-          "GOT there $(Test-Path got\Magma-Client-Setup.exe), newer there $(Test-Path newer\Magma-Client-Setup.exe)"
-          7z x newer\Magma-Client-Setup.exe -ounpacked -y | Select -Last 3
-          Get-ChildItem -Recurse -File unpacked | % { "INSIDE $($_.Length) $((Get-FileHash $_.FullName).Hash.ToLower()) $($_.FullName.Substring("$pwd\unpacked".Length))" }
-          Remove-Item -Recurse -ErrorAction SilentlyContinue 'unpacked\$PLUGINSDIR', unpacked\Uninstall.exe
-          Try-It 'got' got Magma-Client-Setup.exe
-          Try-It 'newer' newer Magma-Client-Setup.exe
-          Try-It 'plain' unpacked Magma.exe
+          $downloads = "$env:USERPROFILE\Downloads"
+          7z x newer\Magma-Client-Setup.exe '-ounpacked\Magma Client' -y | Out-Null
+          Remove-Item -Recurse 'unpacked\Magma Client\$PLUGINSDIR', 'unpacked\Magma Client\Uninstall.exe'
+          Compress-Archive 'unpacked\Magma Client' Magma-Client.zip
+          "HASH $((Get-FileHash Magma-Client.zip).Hash.ToLower()) Magma-Client.zip, $((Get-FileHash 'unpacked\Magma Client\Magma.exe').Hash.ToLower()) Magma.exe"
+          # Without an installer, in a zip
+          New-Item -ItemType Directory "$downloads\plain" | Out-Null
+          Copy-Item Magma-Client.zip "$downloads\plain"; Mark "$downloads\plain"; Start-Sleep 5; Scan 'zip' "$downloads\plain\Magma-Client.zip"
+          Expand-Archive "$downloads\plain\Magma-Client.zip" "$downloads\plain"; Mark "$downloads\plain"
+          Try-It 'plain' "$downloads\plain\Magma Client\Magma.exe"
+          # The newest installer
+          Copy-Item -Recurse newer "$downloads\newer"; Mark "$downloads\newer"
+          Try-It 'newer' "$downloads\newer\Magma-Client-Setup.exe"
+          Look 'installed' 'at the end' "$env:LOCALAPPDATA\Programs\Magma Client\Magma.exe"
+          Scan 'zip' "$downloads\plain\Magma-Client.zip"; Scan 'plain' "$downloads\plain\Magma Client"; Scan 'newer' "$downloads\newer"
+          # The one that the user got, as the proof that this finds what their PC found
+          try { Copy-Item got\Magma-Client-Setup.exe $downloads -ErrorAction Stop; Start-Sleep 5; "TRY got: there $(Test-Path "$downloads\Magma-Client-Setup.exe")" } catch { "TRY got: $($_.Exception.Message)" }
+          Start-Sleep 5
           Get-MpThreat | % { "THREAT $($_.ThreatName) $($_.ThreatID) $($_.Resources -join ' ')" }
           Get-MpThreatDetection | % { "DETECTION $($_.ThreatID) source $($_.DetectionSourceTypeID) $($_.ProcessName) $($_.Resources -join ' ')" }
       - if: always()
         shell: bash
         run: |
-          for file in *.png; do [ -e "$file" ] || continue; echo "FILE $file"; base64 -w 4000 "$file"; done
+          for file in *.png Magma-Client.zip; do [ -e "$file" ] || continue; echo "FILE $file"; base64 -w 4000 "$file"; done
           echo "FILE end"
