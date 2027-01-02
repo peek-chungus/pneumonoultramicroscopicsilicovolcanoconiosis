@@ -1,4 +1,4 @@
-# Temporary, not for main: what Windows' own virus protection says about our installer when all of it is on, as on a PC at home.
+# Temporary, not for main: a quick try of the new installer with files that are built already, with all of Windows' virus protection on.
 name: defender
 on:
   push:
@@ -18,27 +18,7 @@ jobs:
         with:
           persist-credentials: false
           path: code
-      # Known holes and warnings about the libraries inside of the launcher
-      - shell: bash
-        run: |
-          cargo audit --version || cargo install --locked cargo-audit
-          (cd code/launcher && cargo audit --color never | sed 's/^/AUDIT /') || true
-      # GitHub switches most of it off to save time. These are the values that Windows has by itself.
-      - run: |
-          $p = Get-MpPreference
-          "BEFORE exclusions: $($p.ExclusionPath -join ' '), real time off: $($p.DisableRealtimeMonitoring), cloud: $($p.MAPSReporting)"
-          Remove-Item 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Advanced Threat Protection' -Recurse -ErrorAction SilentlyContinue
-          if ($p.ExclusionPath) { Remove-MpPreference -ExclusionPath $p.ExclusionPath }
-          Set-MpPreference -DisableRealtimeMonitoring $false -DisableBehaviorMonitoring $false -DisableIOAVProtection $false -DisableScriptScanning $false -DisableBlockAtFirstSeen $false -DisableArchiveScanning $false
-          Set-MpPreference -MAPSReporting Advanced -SubmitSamplesConsent SendSafeSamples -PUAProtection Enabled
-          $defender = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
-          Start-Service WinDefend, WdNisSvc -ErrorAction SilentlyContinue
-          foreach ($i in 1..30) { if ((Get-MpComputerStatus).RealTimeProtectionEnabled) { break }; Start-Sleep 3; Set-MpPreference -DisableRealtimeMonitoring $false }
-          & $defender -SignatureUpdate | Select -Last 2
-          & $defender -ValidateMapsConnection | Select -Last 3
-          Get-MpComputerStatus | Select AMRunningMode, RealTimeProtectionEnabled, BehaviorMonitorEnabled, IoavProtectionEnabled, OnAccessProtectionEnabled, AMEngineVersion, AntivirusSignatureVersion | Format-List | Out-String
-          Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender*', 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender\*' -ErrorAction SilentlyContinue | Out-String
-          $global:LASTEXITCODE = 0
+      - run: . ./code/.github/defender.ps1; Everything-On; $global:LASTEXITCODE = 0
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: launcher
@@ -51,44 +31,40 @@ jobs:
           run-id: 53319087642 # The newest
           github-token: ${{ github.token }}
           path: newer
+      - shell: bash
+        run: |
+          echo "WIX $WIX"
+          7z x newer/Magma-Client-Setup.exe -otaken -y > /dev/null
+          rm -r 'taken/$PLUGINSDIR' taken/Uninstall.exe
+          cd code/launcher
+          python - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, ".")
+          import package
+          package.FILES = Path("../../taken").resolve()
+          package.installer("0.1.0", Path("../../Magma-Client.msi").resolve())
+          package.installer("99.0.0", Path("../../newer.msi").resolve())
+          PY
       - run: |
-          function Picture($name) { Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $s = [Windows.Forms.SystemInformation]::VirtualScreen; $b = New-Object Drawing.Bitmap $s.Width, $s.Height; [Drawing.Graphics]::FromImage($b).CopyFromScreen($s.Location, [Drawing.Point]::Empty, $s.Size); $b.Save("$pwd\$name.png") }
-          $defender = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
-          function Look($name, $when, $file) { "TRY $name`: $when, there $(Test-Path $file), launcher runs $(@(Get-Process Magma -ErrorAction SilentlyContinue).Count), threats $(@(Get-MpThreatDetection).Count)" }
-          function Scan($name, $file) { & $defender -Scan -ScanType 3 -File $file -DisableRemediation | ? { $_ -match 'found|Threat  ' } | % { "TRY $name`: $_" } }
-          function Mark($folder) { Get-ChildItem -Recurse -File $folder | % { Set-Content $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3" } }
-          function Try-It($name, $file) {
-            Start-Sleep 8; Look $name 'after the download' $file; Scan $name $file
-            # Like a click in Explorer. SmartScreen asks first, and nobody answers here.
-            explorer.exe $file; Start-Sleep 15; Look $name 'after a click on it' $file; Picture $name
-            Get-Process Magma*, smartscreen -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-            # As if somebody had said yes
-            Get-ChildItem -Recurse -File (Split-Path $file) | Unblock-File
-            Start-Process $file; Start-Sleep 45; Look $name 'after running it' $file; Picture "$name-runs"
-            Get-Process Magma* -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-          }
-          $downloads = "$env:USERPROFILE\Downloads"
-          7z x newer\Magma-Client-Setup.exe '-ounpacked\Magma Client' -y | Out-Null
-          Remove-Item -Recurse 'unpacked\Magma Client\$PLUGINSDIR', 'unpacked\Magma Client\Uninstall.exe'
-          Compress-Archive 'unpacked\Magma Client' Magma-Client.zip
-          "HASH $((Get-FileHash Magma-Client.zip).Hash.ToLower()) Magma-Client.zip, $((Get-FileHash 'unpacked\Magma Client\Magma.exe').Hash.ToLower()) Magma.exe"
-          # Without an installer, in a zip
-          New-Item -ItemType Directory "$downloads\plain" | Out-Null
-          Copy-Item Magma-Client.zip "$downloads\plain"; Mark "$downloads\plain"; Start-Sleep 5; Scan 'zip' "$downloads\plain\Magma-Client.zip"
-          Expand-Archive "$downloads\plain\Magma-Client.zip" "$downloads\plain"; Mark "$downloads\plain"
-          Try-It 'plain' "$downloads\plain\Magma Client\Magma.exe"
-          # The newest installer
-          Copy-Item -Recurse newer "$downloads\newer"; Mark "$downloads\newer"
-          Try-It 'newer' "$downloads\newer\Magma-Client-Setup.exe"
-          Look 'installed' 'at the end' "$env:LOCALAPPDATA\Programs\Magma Client\Magma.exe"
-          Scan 'zip' "$downloads\plain\Magma-Client.zip"; Scan 'plain' "$downloads\plain\Magma Client"; Scan 'newer' "$downloads\newer"
-          # The one that the user got, as the proof that this finds what their PC found
-          try { Copy-Item got\Magma-Client-Setup.exe $downloads -ErrorAction Stop; Start-Sleep 5; "TRY got: there $(Test-Path "$downloads\Magma-Client-Setup.exe")" } catch { "TRY got: $($_.Exception.Message)" }
-          Start-Sleep 5
-          Get-MpThreat | % { "THREAT $($_.ThreatName) $($_.ThreatID) $($_.Resources -join ' ')" }
-          Get-MpThreatDetection | % { "DETECTION $($_.ThreatID) source $($_.DetectionSourceTypeID) $($_.ProcessName) $($_.Resources -join ' ')" }
+          . ./code/.github/defender.ps1
+          $program = "$env:LOCALAPPDATA\Programs\Magma Client"
+          Try-It 'msi' "$pwd\Magma-Client.msi"
+          Get-ChildItem -Recurse -File $program, "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Magma*", "$env:USERPROFILE\Desktop\Magma*" | % { "HASH $($_.Length) $($_.FullName)" }
+          # By hand, while the launcher is open
+          Start-Process "$pwd\newer.msi"; Start-Sleep 20; Look 'newer' 'started while the launcher is open' "$program\Magma.exe"; Picture 'msi-open'
+          Get-Process msiexec | ? MainWindowTitle | % { "TRY newer: window '$($_.MainWindowTitle)'"; $_.CloseMainWindow() | Out-Null }; Start-Sleep 5; Close-All
+          Get-Process msiexec -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep 5
+          # Without a window, while the launcher is open
+          Start-Process "$program\Magma.exe"; Start-Sleep 8
+          $p = Start-Process msiexec '/i', "$pwd\newer.msi", '/qn', '/norestart', '/l*v', "$pwd\installer.log" -PassThru -Wait; "TRY silent: ended with $($p.ExitCode)"; Look 'silent' 'afterwards' "$program\Magma.exe"
+          Select-String -Path installer.log -Pattern 'RESTART MANAGER|Return value 3|RmShutdown|Magma.exe|error' | Select -First 30 | % { "HASH $($_.Line)" }
+          $p = Start-Process msiexec '/x', "$pwd\newer.msi", '/qn', '/norestart' -PassThru -Wait; "TRY remove: ended with $($p.ExitCode), folder there $(Test-Path $program)"; Look 'remove' 'afterwards' $program
+          Found
+          Try-It 'got' "$pwd\got\Magma-Client-Setup.exe"
+          Found
       - if: always()
         shell: bash
         run: |
-          for file in *.png Magma-Client.zip; do [ -e "$file" ] || continue; echo "FILE $file"; base64 -w 4000 "$file"; done
+          for file in *.png; do [ -e "$file" ] || continue; echo "FILE $file"; base64 -w 4000 "$file"; done
           echo "FILE end"

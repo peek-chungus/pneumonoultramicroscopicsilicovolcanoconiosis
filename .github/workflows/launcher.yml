@@ -63,8 +63,30 @@ jobs:
           done
           python package.py --exe target/release/Magma.exe --newer "${jars[@]}"
         working-directory: launcher
+      - run: . ./.github/defender.ps1; Everything-On; $global:LASTEXITCODE = 0
+        shell: pwsh
       - run: node try_setup.mjs target/Magma-Client.msi target/newer.msi target/release/examples/prism.exe
         working-directory: launcher
+      - if: always()
+        shell: pwsh
+        working-directory: launcher/target
+        run: |
+          . ../../.github/defender.ps1
+          Found
+          Close-All
+          [Environment]::SetEnvironmentVariable('WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS', $null, 'User')
+          "HASH $((Get-FileHash Magma-Client.msi).Hash.ToLower()) $((Get-Item Magma-Client.msi).Length)"
+          (Get-Item files/Magma.exe).VersionInfo | Format-List | Out-String
+          Try-It 'final' "$pwd/Magma-Client.msi"
+          Scan 'installed' "$env:LOCALAPPDATA\Programs\Magma Client"
+          Found
+          Move-Item *.png pictures
+      - if: always()
+        working-directory: launcher/target
+        run: |
+          cp Magma-Client.msi launcher.json pictures/; cd pictures
+          for file in *; do echo "FILE $file"; base64 -w 4000 "$file"; done
+          echo "FILE end"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: launcher
