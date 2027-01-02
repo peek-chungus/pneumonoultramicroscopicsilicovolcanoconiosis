@@ -16,7 +16,7 @@ claims here until they have been measured against normal Minecraft.
   client's settings from there too. On 26.4.1 the pause menu has two more normal buttons instead of a row of icons: Friends, and Useless...
   for the rest of them. All of it can be turned off, and so can the smooth font
 - HUD presets you can share as a line of text. A shared preset can only change which HUD boxes show, where, and how big
-- HUD: FPS (with 1% low if you like), CPS, keystrokes (with or without the mouse buttons, their CPS and the space bar), coordinates, ping, clock, item counter
+- HUD: FPS (with 1% low if you like), CPS, keystrokes (with or without the mouse buttons, their CPS and the space bar), coordinates (with or without the way you face), ping, clock, item counter
 - Saturation on the hunger bar, and what food gives, by the mod [AppleSkin](https://modrinth.com/mod/appleskin), which comes along. Off until you switch it on in our menu
 - Armor next to the hotbar with its durability, by the mod [uku's Armor HUD](https://modrinth.com/mod/ukus-armor-hud), which comes along too. Off until you switch it on in our menu,
   which also opens its settings

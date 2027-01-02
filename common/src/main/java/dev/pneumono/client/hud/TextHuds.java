@@ -6,7 +6,6 @@ import dev.pneumono.core.PingEstimate;
 import dev.pneumono.core.TpsEstimate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ServerData;
-import net.minecraft.world.entity.Entity;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -15,7 +14,6 @@ import java.util.UUID;
 
 public final class TextHuds {
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
-	private static final String[] DIRECTIONS = {"Facing south", "Facing west", "Facing north", "Facing east"};
 
 	public static final PingEstimate PING = new PingEstimate();
 	public static final TpsEstimate TPS = new TpsEstimate();
@@ -55,20 +53,7 @@ public final class TextHuds {
 					long now = System.nanoTime();
 					return List.of(Clicks.LEFT.perSecond(now) + " | " + Clicks.RIGHT.perSecond(now) + " CPS");
 				}),
-				new TextHud("coordinates", "Coordinates", "Where you are and which way you face", false, Anchor.START, Anchor.START, 4, 55, List.of("X 120  Y 64  Z -80", "Facing north"), mc -> {
-					if (mc.player == null || mc.showOnlyReducedInfo()) return List.of();
-					// Spectating someone moves the camera along with them, but not always the player's own body.
-					Entity eyes = mc.getCameraEntity() == null ? mc.player : mc.getCameraEntity();
-					return List.of("X " + eyes.getBlockX() + "  Y " + eyes.getBlockY() + "  Z " + eyes.getBlockZ(),
-							DIRECTIONS[Math.floorMod(Math.round(eyes.getViewYRot(1) / 90), 4)]);
-				}) {
-					/** Some servers forbid coordinates. */
-					@Override
-					public boolean possible() {
-						Minecraft mc = Minecraft.getInstance();
-						return mc.player == null || !mc.showOnlyReducedInfo();
-					}
-				},
+				new CoordinatesHud(),
 				new TextHud("ping", "Ping", "Your delay to the server", true, Anchor.START, Anchor.START, 4, 21, List.of("30 ms"), mc -> {
 					if (mc.player == null || mc.hasSingleplayerServer()) return List.of();
 					if (mc.player.connection.getPlayerInfo(mc.player.getUUID()) == null) return List.of();
