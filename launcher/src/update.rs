@@ -65,7 +65,13 @@ pub fn install(data: &Path) -> bool {
 	}
 	crate::log::write(&format!("Installs version {}", new.version));
 	// Windows' own installer. Like this it asks nothing and only shows how far it is.
-	Command::new("msiexec").arg("/i").arg(setup(data)).args(["/passive", "/norestart"]).spawn().inspect_err(|error| crate::log::write(&format!("The installer doesn't start: {error}"))).is_ok()
+	Command::new("msiexec")
+		.arg("/i")
+		.arg(setup(data))
+		.args(["/passive", "/norestart"])
+		.spawn()
+		.inspect_err(|error| crate::log::write(&format!("The installer doesn't start: {error}")))
+		.is_ok()
 }
 
 /// "0.10.0" is newer than "0.9.1".

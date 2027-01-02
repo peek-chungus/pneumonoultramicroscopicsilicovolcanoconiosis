@@ -43,9 +43,9 @@ function picture(name) {
 }
 
 // For every program from now on, because the installer opens the launcher too.
-const WATCH = ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", `--remote-debugging-port=${PORT}`];
-process.env[WATCH[0]] = WATCH[1];
-shell(`[Environment]::SetEnvironmentVariable('${WATCH.join("', '")}', 'User')`);
+const OPTIONS = "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS";
+process.env[OPTIONS] = `--remote-debugging-port=${PORT}`;
+shell(`[Environment]::SetEnvironmentVariable('${OPTIONS}', $env:${OPTIONS}, 'User')`);
 const start = () => spawn(PROGRAM, { detached: true, stdio: "ignore" });
 
 /** Waits for the launcher's window and returns a function that runs code inside of its page. */
@@ -163,4 +163,5 @@ await until("nobody gets the icon back after taking it away", () => versions() =
 installer("/x", setup);
 await until("it is gone again", () => ![HOME, MENU].some(existsSync) && versions() === "");
 await until("the player's mods are still there", () => readdirSync(mods).length > 0);
+shell(`[Environment]::SetEnvironmentVariable('${OPTIONS}', $null, 'User')`);
 process.exit();
