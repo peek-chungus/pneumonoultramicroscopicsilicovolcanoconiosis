@@ -1,11 +1,11 @@
 [package]
-name = "pneumono-launcher"
+name = "magma-launcher"
 edition = "2024"
 publish = false
-description = "Launcher of the Pneumonoultramicroscopicsilicovolcanoconiosis Client"
+description = "Launcher of Magma Client"
 
 [[bin]]
-name = "Pneumono"
+name = "Magma"
 path = "src/main.rs"
 
 [dependencies]

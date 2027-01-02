@@ -1,4 +1,4 @@
-//! The launcher of the Pneumonoultramicroscopicsilicovolcanoconiosis Client. README.md says how it works.
+//! The launcher of Magma Client. README.md says how it works.
 
 // Without this, Windows opens a black text window next to ours.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -32,7 +32,7 @@ use problem::{Doing, Problem, Result, problem};
 use std::sync::Arc;
 use std::{env, thread};
 
-const NAME: &str = "Pneumonoultramicroscopicsilicovolcanoconiosis Client";
+const NAME: &str = "Magma Client";
 
 fn main() {
 	if system::show_open_window(window::CLASS) {

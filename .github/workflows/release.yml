@@ -65,9 +65,9 @@ jobs:
           name: launcher
           path: /tmp/launcher
       - run: |
-          mv /tmp/launcher/Pneumono-Setup.exe /tmp/pack/release/
+          mv /tmp/launcher/Magma-Client-Setup.exe /tmp/pack/release/
           mv /tmp/launcher/launcher.json /tmp/pack/feed/
-          (cd /tmp/pack/release && sha256sum Pneumono-Setup.exe >> SHA256SUMS.txt)
+          (cd /tmp/pack/release && sha256sum Magma-Client-Setup.exe >> SHA256SUMS.txt)
       # Writes down, signed by GitHub, that these files were made here and from which commit. README.md says how to check it.
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:

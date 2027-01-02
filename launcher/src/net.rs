@@ -15,7 +15,7 @@ use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 use ureq::{Agent, Error};
 
 /// Modrinth wants every program to say its name. Our tests don't count as one more player.
-const NAME: &str = if cfg!(any(test, feature = "dev")) { "launcher-test" } else { concat!("pneumono-launcher/", env!("VERSION")) };
+const NAME: &str = if cfg!(any(test, feature = "dev")) { "launcher-test" } else { concat!("magma-client-launcher/", env!("VERSION")) };
 pub const STOPPED: &str = "Stopped.";
 const TRIES: u64 = 4;
 const AT_ONCE: usize = 6;

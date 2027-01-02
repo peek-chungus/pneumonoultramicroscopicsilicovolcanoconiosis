@@ -4,19 +4,19 @@ pub use os::*;
 use std::io;
 use std::path::PathBuf;
 
-/// Where the launcher keeps everything: %LOCALAPPDATA%\Pneumono.
+/// Where the launcher keeps everything: %LOCALAPPDATA%\Magma Client.
 pub fn data_folder() -> Option<PathBuf> {
 	#[cfg(feature = "dev")]
-	if let Some(folder) = std::env::var_os("PNEUMONO_DATA") {
+	if let Some(folder) = std::env::var_os("MAGMA_DATA") {
 		return Some(folder.into());
 	}
-	Some(local_data()?.join("Pneumono"))
+	Some(local_data()?.join("Magma Client"))
 }
 
 /// Where the launcher itself is installed, with the files that came with it.
 pub fn program_folder() -> io::Result<PathBuf> {
 	#[cfg(feature = "dev")]
-	if let Some(folder) = std::env::var_os("PNEUMONO_PROGRAM") {
+	if let Some(folder) = std::env::var_os("MAGMA_PROGRAM") {
 		return Ok(folder.into());
 	}
 	Ok(std::env::current_exe()?.parent().map(PathBuf::from).unwrap_or_default())
@@ -241,7 +241,7 @@ mod os {
 
 	/// Tests say with this what the player would pick.
 	pub fn pick(_: &str, _: &str, _: &[&str], _: bool) -> Option<Vec<PathBuf>> {
-		env::var_os("PNEUMONO_PICK").map(|files| env::split_paths(&files).collect())
+		env::var_os("MAGMA_PICK").map(|files| env::split_paths(&files).collect())
 	}
 
 	pub fn say(title: &str, text: &str) {

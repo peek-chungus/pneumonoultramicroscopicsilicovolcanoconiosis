@@ -17,7 +17,7 @@ use std::time::Duration;
 pub const DOWNLOAD: &str = "https://prismlauncher.org/download/";
 pub const PROGRAM: &str = if cfg!(windows) { "prismlauncher.exe" } else { "prismlauncher" };
 /// The folders of our own games in there start with this.
-const OURS: &str = "pneumono-";
+const OURS: &str = "magma-";
 const INSTANCE: &str = "instance.cfg";
 const COMPONENTS: &str = "mmc-pack.json";
 /// Prism looks for the game's files there, inside the folder of each game. Older games have the other name.
@@ -140,8 +140,8 @@ fn write(place: &Path, start: &Start) -> Result<bool> {
 	if changed {
 		let mut values = values.to_vec();
 		if old.is_empty() {
-			values.push(("name", format!("Pneumono Client {}", start.minecraft)));
-			values.push(("notes", format!("This game belongs to the Pneumono launcher. Its worlds, mods and settings are in {}", start.folder.display())));
+			values.push(("name", format!("Magma Client {} (launcher)", start.minecraft)));
+			values.push(("notes", format!("This game belongs to Magma Client's own launcher. Its worlds, mods and settings are in {}", start.folder.display())));
 		}
 		files::save(&settings, ini::set(&old, &values).as_bytes()).doing(FAILED)?;
 	}
@@ -193,7 +193,7 @@ mod tests {
 	#[test]
 	fn adds_a_game_and_keeps_what_prism_writes() {
 		let folder = Folder::new("prism");
-		let (place, game) = (folder.0.join("instances/pneumono-26.4.1"), folder.0.join("games/26.4.1"));
+		let (place, game) = (folder.0.join("instances/magma-26.4.1"), folder.0.join("games/26.4.1"));
 		assert!(write(&place, &start(&game, "-Da=@b;@c")).unwrap());
 		fs::write(game.join("options.txt"), "fov:1").unwrap();
 		assert_eq!(fs::read_to_string(place.join("minecraft/options.txt")).unwrap(), "fov:1");
@@ -218,7 +218,7 @@ mod tests {
 	#[test]
 	fn never_replaces_a_folder_with_something_in_it() {
 		let folder = Folder::new("prism-worlds");
-		let (place, game) = (folder.0.join("instances/pneumono-26.4.1"), folder.0.join("games/26.4.1"));
+		let (place, game) = (folder.0.join("instances/magma-26.4.1"), folder.0.join("games/26.4.1"));
 		fs::create_dir_all(place.join("minecraft/saves/World")).unwrap();
 		assert!(write(&place, &start(&game, "")).is_err());
 		assert!(place.join("minecraft/saves/World").is_dir());
@@ -252,8 +252,8 @@ mod tests {
 		save("b/.minecraft/saves/World/level.dat", "");
 		save("never played/instance.cfg", "name=x\n");
 		save("never played/minecraft/mods/a.jar", "");
-		save("pneumono-26.4.1/instance.cfg", "name=Ours\n");
-		save("pneumono-26.4.1/minecraft/options.txt", "");
+		save("magma-26.4.1/instance.cfg", "name=Ours\n");
+		save("magma-26.4.1/minecraft/options.txt", "");
 		save("instgroups.json", "{}");
 		let mut others: Vec<_> = Prism::at(&folder.0.join(PROGRAM)).unwrap().others().into_iter().map(|other| (other.name, other.minecraft, other.worlds)).collect();
 		others.sort();

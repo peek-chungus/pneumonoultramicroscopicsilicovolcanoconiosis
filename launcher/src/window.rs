@@ -15,10 +15,10 @@ use wry::http::{Request, Response};
 use wry::{DragDropEvent, NewWindowResponse, PageLoadEvent, WebContext, WebViewBuilder};
 
 /// The name of our kind of window. With it, a second start of the launcher finds the first one.
-pub const CLASS: &str = "Pneumono Launcher";
+pub const CLASS: &str = "Magma Client Launcher";
 /// The pages are at this address, but only inside of our window.
-const SCHEME: &str = "pneumono";
-const ADDRESS: &str = if cfg!(windows) { "https://pneumono.localhost/" } else { "pneumono://localhost/" };
+const SCHEME: &str = "magma";
+const ADDRESS: &str = if cfg!(windows) { "https://magma.localhost/" } else { "magma://localhost/" };
 const NO_WEB_VIEW: &str = "This PC doesn't have WebView2, a part of Windows that shows the launcher's pages. Get it from Microsoft and start the launcher again:\n\n\
 	https://developer.microsoft.com/microsoft-edge/webview2";
 

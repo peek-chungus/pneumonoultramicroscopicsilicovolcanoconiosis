@@ -68,7 +68,7 @@ pub enum Place {
 	Shaderpacks,
 }
 
-const SOURCES: [&str; 2] = ["https://cdn.modrinth.com/data/", "https://github.com/peek-chungus/pneumonoultramicroscopicsilicovolcanoconiosis/releases/download/"];
+const SOURCES: [&str; 2] = ["https://cdn.modrinth.com/data/", "https://github.com/peek-chungus/magma-client/releases/download/"];
 
 impl Catalog {
 	pub fn read(path: &Path) -> Result<Catalog> {

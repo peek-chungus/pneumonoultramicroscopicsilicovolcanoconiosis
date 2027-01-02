@@ -10,10 +10,10 @@ needs a permission from Mojang that we don't have yet. `src/prism.rs` is the onl
 
 | Folder | What is in it |
 |---|---|
-| `%LOCALAPPDATA%\Programs\Pneumono` | The program, our own mods, and `catalog.json`: the exact files the client is made of, with their fingerprints |
-| `%LOCALAPPDATA%\Pneumono\games\<version>` | Worlds, settings, screenshots. `mods` in there only has the mods that the player added |
-| `%LOCALAPPDATA%\Pneumono\client` | The mods that come with the client. The game gets a list of them (`.pneumono/client-mods.txt`) when it starts |
-| `%LOCALAPPDATA%\Pneumono\removed` | What the player removed. "Undo" gets it back. The next start of the launcher moves it to the recycle bin |
+| `%LOCALAPPDATA%\Programs\Magma Client` | The program, our own mods, and `catalog.json`: the exact files the client is made of, with their fingerprints |
+| `%LOCALAPPDATA%\Magma Client\games\<version>` | Worlds, settings, screenshots. `mods` in there only has the mods that the player added |
+| `%LOCALAPPDATA%\Magma Client\client` | The mods that come with the client. The game gets a list of them (`.pneumono/client-mods.txt`) when it starts |
+| `%LOCALAPPDATA%\Magma Client\removed` | What the player removed. "Undo" gets it back. The next start of the launcher moves it to the recycle bin |
 
 Play does this, in this order:
 
@@ -43,7 +43,7 @@ download. They ask the program for everything through `src/api.rs`, and can't re
 cd launcher
 cargo test
 python3 package.py --jar 26.4.1=... --jar 1.21.11=...   # The jars that ./gradlew assemble made. Writes target/files
-PNEUMONO_PROGRAM=target/files PNEUMONO_DATA=/tmp/launcher PORT=4400 cargo run --features dev
+MAGMA_PROGRAM=target/files MAGMA_DATA=/tmp/launcher PORT=4400 cargo run --features dev
 ```
 
 That shows the pages in any browser, on any system: http://127.0.0.1:4400. A changed file in `ui/` only needs a reload.

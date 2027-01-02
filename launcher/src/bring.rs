@@ -25,7 +25,7 @@ const OPTIONS: &str = "options.txt";
 const SETTINGS: [&str; 4] = [OPTIONS, "servers.dat", "hotbar.nbt", "command_history.txt"];
 /// The same in our client. Another version has other mods, so the rest of this folder only comes along if the version is the same.
 const CONFIG: &str = "config";
-const CLIENT: [&str; 3] = ["config/pneumono.json", "config/pneumono-presets.json", "config/pneumono-tune.json"];
+const CLIENT: [&str; 4] = ["config/pneumono.json", "config/antidrop.txt", "config/pneumono-presets.json", "config/pneumono-tune.json"];
 /// So much of the disk stays free, because Windows and the game need some of it.
 const SPARE: u64 = 2 << 30;
 
@@ -55,7 +55,7 @@ impl Other {
 /// All games of this player on this PC, also the ones in this launcher.
 pub fn find(prism: Option<&Prism>, own: &Path) -> Vec<Other> {
 	let version = |folder: &PathBuf| folder.file_name().map(|name| name.to_string_lossy().into_owned());
-	let ours = files::inside(own).into_iter().filter_map(|folder| Other::new("Pneumono Client".to_owned(), "This launcher", version(&folder), folder));
+	let ours = files::inside(own).into_iter().filter_map(|folder| Other::new("Magma Client".to_owned(), "This launcher", version(&folder), folder));
 	let official = std::env::var_os("APPDATA").map(|data| Path::new(&data).join(".minecraft"));
 	let official = official.and_then(|folder| Other::new("Minecraft".to_owned(), "Minecraft's own launcher", None, folder));
 	ours.chain(prism.map(Prism::others).unwrap_or_default()).chain(official).collect()

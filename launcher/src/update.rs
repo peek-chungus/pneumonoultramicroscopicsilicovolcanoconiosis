@@ -11,8 +11,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// Our releases write down there what the newest version is.
-const NEWEST: &str = "https://raw.githubusercontent.com/peek-chungus/pneumonoultramicroscopicsilicovolcanoconiosis/pack/launcher.json";
-const RELEASES: &str = "https://github.com/peek-chungus/pneumonoultramicroscopicsilicovolcanoconiosis/releases/download/";
+const NEWEST: &str = "https://raw.githubusercontent.com/peek-chungus/magma-client/pack/launcher.json";
+const RELEASES: &str = "https://github.com/peek-chungus/magma-client/releases/download/";
 const MOST: u64 = 200 << 20;
 
 #[derive(Deserialize, Serialize)]
@@ -24,7 +24,7 @@ struct Newest {
 }
 
 fn setup(data: &Path) -> PathBuf {
-	data.join("update/Pneumono-Setup.exe")
+	data.join("update/Magma-Client-Setup.exe")
 }
 
 /// Is there once the installer next to it is downloaded, and says what that has to be.

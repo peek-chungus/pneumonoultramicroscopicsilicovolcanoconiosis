@@ -1,6 +1,6 @@
 ; The installer for Windows. It goes into the player's own part of Windows, so it doesn't ask for an administrator.
 ;
-;   makensis -DVERSION=0.1.0 -DFILES=<folder with Pneumono.exe, catalog.json, licenses.txt and client> -DOUT=Pneumono-Setup.exe installer.nsi
+;   makensis -DVERSION=0.1.0 -DFILES=<folder with Magma.exe, catalog.json, licenses.txt and client> -DOUT=Magma-Client-Setup.exe installer.nsi
 
 Unicode true
 SetCompressor /SOLID lzma
@@ -13,16 +13,16 @@ ManifestSupportedOS Win10
 !include WinVer.nsh
 !include FileFunc.nsh
 
-!define NAME "Pneumonoultramicroscopicsilicovolcanoconiosis Client"
-!define PROGRAM "Pneumono.exe"
+!define NAME "Magma Client"
+!define PROGRAM "Magma.exe"
 ; The name of the launcher's kind of window, see src/window.rs.
-!define WINDOW "Pneumono Launcher"
-!define DATA "$LOCALAPPDATA\Pneumono"
-!define ENTRY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Pneumono"
+!define WINDOW "Magma Client Launcher"
+!define DATA "$LOCALAPPDATA\${NAME}"
+!define ENTRY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${NAME}"
 
 Name "${NAME}"
 OutFile "${OUT}"
-InstallDir "$LOCALAPPDATA\Programs\Pneumono"
+InstallDir "$LOCALAPPDATA\Programs\${NAME}"
 InstallDirRegKey HKCU "${ENTRY}" "InstallLocation"
 BrandingText " "
 AutoCloseWindow true
@@ -30,10 +30,10 @@ ShowInstDetails nevershow
 ShowUninstDetails nevershow
 
 VIProductVersion "${VERSION}.0"
-VIAddVersionKey "ProductName" "Pneumono"
+VIAddVersionKey "ProductName" "${NAME}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
 VIAddVersionKey "FileVersion" "${VERSION}"
-VIAddVersionKey "FileDescription" "Installs the ${NAME}"
+VIAddVersionKey "FileDescription" "Installs ${NAME}"
 VIAddVersionKey "LegalCopyright" ""
 
 !define MUI_ICON "icon.ico"
@@ -97,7 +97,7 @@ Section
 	WriteRegStr HKCU "${ENTRY}" "DisplayVersion" "${VERSION}"
 	WriteRegStr HKCU "${ENTRY}" "DisplayIcon" "$INSTDIR\${PROGRAM}"
 	WriteRegStr HKCU "${ENTRY}" "Publisher" "peek-chungus"
-	WriteRegStr HKCU "${ENTRY}" "URLInfoAbout" "https://github.com/peek-chungus/pneumonoultramicroscopicsilicovolcanoconiosis"
+	WriteRegStr HKCU "${ENTRY}" "URLInfoAbout" "https://github.com/peek-chungus/magma-client"
 	WriteRegStr HKCU "${ENTRY}" "InstallLocation" "$INSTDIR"
 	WriteRegStr HKCU "${ENTRY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
 	WriteRegStr HKCU "${ENTRY}" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'

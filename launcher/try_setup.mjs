@@ -1,7 +1,7 @@
 // Installs the launcher on this Windows, uses it like a player and takes it away again:
 //
 //   cargo build --release --example prism
-//   node try_setup.mjs target/Pneumono-Setup.exe target/release/examples/prism.exe
+//   node try_setup.mjs target/Magma-Client-Setup.exe target/release/examples/prism.exe
 //
 // Not for a PC that somebody plays on: it puts a stand-in where Prism Launcher would be. Pictures of the screen go to target/pictures.
 import { execFileSync, spawn } from "node:child_process";
@@ -10,8 +10,8 @@ import { dirname, join, resolve } from "node:path";
 
 const [setup, standIn] = process.argv.slice(2).map(path => resolve(path));
 const { LOCALAPPDATA, APPDATA } = process.env;
-const HOME = join(LOCALAPPDATA, "Programs/Pneumono"), DATA = join(LOCALAPPDATA, "Pneumono"), PRISM = join(LOCALAPPDATA, "Programs/PrismLauncher");
-const PROGRAM = join(HOME, "Pneumono.exe"), PORT = 9222, PICTURES = resolve("target/pictures");
+const HOME = join(LOCALAPPDATA, "Programs/Magma Client"), DATA = join(LOCALAPPDATA, "Magma Client"), PRISM = join(LOCALAPPDATA, "Programs/PrismLauncher");
+const PROGRAM = join(HOME, "Magma.exe"), PORT = 9222, PICTURES = resolve("target/pictures");
 const pause = seconds => new Promise(done => setTimeout(done, seconds * 1000));
 
 async function until(what, test, seconds = 30) {
@@ -27,7 +27,7 @@ async function until(what, test, seconds = 30) {
 }
 
 const shell = command => execFileSync("powershell", ["-NoProfile", "-Command", command], { encoding: "utf8" }).trim();
-const running = () => Number(shell("@(Get-Process Pneumono -ErrorAction SilentlyContinue).Count"));
+const running = () => Number(shell("@(Get-Process Magma -ErrorAction SilentlyContinue).Count"));
 let taken = 0;
 function picture(name) {
 	mkdirSync(PICTURES, { recursive: true });
@@ -42,7 +42,7 @@ const start = () => spawn(PROGRAM, { detached: true, stdio: "ignore" });
 async function open() {
 	const page = await until("the window opens", async () => {
 		const pages = await fetch(`http://127.0.0.1:${PORT}/json`).then(answer => answer.json(), () => []);
-		return pages.find(one => one.type === "page" && one.url.startsWith("https://pneumono.localhost/"));
+		return pages.find(one => one.type === "page" && one.url.startsWith("https://magma.localhost/"));
 	});
 	const socket = new WebSocket(page.webSocketDebuggerUrl), waiting = new Map();
 	await new Promise((done, failed) => Object.assign(socket, { onopen: done, onerror: failed }));
@@ -119,7 +119,7 @@ await until("the cross closes it", () => running() === 0);
 // As if the launcher had found this same installer as a newer version the last time.
 const update = join(DATA, "update"), newest = JSON.parse(readFileSync(join(dirname(setup), "launcher.json"), "utf8"));
 mkdirSync(update, { recursive: true });
-copyFileSync(setup, join(update, "Pneumono-Setup.exe"));
+copyFileSync(setup, join(update, "Magma-Client-Setup.exe"));
 writeFileSync(join(update, "launcher.json"), JSON.stringify({ ...newest, version: "99.0.0" }));
 start();
 await pause(1);

@@ -120,7 +120,7 @@ pub mod tests {
 
 	impl Folder {
 		pub fn new(name: &str) -> Folder {
-			let path = std::env::temp_dir().join(format!("pneumono-{name}-{}", std::process::id()));
+			let path = std::env::temp_dir().join(format!("magma-{name}-{}", std::process::id()));
 			let _ = fs::remove_dir_all(&path);
 			fs::create_dir_all(&path).unwrap();
 			Folder(path)

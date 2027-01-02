@@ -46,19 +46,19 @@ jobs:
       - run: cargo test --locked
         working-directory: launcher
       - run: |
-          cargo build --release --locked --bin Pneumono --example prism
+          cargo build --release --locked --bin Magma --example prism
           version=$(sed -n 's/^version=//p' ../gradle.properties)
-          python package.py --exe target/release/Pneumono.exe \
+          python package.py --exe target/release/Magma.exe \
             --jar "26.4.1=$(find ../jars -name "pneumono-$version+mc26.4.1.jar")" \
             --jar "1.21.11=$(find ../jars -name "pneumono-$version+mc1.21.11.jar")"
         working-directory: launcher
-      - run: node try_setup.mjs target/Pneumono-Setup.exe target/release/examples/prism.exe
+      - run: node try_setup.mjs target/Magma-Client-Setup.exe target/release/examples/prism.exe
         working-directory: launcher
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: launcher
           path: |
-            launcher/target/Pneumono-Setup.exe
+            launcher/target/Magma-Client-Setup.exe
             launcher/target/launcher.json
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -69,24 +69,24 @@ jobs:
       - if: always()
         shell: pwsh
         run: |
-          Start-Process -Wait launcher\target\Pneumono-Setup.exe /S
+          Start-Process -Wait launcher\target\Magma-Client-Setup.exe /S
           $defender = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
           & $defender -SignatureUpdate | Select -Last 3
-          foreach ($file in "$pwd\launcher\target\Pneumono-Setup.exe", "$env:LOCALAPPDATA\Programs\Pneumono\Pneumono.exe") { & $defender -Scan -ScanType 3 -File $file -DisableRemediation; "SCAN $file $LASTEXITCODE" }
+          foreach ($file in "$pwd\launcher\target\Magma-Client-Setup.exe", "$env:LOCALAPPDATA\Programs\Magma Client\Magma.exe") { & $defender -Scan -ScanType 3 -File $file -DisableRemediation; "SCAN $file $LASTEXITCODE" }
           foreach ($round in 1..2) {
             Clear-DnsClientCache
             $clock = [Diagnostics.Stopwatch]::StartNew()
-            $p = Start-Process "$env:LOCALAPPDATA\Programs\Pneumono\Pneumono.exe" -PassThru
+            $p = Start-Process "$env:LOCALAPPDATA\Programs\Magma Client\Magma.exe" -PassThru
             $shown = $null
             $seen = @{}
             while ($clock.Elapsed.TotalSeconds -lt 25) {
               if (-not $shown) { $p.Refresh(); if ($p.MainWindowHandle -ne 0) { $shown = $clock.Elapsed.TotalSeconds } ; Start-Sleep -Milliseconds 10; continue }
-              $ours = Get-CimInstance Win32_Process | ? { $_.Name -in 'Pneumono.exe', 'msedgewebview2.exe' }
+              $ours = Get-CimInstance Win32_Process | ? { $_.Name -in 'Magma.exe', 'msedgewebview2.exe' }
               Get-NetTCPConnection -ErrorAction SilentlyContinue | ? { $_.OwningProcess -in $ours.ProcessId -and $_.RemoteAddress -notin '0.0.0.0', '::', '127.0.0.1', '::1' } | % { $id = $_.OwningProcess; $seen["$(($ours | ? ProcessId -eq $id).Name) $($_.RemoteAddress):$($_.RemotePort)"] = 1 }
               Start-Sleep -Milliseconds 300
             }
             "ROUND $round window after $shown s"
-            Get-Process Pneumono, msedgewebview2 | % { "MEMORY $($_.Name) $([math]::Round($_.PrivateMemorySize64 / 1MB)) MB private, $([math]::Round($_.WorkingSet64 / 1MB)) MB working set" }
+            Get-Process Magma, msedgewebview2 | % { "MEMORY $($_.Name) $([math]::Round($_.PrivateMemorySize64 / 1MB)) MB private, $([math]::Round($_.WorkingSet64 / 1MB)) MB working set" }
             $ours | % { "COMMAND $($_.CommandLine)" }
             $seen.Keys | % { "CONNECTED $_" }
             Get-DnsClientCache | select -ExpandProperty Entry -Unique | % { "NAME $_" }
@@ -94,7 +94,7 @@ jobs:
             Start-Sleep 3
           }
           Add-Type -AssemblyName Microsoft.VisualBasic
-          $game = "$env:APPDATA\PrismLauncher\instances\pneumono-26.4.1"; $own = "$env:LOCALAPPDATA\Pneumono\games\26.4.1"
+          $game = "$env:APPDATA\PrismLauncher\instances\magma-26.4.1"; $own = "$env:LOCALAPPDATA\Magma Client\games\26.4.1"
           "OWN before $((Get-ChildItem -Recurse $own).Count)"
           [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($game, 'OnlyErrorDialogs', 'SendToRecycleBin')
           "OWN in the bin $((Get-ChildItem -Recurse $own).Count), Prism's folder is there: $(Test-Path $game)"
@@ -106,11 +106,11 @@ jobs:
           powershell -Command "Remove-Item HKCU:\\Software\\PrismLauncher -Recurse"
           choco install prismlauncher -y --no-progress | tail -5
           node try_prism.mjs
-          cat "$LOCALAPPDATA/Pneumono/logs/launcher.log"
+          cat "$LOCALAPPDATA/Magma Client/logs/launcher.log"
         working-directory: launcher
       - if: always()
         run: |
-          for file in target/pictures/*.png target/Pneumono-Setup.exe; do
+          for file in target/pictures/*.png target/Magma-Client-Setup.exe; do
             [ -e "$file" ] || continue
             echo "FILE $file"
             base64 -w 4000 "$file"

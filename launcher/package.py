@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Puts everything together that goes onto a player's PC next to the launcher, and makes the installer.
 
-  package.py --jar 26.4.1=path/to.jar --jar 1.21.11=path/to.jar --exe target/release/Pneumono.exe
+  package.py --jar 26.4.1=path/to.jar --jar 1.21.11=path/to.jar --exe target/release/Magma.exe
 
 Afterwards target/files has the program, catalog.json (what the client is made of), our own jars in "client" and licenses.txt.
-target/Pneumono-Setup.exe installs all that, and target/launcher.json tells the launchers that are out there about it, once it is on
+target/Magma-Client-Setup.exe installs all that, and target/launcher.json tells the launchers that are out there about it, once it is on
 the branch "pack". Without --exe there is only the catalog and the jars, for trying the launcher out.
 
 The list of mods comes from pack/lock.json, as for the packs for Prism, so there is only one list to keep.
@@ -77,7 +77,7 @@ def catalog(version, jars):
     for minecraft, path in (jar.split("=", 1) for jar in jars):
         data, own = build_pack.own_jar(minecraft, version, Path(path), "")
         (FILES / "client" / own["filename"]).write_bytes(data)
-        own = {**own, "name": "Pneumono Client", "url": None}
+        own = {**own, "name": "Magma Client", "url": None}
         # The pack without anything after the version is the usual one.
         packs = sorted(pack for pack in lock if pack.split("-")[0] == minecraft)
         for pack in packs:
@@ -122,12 +122,12 @@ def licenses():
 
 
 def installer(version, program):
-    shutil.copy(program, FILES / "Pneumono.exe")
+    shutil.copy(program, FILES / "Magma.exe")
     loader = Path(program).with_name("WebView2Loader.dll")
     # The one that is built on Windows has it inside.
     if loader.exists():
         shutil.copy(loader, FILES)
-    setup = FILES.with_name("Pneumono-Setup.exe")
+    setup = FILES.with_name("Magma-Client-Setup.exe")
     subprocess.run(["makensis", "-V2", f"-DVERSION={version}", f"-DFILES={FILES}", f"-DOUT={setup}", "installer.nsi"], cwd=HERE, check=True)
     data = setup.read_bytes()
     newest = {

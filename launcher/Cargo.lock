@@ -1259,6 +1259,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
+name = "magma-launcher"
+version = "0.0.0"
+dependencies = [
+ "getrandom",
+ "junction",
+ "pulldown-cmark",
+ "rfd",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tao",
+ "ureq",
+ "windows-sys 0.61.2",
+ "winreg",
+ "winresource",
+ "wry",
+ "zip",
+]
+
+[[package]]
 name = "markup5ever"
 version = "0.40.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1769,26 +1789,6 @@ name = "pkg-config"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
-
-[[package]]
-name = "pneumono-launcher"
-version = "0.0.0"
-dependencies = [
- "getrandom",
- "junction",
- "pulldown-cmark",
- "rfd",
- "serde",
- "serde_json",
- "sha2",
- "tao",
- "ureq",
- "windows-sys 0.61.2",
- "winreg",
- "winresource",
- "wry",
- "zip",
-]
 
 [[package]]
 name = "potential_utf"

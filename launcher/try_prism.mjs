@@ -10,7 +10,7 @@ const picture = name => { mkdirSync(PICTURES, { recursive: true }); shell(`Add-T
 const keys = text => shell(`Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('${text}')`);
 console.log("REGISTRY", shell("Get-ItemProperty HKCU:\\Software\\PrismLauncher | Out-String"));
 process.env.WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9223";
-spawn(join(LOCALAPPDATA, "Programs/Pneumono/Pneumono.exe"), { detached: true, stdio: "ignore" });
+spawn(join(LOCALAPPDATA, "Programs/Magma Client/Magma.exe"), { detached: true, stdio: "ignore" });
 let page;
 for (let i = 0; i < 100 && !page; i++) { await pause(0.3); page = (await fetch("http://127.0.0.1:9223/json").then(a => a.json(), () => [])).find(one => one.type === "page"); }
 const socket = new WebSocket(page.webSocketDebuggerUrl); await new Promise(done => { socket.onopen = done; });
@@ -22,8 +22,8 @@ for (const [seconds, name] of [[12, "asked"], [3, "after"]]) { await pause(secon
 for (const name of ["next-1", "next-2", "next-3", "next-4"]) { keys("{ENTER}"); await pause(2); picture(name); }
 console.log("PAGE", await run(`document.querySelector(".under").textContent`));
 const data = existsSync(join(LOCALAPPDATA, "Programs/PrismLauncher/portable.txt")) ? join(LOCALAPPDATA, "Programs/PrismLauncher") : join(APPDATA, "PrismLauncher");
-for (const file of ["instances/pneumono-26.4.1/instance.cfg", "instances/pneumono-26.4.1/mmc-pack.json", "prismlauncher.cfg", "logs/PrismLauncher-0.log"]) {
+for (const file of ["instances/magma-26.4.1/instance.cfg", "instances/magma-26.4.1/mmc-pack.json", "prismlauncher.cfg", "logs/PrismLauncher-0.log"]) {
 	try { console.log("== " + file + "\n" + readFileSync(join(data, file), "utf8").split("\n").filter(line => !/theme|Theme|icon/.test(line)).slice(0, 80).join("\n")); } catch (error) { console.log(String(error)); }
 }
-console.log(shell("Get-Process | Where-Object { $_.Name -match 'prism|Pneumono' } | Format-Table Name, Id, MainWindowTitle | Out-String"));
+console.log(shell("Get-Process | Where-Object { $_.Name -match 'prism|Magma' } | Format-Table Name, Id, MainWindowTitle | Out-String"));
 process.exit();
