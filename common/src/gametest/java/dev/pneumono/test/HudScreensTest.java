@@ -2,8 +2,10 @@ package dev.pneumono.test;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.Presets;
 import dev.pneumono.client.gui.HudEditorScreen;
-import dev.pneumono.client.gui.HudPresetScreen;
+import dev.pneumono.client.gui.MenuScreen;
+import dev.pneumono.client.gui.PresetScreen;
 import dev.pneumono.client.hud.HudItem;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.HudPreset;
@@ -27,7 +29,7 @@ public final class HudScreensTest implements FabricClientGameTest {
 		if (WorldLoadTest.requested()) return;
 		HudPreset before = HudPreset.of(Modules.HUD);
 		context.runOnClient(mc -> HudPreset.defaults(Modules.HUD, "fps", "items", "keystrokes").apply(Modules.HUD));
-		context.setScreen(() -> new HudPresetScreen(null));
+		context.setScreen(() -> MenuScreen.presets(null));
 		context.waitTicks(3);
 		context.takeScreenshot("hud-presets-before-any-world");
 		context.setScreen(() -> new HudEditorScreen(null));
@@ -56,20 +58,20 @@ public final class HudScreensTest implements FabricClientGameTest {
 		HudPreset mine = HudPreset.of(Modules.HUD);
 		HudPreset friend = HudPreset.defaults(Modules.HUD, "clock", "cps");
 		context.runOnClient(mc -> mc.keyboardHandler.setClipboard(friend.code()));
-		context.setScreen(() -> new HudPresetScreen(null));
-		context.clickScreenButton("Paste code");
+		context.setScreen(() -> MenuScreen.presets(null));
+		context.clickScreenButton("Paste a code");
 		context.waitTicks(3);
 		context.takeScreenshot("hud-presets-pasted");
 		context.clickScreenButton("Use this");
 		if (!HudPreset.of(Modules.HUD).equals(friend)) throw new AssertionError("the pasted HUD was not used");
 		context.setScreen(() -> null);
-		context.setScreen(() -> new HudPresetScreen(null));
+		context.setScreen(() -> MenuScreen.presets(null));
 		context.waitTicks(3);
 		context.takeScreenshot("hud-presets-after-reopening");
-		typingAfterSave(context);
-		typingSurvivesResize(context);
 		context.clickScreenButton("Undo");
 		if (!HudPreset.of(Modules.HUD).equals(mine)) throw new AssertionError("undo did not bring back the player's own HUD");
+		typingAfterSave(context);
+		typingSurvivesResize(context);
 		context.setScreen(() -> null);
 		presetFromBeforeABox(context);
 		context.runOnClient(mc -> before.apply(Modules.HUD));
@@ -83,14 +85,12 @@ public final class HudScreensTest implements FabricClientGameTest {
 			byte[] saved = Files.exists(file) ? Files.readAllBytes(file) : null;
 			HudPreset old = new HudPreset(HudPreset.defaults(Modules.HUD, "fps").boxes().stream().filter(b -> !b.id().equals("items")).toList());
 			Files.writeString(file, "{\"Old one\": \"" + old.code() + "\"}");
-			context.setScreen(() -> new HudPresetScreen(null));
-			clickRow(context, 1 + HudPresetScreen.builtIn().size());
+			context.setScreen(() -> MenuScreen.presets(null));
 			context.waitTicks(3);
 			context.takeScreenshot("hud-presets-old-one");
-			context.clickScreenButton("Use this");
+			card(context, "Old one");
 			context.waitTick();
-			boolean used = context.computeOnClient(mc -> Game.screen().children().stream().noneMatch(c -> c instanceof Button b && b.active && b.getMessage().getString().equals("Use this")));
-			if (!used) throw new AssertionError("a preset from before a box existed never counts as used");
+			if (!context.computeOnClient(mc -> Presets.inUse(Presets.saved("Old one")))) throw new AssertionError("a preset from before a box existed never counts as used");
 			if (!Modules.ITEMS.enabled.get() || !Modules.HUD.getFirst().on()) throw new AssertionError("the old preset changed a box it does not know, or not the one it does");
 			context.setScreen(() -> null);
 			if (saved == null) Files.delete(file);
@@ -100,17 +100,30 @@ public final class HudScreensTest implements FabricClientGameTest {
 		}
 	}
 
-	private static void clickRow(ClientGameTestContext context, int row) {
-		double[] at = context.computeOnClient(mc -> {
-			double unit = mc.getWindow().getGuiScale() * Game.uiScale();
-			return new double[] {(Math.max(8, Game.screen().width / 2.0 - 200) + 20) * unit, (32 + 15 * row + 5) * unit};
-		});
-		context.getInput().setCursorPos(at[0], at[1]);
-		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+	/** Clicks the card of a preset. In a small window it has to be scrolled to. */
+	private static void card(ClientGameTestContext context, String name) {
+		for (int i = 0; i < 5; i++) {
+			double[] at = context.computeOnClient(mc -> {
+				double unit = mc.getWindow().getGuiScale() * Game.uiScale();
+				var card = Game.screen().children().stream().filter(c -> c.getClass().getSimpleName().equals("KeyStop") && KeyboardTest.says(c).startsWith(name + ", ")).findFirst().orElseThrow().getRectangle();
+				double y = card.top() + card.height() / 2.0;
+				return new double[] {(card.left() + card.width() / 2.0) * unit, y * unit, card.bottom() < Game.screen().height - 40 ? 1 : 0};
+			});
+			if (at[2] == 1) {
+				context.getInput().setCursorPos(at[0], at[1]);
+				context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+				return;
+			}
+			context.getInput().setCursorPos(at[0], 200);
+			context.getInput().scroll(-1);
+			context.waitTick();
+		}
+		throw new AssertionError("no card " + name);
 	}
 
 	/** A click on Save without a name asks for one. What the player types then has to arrive, and Enter saves it. */
 	private static void typingAfterSave(ClientGameTestContext context) {
+		context.setScreen(() -> new PresetScreen(null, "", Presets.now(), false));
 		double[] save = context.computeOnClient(mc -> {
 			double unit = mc.getWindow().getGuiScale() * Game.uiScale();
 			Button button = Game.screen().children().stream().filter(c -> c instanceof Button b && b.getMessage().getString().equals("Save")).map(Button.class::cast).findFirst().orElseThrow();
@@ -127,20 +140,27 @@ public final class HudScreensTest implements FabricClientGameTest {
 		says(context, null);
 		context.getInput().pressKey(InputConstants.KEY_RETURN);
 		says(context, "Saved mine");
-		clickRow(context, 1);
+		// Something else under the same name asks first.
+		context.setScreen(() -> new PresetScreen(null, "Clean", Presets.all().get(3).setup(), false));
+		context.runOnClient(mc -> Game.screen().setFocused(name()));
+		context.getInput().typeChars("mine");
 		context.getInput().pressKey(InputConstants.KEY_RETURN);
 		says(context, "Press Save again to replace it");
 		context.getInput().pressKey(InputConstants.KEY_RETURN);
 		says(context, "Saved mine");
-		for (int i = 0; i < 2; i++) context.clickScreenButton("Delete");
-		says(context, "Deleted mine");
-		context.runOnClient(mc -> name().setValue(""));
+		context.setScreen(() -> new PresetScreen(MenuScreen.presets(null), "mine", Presets.saved("mine"), true));
+		context.clickScreenButton("Delete");
+		says(context, "Press Delete again to delete it");
+		context.clickScreenButton("Delete");
+		context.waitForScreen(MenuScreen.class);
+		if (context.computeOnClient(mc -> Presets.saved("mine") != null)) throw new AssertionError("Delete did not delete the preset");
+		context.setScreen(() -> new PresetScreen(null, "", Presets.now(), false));
 	}
 
 	/** The message in the corner, or null for none. */
 	private static void says(ClientGameTestContext context, String expected) {
 		context.waitTick();
-		List<String> known = List.of("Type a name first", "Saved mine", "Press Save again to replace it", "Press Delete again to delete it", "Deleted mine");
+		List<String> known = List.of("Type a name first", "Saved mine", "Press Save again to replace it", "Press Delete again to delete it");
 		String shown = context.computeOnClient(mc -> Drawn.onScreen().stream().map(Drawn.Text::text).filter(known::contains).findFirst().orElse(null));
 		if (!Objects.equals(shown, expected)) throw new AssertionError("the presets say " + shown + " instead of " + expected);
 	}

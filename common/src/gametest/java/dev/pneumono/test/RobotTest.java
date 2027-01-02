@@ -5,13 +5,14 @@ import com.mojang.blaze3d.platform.Window;
 import dev.pneumono.client.Benchmark;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
+import dev.pneumono.client.Presets;
 import dev.pneumono.client.ReloadStep;
 import dev.pneumono.client.ZoomState;
 import dev.pneumono.client.gui.ClientTitleScreen;
 import dev.pneumono.client.gui.FogEditorScreen;
 import dev.pneumono.client.gui.HudEditorScreen;
-import dev.pneumono.client.gui.HudPresetScreen;
 import dev.pneumono.client.gui.MenuScreen;
+import dev.pneumono.client.gui.PresetScreen;
 import dev.pneumono.client.gui.TuneScreen;
 import dev.pneumono.client.platform.ClientScreen;
 import dev.pneumono.client.platform.Game;
@@ -105,7 +106,8 @@ public final class RobotTest implements FabricClientGameTest {
 	private static final int WORLDS = 2000, WORLD_STEPS = 20;
 	/** Games from this number on change many blocks while flying around, and check how the world is drawn after every twenty steps. */
 	private static final int BUILDS = 3000;
-	private static final List<Supplier<Screen>> OWN_SCREENS = List.of(() -> new MenuScreen(null), () -> new HudEditorScreen(null), () -> new HudPresetScreen(null),
+	private static final List<Supplier<Screen>> OWN_SCREENS = List.of(() -> new MenuScreen(null), () -> new HudEditorScreen(null), () -> MenuScreen.presets(null), () -> MenuScreen.waypoints(null),
+			() -> new PresetScreen(null, "", Presets.now(), false), () -> new PresetScreen(null, "PvP", Presets.all().getFirst().setup(), false),
 			() -> new FogEditorScreen(null), () -> new TuneScreen(null));
 	/** The last steps before a world closes, without putting anything back. */
 	private static final int WILD = 10;
@@ -379,7 +381,11 @@ public final class RobotTest implements FabricClientGameTest {
 		if (random.nextInt(8) == 0) anywhere();
 		else if (screen == null) playing();
 		else if (screen instanceof TitleScreen) titleScreen(screen);
-		else if (screen instanceof HudPresetScreen) clientScreen(screen);
+		else if (screen instanceof PresetScreen) {
+			// The undo of the menu goes back to this.
+			beforeBigChanges.add(context.computeOnClient(mc -> settings()));
+			clientScreen(screen);
+		}
 		else if (screen instanceof ClientScreen) changesOneThing(() -> clientScreen(screen));
 		else gameScreen(screen);
 		context.waitTicks(random.nextInt(4) == 0 ? random.nextInt(20) : 1);
@@ -400,7 +406,8 @@ public final class RobotTest implements FabricClientGameTest {
 		boolean undone = beforeBigChanges.stream().anyMatch(old -> changed.stream().allMatch(key -> after.get(key).equals(old.get(key))));
 		beforeBigChanges.add(before);
 		boolean allOff = changed.stream().allMatch(key -> after.get(key).equals(false) && !key.contains("."));
-		check(undone || allOff || after.equals(defaults), "changed more than it should: " + changed);
+		boolean preset = context.computeOnClient(mc -> Presets.all().stream().anyMatch(p -> Presets.inUse(p.setup())));
+		check(undone || allOff || preset || after.equals(defaults), "changed more than it should: " + changed);
 	}
 
 	private void say(String what) {

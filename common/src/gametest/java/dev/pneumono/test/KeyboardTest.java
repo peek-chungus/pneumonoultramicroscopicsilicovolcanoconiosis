@@ -2,10 +2,11 @@ package dev.pneumono.test;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.Presets;
 import dev.pneumono.client.gui.FogEditorScreen;
 import dev.pneumono.client.gui.HudEditorScreen;
-import dev.pneumono.client.gui.HudPresetScreen;
 import dev.pneumono.client.gui.MenuScreen;
+import dev.pneumono.client.gui.PresetScreen;
 import dev.pneumono.client.hud.HudItem;
 import dev.pneumono.client.hud.HudRenderer;
 import dev.pneumono.client.mods.OtherMod;
@@ -187,22 +188,32 @@ public final class KeyboardTest implements FabricClientGameTest {
 
 	private static void presets(ClientGameTestContext context) {
 		context.runOnClient(mc -> HudPreset.defaults(Modules.HUD, "clock").apply(Modules.HUD));
-		context.setScreen(() -> new HudPresetScreen(null));
+		context.setScreen(() -> MenuScreen.presets(null));
 		context.waitTicks(3);
-		// Depending on what was used last, the game starts at the list or at nothing.
-		for (int i = 0; i < 10 && context.computeOnClient(mc -> Game.screen().getFocused() != Game.screen().children().getFirst()); i++) press(context, InputConstants.KEY_TAB, 1);
-		String first = focused(context);
-		press(context, InputConstants.KEY_DOWN, 2);
-		String third = focused(context);
+		for (Presets.Preset preset : Presets.all()) {
+			tabTo(context, preset.name() + ", " + preset.about());
+			check(onScreen(context), preset.name() + " is not on the screen when Tab gets there");
+			tabTo(context, preset.name() + " details");
+		}
+		tabTo(context, "Save how it is now");
+		check(onScreen(context), "the card that saves is not on the screen when Tab gets there");
 		context.takeScreenshot("keyboard-presets");
-		check(!first.equals(third), "the down key stays at " + first);
-		HudPreset old = HudPreset.of(Modules.HUD);
+		Presets.Preset clean = Presets.all().getLast();
+		tabTo(context, clean.name() + ", " + clean.about());
 		press(context, InputConstants.KEY_RETURN, 1);
-		check(!HudPreset.of(Modules.HUD).equals(old), "Enter does not use " + third);
-		press(context, InputConstants.KEY_UP, 2);
-		check(focused(context).startsWith(first.replace(", in use", "")), "two down and two up went from " + first + " to " + focused(context));
-		Set<String> buttons = walk(context, InputConstants.KEY_TAB, 8);
-		check(buttons.contains("Done") && buttons.contains("Paste code"), "Tab does not get out of the list, only to " + buttons);
+		check(context.computeOnClient(mc -> Presets.inUse(clean.setup())), "Enter does not use " + clean.name());
+		check(focused(context).startsWith(clean.name() + ", "), "after Enter on a preset, the keyboard is at " + focused(context));
+		Set<String> buttons = walk(context, InputConstants.KEY_TAB, 20);
+		check(buttons.containsAll(List.of("Copy my code", "Paste a code", "Undo", "HUD")), "Tab does not get out of the presets, only to " + buttons);
+		tabTo(context, clean.name() + " details");
+		press(context, InputConstants.KEY_RETURN, 1);
+		context.waitForScreen(PresetScreen.class);
+		buttons = walk(context, InputConstants.KEY_TAB, 10);
+		check(buttons.containsAll(List.of("Preset name", "Save", "Copy code", "Undo", "Done")), "Tab does not get to everything of a preset, only to " + buttons);
+	}
+
+	private static boolean onScreen(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> Game.screen().getFocused().getRectangle().top() >= 0 && Game.screen().getFocused().getRectangle().bottom() <= Game.screen().height - 30);
 	}
 
 	private static void boxes(ClientGameTestContext context) {

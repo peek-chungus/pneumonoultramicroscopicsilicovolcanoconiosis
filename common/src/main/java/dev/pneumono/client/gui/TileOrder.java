@@ -25,10 +25,10 @@ final class TileOrder {
 		return Arrays.stream(ids).flatMap(id -> Modules.TILES.stream().filter(m -> m.id.equals(id))).toList();
 	}
 
-	/** Every tile of these categories that is not on the tab Mods. One that is not named comes last, so that no feature gets lost. */
+	/** Every tile of these categories that is not on the tab Mods. The waypoints have a page of their own. One that is not named comes last, so that no feature gets lost. */
 	private static List<Module> tab(List<Module.Category> categories, String... ids) {
 		List<Module> tiles = new ArrayList<>(modules(ids));
-		for (Module m : Modules.TILES) if (categories.contains(m.category) && !tiles.contains(m) && !MODS.contains(m)) tiles.add(m);
+		for (Module m : Modules.TILES) if (categories.contains(m.category) && !tiles.contains(m) && !MODS.contains(m) && m != Modules.WAYPOINTS) tiles.add(m);
 		return List.copyOf(tiles);
 	}
 }

@@ -122,8 +122,8 @@ class BadFileTest {
 
 	@Test void presetsThisVersionCannotReadSurviveASave(@TempDir Path dir) throws Exception {
 		Path f = dir.resolve("p.json");
-		HudPreset preset = HudPreset.of(List.of(new Box("fps")));
-		String newer = "pneumo-hud-2/from.a.newer.client/abc";
+		Setup preset = Setup.of(List.of(new Box("fps")));
+		String newer = "magma-2-fromANewerClient";
 		Files.writeString(f, "{\"Newer\":\"" + newer + "\",\"Mine\":\"" + preset.code() + "\"}");
 		PresetStore store = new PresetStore(f);
 		store.load();

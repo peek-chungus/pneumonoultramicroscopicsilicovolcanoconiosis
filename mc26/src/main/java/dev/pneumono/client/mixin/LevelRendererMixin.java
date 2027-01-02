@@ -1,11 +1,13 @@
 package dev.pneumono.client.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.platform.HiddenEdges;
+import dev.pneumono.client.platform.WaypointLayer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -16,6 +18,12 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(LevelRenderer.class)
 abstract class LevelRendererMixin {
+	/** The game leaves out the step on top of everything when it has nothing for it. */
+	@ModifyReturnValue(method = "frameHasAlwaysOnTopGizmos", at = @At("RETURN"))
+	private boolean pneumono$waypointsOnTop(boolean has) {
+		return has || WaypointLayer.onTop();
+	}
+
 	@ModifyExpressionValue(method = "submitBlockOutline", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/ARGB;black(I)I"))
 	private int pneumono$outline(int color) {
 		return Modules.BLOCK_OUTLINE.on() ? Modules.BLOCK_OUTLINE.argb() : color;

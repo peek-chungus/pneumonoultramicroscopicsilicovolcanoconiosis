@@ -11,8 +11,8 @@ import java.util.regex.Pattern;
 import java.util.zip.CRC32;
 
 /**
- * A HUD layout that players can share as text. A code comes from a stranger, so it can only say which boxes show, where,
- * how big, and whether they have a background. It is checked completely before anything changes.
+ * A HUD layout. Players shared these as text before there was {@link Setup}, and those codes still work. A code comes from a
+ * stranger, so it can only say which boxes show, where, how big, and whether they have a background.
  */
 public record HudPreset(List<Box> boxes) {
 	public record Box(String id, boolean on, Anchor h, Anchor v, int dx, int dy, int scale, boolean background) {
@@ -22,7 +22,8 @@ public record HudPreset(List<Box> boxes) {
 		}
 	}
 
-	private static final String PREFIX = "pneumo-hud-1";
+	static final String START = "pneumo-hud-";
+	private static final String PREFIX = START + "1";
 	private static final int MAX_LENGTH = 4000;
 	private static final int MAX_BOXES = 64;
 	private static final int MAX_OFFSET = 10_000;
@@ -60,22 +61,6 @@ public record HudPreset(List<Box> boxes) {
 		List<Box> out = new ArrayList<>();
 		for (Box b : boxes) out.add(b.id.equals(id) ? new Box(id, true, h, v, dx, dy, scale, background) : b);
 		return new HudPreset(out);
-	}
-
-	/** This preset, with every box it does not name taken from another one. Applying it gives exactly what it says. */
-	public HudPreset over(HudPreset rest) {
-		List<Box> out = new ArrayList<>(boxes);
-		for (Box b : rest.boxes) if (box(b.id) == null) out.add(b);
-		return new HudPreset(out);
-	}
-
-	/** Whether applying this preset would change anything in that layout. Boxes that only one of them knows do not count. */
-	public boolean changes(HudPreset now) {
-		for (Box b : now.boxes) {
-			Box mine = box(b.id);
-			if (mine != null && !mine.equals(b)) return true;
-		}
-		return false;
 	}
 
 	private static int limit(int offset) {
@@ -117,7 +102,7 @@ public record HudPreset(List<Box> boxes) {
 	/** Reads a shared code. Throws an IllegalArgumentException with a message for the player when it is not a valid one. */
 	public static HudPreset parse(String text) {
 		String code = text.strip();
-		if (!code.startsWith("pneumo-hud-")) throw new IllegalArgumentException("That is not a HUD code");
+		if (!code.startsWith(START)) throw new IllegalArgumentException("That is not a HUD code");
 		if (!code.startsWith(PREFIX + "/")) throw new IllegalArgumentException("That code needs a newer client");
 		int end = code.lastIndexOf('/');
 		if (code.length() > MAX_LENGTH || end <= PREFIX.length() || !CHECK.matcher(code.substring(end + 1)).matches()

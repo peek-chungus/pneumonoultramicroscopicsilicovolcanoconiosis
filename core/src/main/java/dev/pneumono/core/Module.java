@@ -41,6 +41,16 @@ public class Module {
 		return true;
 	}
 
+	/** Whether a {@link Setup} holds this feature. Not if it can't run here, or if it decides what the next start of the game loads. */
+	public boolean shared() {
+		return true;
+	}
+
+	/** Whether a {@link Setup} holds this setting. Not if the right value depends on the computer. */
+	protected boolean shared(Setting<?> setting) {
+		return true;
+	}
+
 	public final List<Setting<?>> settings() {
 		return Collections.unmodifiableList(settings);
 	}

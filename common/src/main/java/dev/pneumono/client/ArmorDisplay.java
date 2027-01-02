@@ -22,6 +22,11 @@ public final class ArmorDisplay extends Module {
 		return LOADED;
 	}
 
+	@Override
+	public boolean shared() {
+		return LOADED;
+	}
+
 	/** Baseline mode leaves other mods alone. The mod's own settings show what is saved there, and the armor behind them, also while this is off. */
 	public boolean hides() {
 		if (PneumonoClient.BASELINE || on() || opening) return false;

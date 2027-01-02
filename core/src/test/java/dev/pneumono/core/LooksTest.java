@@ -79,7 +79,7 @@ class LooksTest {
 
 	@Test void presetsAreKeptByName(@TempDir Path dir) throws Exception {
 		Path f = dir.resolve("sub/p.json");
-		HudPreset preset = HudPreset.of(List.of(box("fps")));
+		Setup preset = Setup.of(List.of(box("fps")));
 		PresetStore store = new PresetStore(f);
 		store.load();
 		store.put("Mine <3", preset);
@@ -97,50 +97,32 @@ class LooksTest {
 	@Test void undoGoesBackAfterARestart(@TempDir Path dir) throws Exception {
 		Path f = dir.resolve("p.json");
 		HudModule fps = box("fps");
-		HudPreset mine = HudPreset.of(List.of(fps));
+		Setup mine = Setup.of(List.of(fps));
 		fps.scale.set(2.0);
-		HudPreset other = HudPreset.of(List.of(fps));
+		Setup other = Setup.of(List.of(fps));
 		PresetStore store = new PresetStore(f);
 		store.load();
-		assertFalse(store.canUndo(mine));
+		assertFalse(store.canUndo(s -> true));
 		store.put("Kept", mine);
 		store.remember(mine);
 		store.remember(other);
 		PresetStore again = new PresetStore(f);
 		again.load();
 		assertEquals(List.of("Kept"), List.copyOf(again.all().keySet()));
-		assertEquals(mine, again.undo(other));
-		assertFalse(again.canUndo(mine));
-		assertNull(again.undo(mine));
+		assertEquals(mine, again.undo(s -> !s.equals(other)));
+		assertFalse(again.canUndo(s -> !s.equals(mine)));
+		assertNull(again.undo(s -> !s.equals(mine)));
 		for (int i = 0; i < 30; i++) again.remember(i % 2 == 0 ? mine : other);
 		again.load();
 		int steps = 0;
-		for (HudPreset now = mine; (now = again.undo(now)) != null; ) steps++;
-		assertEquals(10, steps);
+		for (Setup now = mine; now != null; steps++) {
+			Setup was = now;
+			now = again.undo(s -> !s.equals(was));
+		}
+		assertEquals(11, steps);
 		Files.writeString(f, "{\"\":{\"undo\":[7]},\"ok\":\"" + mine.code() + "\"}");
 		again.load();
 		assertEquals(List.of("ok"), List.copyOf(again.all().keySet()));
-	}
-
-	@Test void aPartOfAHudIsFilledUpFromTheCurrentOne() {
-		HudModule fps = box("fps");
-		HudModule cps = box("cps");
-		cps.enabled.set(true);
-		HudPreset part = HudPreset.parse(signed("fps.1.EE.-4.-4.200.1"));
-		HudPreset whole = part.over(HudPreset.of(List.of(fps, cps)));
-		assertEquals(part.box("fps"), whole.box("fps"));
-		assertTrue(whole.box("cps").on());
-		assertEquals(2, whole.boxes().size());
-	}
-
-	@Test void aPresetThatChangesNothingCountsAsInUse() {
-		HudModule fps = box("fps");
-		HudModule cps = box("cps");
-		HudPreset now = HudPreset.of(List.of(fps, cps));
-		assertFalse(HudPreset.of(List.of(cps)).changes(now), "from before the FPS box existed");
-		assertFalse(HudPreset.of(List.of(box("newer"), cps, fps)).changes(now), "from a newer client, in another order");
-		cps.enabled.set(true);
-		assertTrue(HudPreset.of(List.of(cps)).changes(now));
 	}
 
 	@Test void everyThemeIsReadable() {

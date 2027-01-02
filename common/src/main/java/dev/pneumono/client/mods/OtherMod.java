@@ -23,6 +23,11 @@ public class OtherMod extends Module {
 		return loaded;
 	}
 
+	@Override
+	public boolean shared() {
+		return loaded;
+	}
+
 	/** What the mixins into the mod ask. */
 	public boolean off() {
 		return !PneumonoClient.BASELINE && !on();

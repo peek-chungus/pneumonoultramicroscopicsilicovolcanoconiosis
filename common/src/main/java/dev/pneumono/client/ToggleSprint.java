@@ -66,6 +66,12 @@ public final class ToggleSprint extends Module {
 		return withBackground;
 	}
 
+	/** After a whole setup was taken over, where every switch is as it should be. Nothing switches anything else on then. */
+	public void settle() {
+		wasAlways = always.get();
+		wasStatus = status.get();
+	}
+
 	void tick(Minecraft minecraft) {
 		if (PneumonoClient.BASELINE) return;
 		Options options = minecraft.options;

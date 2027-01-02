@@ -2,16 +2,16 @@ package dev.pneumono.test;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.Presets;
 import dev.pneumono.client.gui.HudEditorScreen;
-import dev.pneumono.client.gui.HudPresetScreen;
 import dev.pneumono.client.gui.MenuScreen;
 import dev.pneumono.client.hud.HudItem;
 import dev.pneumono.client.hud.HudRenderer;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.HudLayout;
-import dev.pneumono.core.HudPreset;
 import dev.pneumono.core.Module;
 import dev.pneumono.core.Setting;
+import dev.pneumono.core.Setup;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -26,6 +26,7 @@ public final class DefaultsTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (WorldLoadTest.requested()) return;
+		presetsNameRealThings();
 		List<Boolean> before = Modules.ALL.stream().map(Module::on).toList();
 		for (Module m : Modules.ALL) {
 			m.enabled.reset();
@@ -48,7 +49,7 @@ public final class DefaultsTest implements FabricClientGameTest {
 				context.runOnClient(mc -> mc.options.guiScale().set(3));
 				context.waitTicks(10);
 				context.takeScreenshot("defaults-1-hud" + at);
-				HudPreset mine = HudPreset.of(Modules.HUD);
+				Setup mine = Presets.now();
 				Modules.HUD.forEach(m -> m.enabled.set(true));
 				context.waitTicks(10);
 				context.takeScreenshot("defaults-2-every-box" + at);
@@ -68,15 +69,19 @@ public final class DefaultsTest implements FabricClientGameTest {
 				context.takeScreenshot("defaults-3-editor" + at);
 				dragFps(context, size);
 				check(shownApart(context), "HUD boxes overlap in the editor at" + at);
-				HudPresetScreen.builtIn().forEach((name, preset) -> {
-					context.runOnClient(mc -> preset.apply(Modules.HUD));
+				for (Presets.Preset preset : Presets.all()) {
+					context.runOnClient(mc -> {
+						Modules.HUD.forEach(m -> m.position.reset());
+						preset.setup().apply(Modules.ALL);
+					});
 					context.waitTicks(3);
-					check(shownApart(context), name + " boxes overlap at" + at);
-				});
-				context.runOnClient(mc -> mine.apply(Modules.HUD));
+					check(shownApart(context), preset.name() + " boxes overlap at" + at);
+					check(context.computeOnClient(mc -> Presets.inUse(preset.setup())), preset.name() + " is not in use after it was used");
+				}
+				context.runOnClient(mc -> mine.apply(Modules.ALL));
 				context.setScreen(() -> new MenuScreen(null));
 				context.takeScreenshot("defaults-4-menu" + at);
-				context.setScreen(() -> new HudPresetScreen(null));
+				context.setScreen(() -> MenuScreen.presets(null));
 				context.takeScreenshot("defaults-5-presets" + at);
 				context.setScreen(() -> null);
 			}
@@ -84,6 +89,17 @@ public final class DefaultsTest implements FabricClientGameTest {
 		context.getInput().resizeWindow(854, 480);
 		context.runOnClient(mc -> mc.options.guiScale().set(0));
 		for (int i = 0; i < before.size(); i++) Modules.ALL.get(i).enabled.set(before.get(i));
+	}
+
+	/** A feature or setting that got another name would silently drop out of the presets. */
+	private static void presetsNameRealThings() {
+		for (Presets.Preset preset : Presets.all()) {
+			if (!preset.own()) preset.setup().features().forEach((id, values) -> {
+				Module feature = Modules.ALL.stream().filter(m -> m.id.equals(id)).findFirst().orElse(null);
+				check(feature != null, preset.name() + " is about " + id + ", which does not exist");
+				for (String name : values.keySet()) check(name.equals("enabled") || feature.settings().stream().anyMatch(s -> s.id.equals(name)), preset.name() + " sets " + name + " of " + id + ", which does not exist");
+			});
+		}
 	}
 
 	/** Whether no box covers another one where the game drew them last. */
