@@ -214,6 +214,16 @@ public final class SkinChangerTest implements FabricClientGameTest {
 		context.runOnClient(mc -> OwnSkin.delete(skin("zuri"), s -> {}));
 		context.waitFor(mc -> OwnSkin.all().size() == SLIM.length + WIDE.length - 1);
 		check(!Files.exists(FOLDER.resolve("zuri.png")), "the file is still there");
+		// A file that somebody took away since the collection was read.
+		var gone = context.computeOnClient(mc -> skin("makena"));
+		try {
+			Files.delete(gone.file());
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+		context.runOnClient(mc -> OwnSkin.wear(gone, said -> {}));
+		context.waitFor(mc -> !OwnSkin.changing());
+		context.waitFor(mc -> OwnSkin.all().size() == SLIM.length + WIDE.length - 2);
 	}
 
 	/** The player sees the new skin at once in the world that they are in, although the server still has the old one. */
@@ -229,6 +239,9 @@ public final class SkinChangerTest implements FabricClientGameTest {
 			press("Wear this skin");
 			context.waitFor(mc -> !OwnSkin.changing());
 			check(own(context.computeOnClient(mc -> mc.player.getSkin())), "the player still sees the old skin in the world");
+			context.runOnClient(mc -> Modules.SKINS.enabled.set(false));
+			check(!own(context.computeOnClient(mc -> mc.player.getSkin())), "the new skin is there although the feature is off");
+			context.runOnClient(mc -> Modules.SKINS.enabled.set(true));
 			context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
 			context.waitTicks(5);
 			context.takeScreenshot("skins-inventory");

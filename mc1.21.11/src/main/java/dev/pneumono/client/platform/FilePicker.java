@@ -20,7 +20,7 @@ public final class FilePicker {
 		if (open) return;
 		open = true;
 		// It waits for the player, and the game has to go on.
-		Thread.ofPlatform().daemon().name("pneumono file picker").start(() -> {
+		Thread.ofPlatform().daemon().priority(Thread.MIN_PRIORITY).name("pneumono file picker").start(() -> {
 			try (MemoryStack stack = MemoryStack.stackPush()) {
 				PointerBuffer filter = stack.pointers(stack.UTF8("*.png"));
 				String file = TinyFileDialogs.tinyfd_openFileDialog(title, (CharSequence) null, filter, "PNG", false);

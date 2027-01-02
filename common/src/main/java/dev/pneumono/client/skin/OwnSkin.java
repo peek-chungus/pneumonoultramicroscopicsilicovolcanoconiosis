@@ -126,7 +126,19 @@ public final class OwnSkin {
 		inBackground(() -> {
 			SkinNet.wear(to, proxy, token, skin.image(), skin.slim());
 			return skin;
-		}, done -> texture(done).thenAccept(texture -> minecraft.execute(() -> {
+		}, done -> texture(done).whenComplete((texture, problem) -> minecraft.execute(() -> {
+			if (problem != null) {
+				// Somebody took the file away in the meantime.
+				PneumonoClient.LOGGER.warn("Could not show the new skin", problem);
+				TEXTURES.values().removeIf(CompletableFuture::isCompletedExceptionally);
+				changing = false;
+				change(() -> {
+					SHELF.look();
+					return null;
+				}, looked -> {}, say);
+				say.accept("Your skin is changed, but it can't be shown before the next start");
+				return;
+			}
 			PlayerSkin old = plain();
 			BEFORE.add(old.body().texturePath());
 			if (minecraft.getConnection() != null) {

@@ -2,6 +2,7 @@ package dev.pneumono.client.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.mojang.authlib.GameProfile;
+import dev.pneumono.client.Modules;
 import dev.pneumono.client.skin.OwnSkin;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -18,6 +19,6 @@ abstract class OwnSkinMixin {
 
 	@ModifyReturnValue(method = "getSkin", at = @At("RETURN"))
 	private PlayerSkin pneumono$own(PlayerSkin skin) {
-		return Minecraft.getInstance().isLocalPlayer(profile.id()) ? OwnSkin.replace(skin) : skin;
+		return Modules.SKINS.on() && Minecraft.getInstance().isLocalPlayer(profile.id()) ? OwnSkin.replace(skin) : skin;
 	}
 }
