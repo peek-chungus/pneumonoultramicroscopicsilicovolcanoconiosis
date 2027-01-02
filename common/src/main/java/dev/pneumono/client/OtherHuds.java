@@ -22,7 +22,7 @@ public final class OtherHuds {
 			"net.uku3lig.totemcounter.", "se.icus.mag.statuseffecttimer.",
 			// Colors a shield in the hotbar, which also changes once per tick.
 			"walksy.shieldstatus.",
-			// Has a place for HUD parts of Walksy's mods. The ones in our packs have none.
+			// Has a place for HUD parts of Walksy's mods. The ones in our packs have none. For its popups see WalksyPopupsMixin.
 			"main.walksy.lib."};
 	private static Boolean found;
 

@@ -61,7 +61,6 @@ public final class AutoClickerTest implements FabricClientGameTest {
 				record();
 				offMeansOff();
 				keyOfSomethingElse();
-				warnsOnce();
 				sameAsARealClick();
 				rhythm();
 				whenItWaits();
@@ -142,18 +141,6 @@ public final class AutoClickerTest implements FabricClientGameTest {
 			mapping.setKey(key);
 			KeyMapping.resetMapping();
 		});
-	}
-
-	/** Nobody knows the rules of a test server. */
-	private void warnsOnce() {
-		int before = said("Many servers do not allow auto clickers");
-		start();
-		context.waitTicks(3);
-		context.takeScreenshot("auto-clicker-1-warning");
-		stop();
-		start();
-		stop();
-		check(said("Many servers do not allow auto clickers") - before == 1, "the warning came " + (said("Many servers do not allow auto clickers") - before) + " times for two starts");
 	}
 
 	/** Compares the packets of a click with the player's own button to those of the auto clicker. */
@@ -433,10 +420,8 @@ public final class AutoClickerTest implements FabricClientGameTest {
 			Chunks.waitFor(world);
 			reset();
 			CLICKER.enabled.set(true);
-			int before = said("Many servers do not allow");
 			start();
 			context.waitTicks(5);
-			check(said("Many servers do not allow") == before, "it warns about servers in singleplayer");
 			context.takeScreenshot("auto-clicker-3-singleplayer");
 			// "All off" and the tile switch it off while it runs.
 			CLICKER.enabled.set(false);

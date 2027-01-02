@@ -38,7 +38,6 @@ claims here until they have been measured against normal Minecraft.
 - Screenshots: F2 plays a short sound and shows the picture in the corner instead of a line in chat. F9 opens a menu with all of them: look at them large, copy, favorite and delete
 - Anti-drop, off until you switch it on in the Mods tab: pick items with `/antidrop`, and they can't be dropped by accident. Hold Z to
   drop one anyway
-- A line in chat when you join Hypixel, MCC Island, DonutSMP or PikaNetwork with something on that their rules do not allow. It stays on until you turn it off
 - Motion blur that lasts equally long at any FPS, no fog in the distance (and in the Nether, a setting if you use Sodium), a live fog editor, and six moving capes that only you can see
 - Less input delay: the mouse is read again right before each frame is drawn. On 1.21.11 without VulkanMod, fewer finished frames wait in line too
 - Smooth motion: movement is drawn at the exact time of each frame, not rounded to a millisecond
@@ -68,7 +67,7 @@ It has no combat or movement cheats, and it adds no network packets of its own. 
 it is there, also while it is switched off. Marlow's Crystal Optimizer, Consumable Optimizer and Shield Statuses tell them too, but only
 while you have them on. Servers can switch these three off for you, and the client obeys. Some servers do not allow crystal or anchor optimizers, hitboxes, showing saturation,
 fullbright, Freelook, Freecam, seeing without fog or sprinting without a key, and many do not allow auto clickers. All but No fog
-and saturation are off by default. The client does not turn anything off by itself on a server, so read the rules of the one you play on: you can be
+and saturation are off by default. The client does not turn anything off by itself on a server, and it does not warn you, so read the rules of the one you play on: you can be
 banned for these. The auto clicker sends what a click of your own sends, once per game tick at most. It waits while a player is in front of you, and its random pauses are no protection from a ban.
 
 ## Install (Windows)

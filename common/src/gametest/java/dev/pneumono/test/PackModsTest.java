@@ -3,6 +3,7 @@ package dev.pneumono.test;
 import com.misterpemodder.shulkerboxtooltip.api.PreviewType;
 import com.misterpemodder.shulkerboxtooltip.api.ShulkerBoxTooltipApi;
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.pneumono.client.KeptHud;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.gui.MenuScreen;
@@ -10,6 +11,9 @@ import dev.pneumono.client.mods.OtherMod;
 import dev.pneumono.client.mods.PackMods;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.Module;
+import main.walksy.lib.core.WalksyLib;
+import main.walksy.lib.core.network.ServerControlPayload;
+import main.walksy.lib.core.network.ServerOptOuts;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -22,6 +26,7 @@ import net.minecraft.world.item.TooltipFlag;
 
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -55,6 +60,7 @@ public final class PackModsTest implements FabricClientGameTest {
 			context.waitTicks(140);
 			tiles(context, there);
 			servers(context);
+			if (PackMods.SHIELDS.hasTile()) Walksy.popups(context);
 			ownSwitches(context, there);
 			if (PackMods.SHULKERS.hasTile()) shulkers(context);
 			run(world, "clear @a");
@@ -142,6 +148,53 @@ public final class PackModsTest implements FabricClientGameTest {
 			context.waitTicks(3);
 			check(told(context).isEmpty(), "servers still hear of " + told(context) + " after switching off " + mod.name);
 		});
+	}
+
+	/** Only there with the mods. */
+	private static final class Walksy {
+		static void popups(ClientGameTestContext context) {
+			List<String> mods = PackMods.FOOD.hasTile() ? List.of("shieldstatus", "consumableoptimizer") : List.of("shieldstatus");
+			for (boolean off : new boolean[] {true, false}) {
+				context.runOnClient(mc -> ask(off ? mods : List.of()));
+				context.waitTicks(3);
+				for (String mod : mods) {
+					check(context.computeOnClient(mc -> WalksyLib.getInstance().getServerOptOuts().of(mod).isAnythingDisabled()) == off, mod + " does not do what the server wants");
+					check(!context.computeOnClient(mc -> WalksyLib.getInstance().getToastManager().isShowing("walksylib:server-opt-out:" + mod)), "there is a popup about the server and " + mod);
+				}
+			}
+			check(repeated(context) > 0, "no frame shows the last HUD again, so this tests nothing");
+			context.runOnClient(mc -> WalksyLib.getInstance().getToastManager().info("A popup"));
+			context.waitTicks(10);
+			context.takeScreenshot("pack-mods-popup");
+			check(repeated(context) == 0, "popups of Walksy's mods are missing in frames that show the last HUD again");
+			context.runOnClient(mc -> WalksyLib.getInstance().getToastManager().dismissAll());
+			context.waitTicks(40);
+			check(repeated(context) > 0, "the last HUD is not shown again after a popup is gone");
+		}
+
+		/** What a server sends to switch them off. */
+		private static void ask(List<String> mods) {
+			try {
+				Method apply = ServerOptOuts.class.getDeclaredMethod("apply", ServerControlPayload.class);
+				apply.setAccessible(true);
+				apply.invoke(WalksyLib.getInstance().getServerOptOuts(), new ServerControlPayload(true, mods.stream().map(mod -> new ServerControlPayload.Entry(mod, true, "",
+						mod.equals("shieldstatus") ? List.of(new ServerControlPayload.Feature("other-player-shields", "")) : List.of())).toList(), List.of()));
+			} catch (ReflectiveOperationException e) {
+				throw new IllegalStateException(e);
+			}
+		}
+
+		/** How many of three frames in a row show the last HUD again. */
+		private static int repeated(ClientGameTestContext context) {
+			return context.computeOnClient(mc -> {
+				long usual = KeptHud.nanos;
+				KeptHud.nanos = 10_000_000_000L;
+				int before = KeptHud.repeated;
+				for (int i = 0; i < 3; i++) Frames.draw(mc);
+				KeptHud.nanos = usual;
+				return KeptHud.repeated - before;
+			});
+		}
 	}
 
 	private static Set<String> told(ClientGameTestContext context) {
