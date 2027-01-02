@@ -12,6 +12,9 @@ public final class KeptHud {
 	/** How many frames showed the last HUD again so far. Only the test reads it. */
 	public static int repeated;
 
+	/** Popups of another mod are there that it has to draw in every frame, see {@code WalksyPopupsMixin}. */
+	public static boolean popups;
+
 	/** What the HUD's renderer does with the HUD of this frame. */
 	public enum Step {NORMAL, KEEP, AGAIN}
 
@@ -49,7 +52,7 @@ public final class KeptHud {
 		long now = System.nanoTime(), frame = now - lastFrame;
 		lastFrame = now;
 		KeptHud.drawer = drawer;
-		if (!plain || !on()) {
+		if (!plain || popups || !on()) {
 			step = Step.NORMAL;
 			return false;
 		}

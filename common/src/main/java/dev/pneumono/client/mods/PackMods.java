@@ -15,8 +15,8 @@ public final class PackMods {
 			+ "Servers can see that you have it. Made by the mod Consumable Optimizer", Category.GAMEPLAY, "consumableoptimizer", "walksy.consumableoptimizer.config.ConsumableOptimizerConfig");
 	public static final OtherMod SHIELDS = new WalksyMod("shield_status", "Shield status", "Shields are green while they can block and red while they are broken, yours and those of others. "
 			+ "Servers can see that you have it. Made by the mod Shield Statuses", Category.VISUAL, "shieldstatus", "walksy.shieldstatus.config.ShieldStatusConfig");
-	public static final OtherMod SHIELD_FIXES = new OwnSwitchMod("shield_fixes", "Shield fixes", "You hear when a shield is hit or breaks, and see when other players really block. "
-			+ "Made by the mod Shield Fixes", Category.VISUAL, "shieldfixes", "walksy.shieldfixes.config.ShieldFixesConfig", "modEnabled", null);
+	public static final OtherMod SHIELD_FIXES = new WalksyPage("shield_fixes", "Shield fixes", "You hear when a shield is hit or breaks, and see when other players really block. "
+			+ "Made by the mod Shield Fixes", Category.VISUAL, "shieldfixes", "walksy.shieldfixes.config.ShieldFixesConfig");
 	public static final Hitboxes HITBOXES = new Hitboxes();
 	public static final Totems TOTEMS = new Totems();
 	/** {@code StatusTimerMixin} asks it. It has the id of our own potion timer, which it replaced, so whoever had that on has this on. */

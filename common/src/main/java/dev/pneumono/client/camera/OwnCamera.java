@@ -4,7 +4,6 @@ import dev.pneumono.client.Benchmark;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.OwnKeys;
 import dev.pneumono.client.PneumonoClient;
-import dev.pneumono.client.ServerWarning;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.CameraFlight;
 import dev.pneumono.core.Module;
@@ -31,9 +30,6 @@ public final class OwnCamera {
 	/** Half as wide as this is as close as the camera gets to a block. The game draws nothing that is closer than 5 cm. */
 	private static final double SIZE = 0.3;
 	private static final double SLOWEST = 1, FASTEST = 100;
-
-	private static final ServerWarning LOOK_WARNING = new ServerWarning("Some servers do not allow Freelook. Check the rules of this one before you use it.");
-	private static final ServerWarning FLY_WARNING = new ServerWarning("Many servers do not allow Freecam. Check the rules of this one before you use it.");
 
 	private static final CameraFlight FLIGHT = new CameraFlight();
 	private static Mode mode = Mode.OFF;
@@ -75,7 +71,6 @@ public final class OwnCamera {
 				: PneumonoClient.FREELOOK_KEY.isDown() && OwnKeys.takenBy(PneumonoClient.FREELOOK_KEY) == null);
 		if (looks && mode == Mode.OFF) {
 			start(mc, Mode.LOOK);
-			LOOK_WARNING.show(mc);
 		} else if (!looks) {
 			stop(mc);
 		}
@@ -131,7 +126,6 @@ public final class OwnCamera {
 		FLIGHT.stop();
 		wheel = 1;
 		hurtTime = player.hurtTime;
-		FLY_WARNING.show(mc);
 		Game.showStatus("Freecam is on. " + PneumonoClient.FREECAM_KEY.getTranslatedKeyMessage().getString() + " brings you back");
 		letGo(options);
 	}

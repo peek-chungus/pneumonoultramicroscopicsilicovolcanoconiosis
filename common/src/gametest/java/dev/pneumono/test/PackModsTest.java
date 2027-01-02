@@ -1,8 +1,10 @@
 package dev.pneumono.test;
 
+import com.deathmotion.marlowcrystal.MarlowCrystal;
 import com.misterpemodder.shulkerboxtooltip.api.PreviewType;
 import com.misterpemodder.shulkerboxtooltip.api.ShulkerBoxTooltipApi;
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.pneumono.client.KeptHud;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.gui.MenuScreen;
@@ -10,11 +12,17 @@ import dev.pneumono.client.mods.OtherMod;
 import dev.pneumono.client.mods.PackMods;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.Module;
+import dev.pneumono.core.Setting;
+import main.walksy.lib.core.WalksyLib;
+import main.walksy.lib.core.network.ServerControlPayload;
+import main.walksy.lib.core.network.ServerOptOuts;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -22,6 +30,9 @@ import net.minecraft.world.item.TooltipFlag;
 
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -55,6 +66,8 @@ public final class PackModsTest implements FabricClientGameTest {
 			context.waitTicks(140);
 			tiles(context, there);
 			servers(context);
+			if (PackMods.SHIELDS.hasTile()) Walksy.popups(context);
+			if (PackMods.CRYSTALS.hasTile()) Marlow.line(context);
 			ownSwitches(context, there);
 			if (PackMods.SHULKERS.hasTile()) shulkers(context);
 			run(world, "clear @a");
@@ -108,18 +121,60 @@ public final class PackModsTest implements FabricClientGameTest {
 			click(context, mod, InputConstants.MOUSE_BUTTON_LEFT);
 			check(!mod.on(), "the tile does not switch off " + mod.name);
 		}
-		for (OtherMod mod : List.of(PackMods.TOTEMS, PackMods.SHULKERS, PackMods.SKINS, PackMods.SHIELDS)) {
+		for (OtherMod mod : List.of(PackMods.TOTEMS, PackMods.SHULKERS, PackMods.SKINS, PackMods.SHIELDS, PackMods.SHIELD_FIXES)) {
 			if (!mod.hasTile()) continue;
 			click(context, mod, InputConstants.MOUSE_BUTTON_RIGHT);
-			context.waitTicks(mod == PackMods.SHIELDS ? 20 : 3);
+			context.waitTicks(mod == PackMods.SHIELDS || mod == PackMods.SHIELD_FIXES ? 20 : 3);
 			check(context.computeOnClient(mc -> !(Game.screen() instanceof MenuScreen)), "the settings of " + mod.name + " do not open");
 			context.takeScreenshot("pack-mods-settings-" + mod.id);
 			context.runOnClient(mc -> Game.screen().onClose());
 			// Walksy's page fades in and out.
-			context.waitTicks(mod == PackMods.SHIELDS ? 20 : 3);
+			context.waitTicks(mod == PackMods.SHIELDS || mod == PackMods.SHIELD_FIXES ? 20 : 3);
 			check(context.computeOnClient(mc -> Game.screen() instanceof MenuScreen), "the settings of " + mod.name + " do not go back to our menu");
 		}
+		// These open in our own menu.
+		for (OtherMod mod : List.of(PackMods.CRYSTALS, PackMods.HITBOXES)) {
+			if (!mod.hasTile()) continue;
+			click(context, mod, InputConstants.MOUSE_BUTTON_RIGHT);
+			context.waitTicks(3);
+			MenuTest.settle(context);
+			context.takeScreenshot("pack-mods-settings-" + mod.id);
+			// The first one is the switch of the whole mod.
+			double[] row = context.computeOnClient(mc -> {
+				AbstractWidget stop = Game.screen().children().stream().filter(w -> w.getClass().getSimpleName().equals("KeyStop")).skip(1).map(AbstractWidget.class::cast).findFirst()
+						.orElseThrow(() -> new AssertionError("the settings of " + mod.name + " do not open"));
+				double scale = (double) mc.getWindow().getGuiScale() * Game.uiScale();
+				return new double[] {(stop.getX() + stop.getWidth() / 2.0) * scale, (stop.getY() + stop.getHeight() / 2.0) * scale};
+			});
+			context.getInput().setCursorPos(row[0], row[1]);
+			context.waitTick();
+			context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			context.waitTicks(3);
+			check(!mod.settings().getFirst().isDefault(), "a click does not change a setting of " + mod.name);
+			mod.settings().forEach(Setting::reset);
+		}
+		if (PackMods.HITBOXES.hasTile()) hitboxSettings(context);
 		context.setScreen(() -> null);
+	}
+
+	/** No arrow where somebody looks unless the player wants it, and the mod's own settings and ours are always the same. */
+	private static void hitboxSettings(ClientGameTestContext context) {
+		try {
+			Class<?> type = Class.forName("me.truewulf.box.Config");
+			Object config = type.getMethod("getInstance").invoke(null);
+			Field look = type.getField("renderLookDir"), width = type.getField("line1"), color = type.getField("hitBoxColor");
+			context.waitTicks(2);
+			check(!look.getBoolean(config), "the hitboxes have an arrow where somebody looks");
+			check(width.getFloat(config) == 2.5F && color.getInt(config) == -1, "the hitboxes look different from the mod's own");
+			PackMods.HITBOXES.look.set(true);
+			context.waitTicks(2);
+			check(look.getBoolean(config), "our setting does not bring the arrow back");
+			context.runOnClient(mc -> look.setBoolean(config, false));
+			context.waitTicks(2);
+			check(!PackMods.HITBOXES.look.get() && !look.getBoolean(config), "the mod's own setting does not reach ours");
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
 	}
 
 	private static void click(ClientGameTestContext context, OtherMod mod, int button) {
@@ -142,6 +197,81 @@ public final class PackModsTest implements FabricClientGameTest {
 			context.waitTicks(3);
 			check(told(context).isEmpty(), "servers still hear of " + told(context) + " after switching off " + mod.name);
 		});
+	}
+
+	/** Only there with the mod. */
+	private static final class Marlow {
+		static void line(ClientGameTestContext context) {
+			PackMods.CRYSTALS.enabled.set(true);
+			context.runOnClient(mc -> Game.chat().clearMessages(true));
+			check(!context.computeOnClient(mc -> MarlowCrystal.get().serverSession().isOptedOut()), "the crystal optimizer is off although no server asked for it");
+			List<Object> answers = new ArrayList<>();
+			context.runOnClient(mc -> MarlowCrystal.get().serverSession().optOutReceived(mc, answers::add));
+			// Its line comes two seconds later.
+			context.waitTicks(60);
+			check(context.computeOnClient(mc -> MarlowCrystal.get().serverSession().isOptedOut()), "the crystal optimizer does not do what the server wants");
+			check(answers.size() == 1, "the server got " + answers.size() + " answers");
+			check(context.computeOnClient(mc -> lines()) == 0, "there is a line in chat about the server and the crystal optimizer");
+			context.runOnClient(mc -> MarlowCrystal.get().serverSession().disconnected());
+			PackMods.CRYSTALS.enabled.set(false);
+		}
+
+		private static int lines() {
+			try {
+				var field = ChatComponent.class.getDeclaredField("allMessages");
+				field.setAccessible(true);
+				return ((List<?>) field.get(Game.chat())).size();
+			} catch (ReflectiveOperationException e) {
+				throw new IllegalStateException(e);
+			}
+		}
+	}
+
+	/** Only there with the mods. */
+	private static final class Walksy {
+		static void popups(ClientGameTestContext context) {
+			List<String> mods = PackMods.FOOD.hasTile() ? List.of("shieldstatus", "consumableoptimizer") : List.of("shieldstatus");
+			for (boolean off : new boolean[] {true, false}) {
+				context.runOnClient(mc -> ask(off ? mods : List.of()));
+				context.waitTicks(3);
+				for (String mod : mods) {
+					check(context.computeOnClient(mc -> WalksyLib.getInstance().getServerOptOuts().of(mod).isAnythingDisabled()) == off, mod + " does not do what the server wants");
+					check(!context.computeOnClient(mc -> WalksyLib.getInstance().getToastManager().isShowing("walksylib:server-opt-out:" + mod)), "there is a popup about the server and " + mod);
+				}
+			}
+			check(repeated(context) > 0, "no frame shows the last HUD again, so this tests nothing");
+			context.runOnClient(mc -> WalksyLib.getInstance().getToastManager().info("A popup"));
+			context.waitTicks(10);
+			context.takeScreenshot("pack-mods-popup");
+			check(repeated(context) == 0, "popups of Walksy's mods are missing in frames that show the last HUD again");
+			context.runOnClient(mc -> WalksyLib.getInstance().getToastManager().dismissAll());
+			context.waitTicks(40);
+			check(repeated(context) > 0, "the last HUD is not shown again after a popup is gone");
+		}
+
+		/** What a server sends to switch them off. */
+		private static void ask(List<String> mods) {
+			try {
+				Method apply = ServerOptOuts.class.getDeclaredMethod("apply", ServerControlPayload.class);
+				apply.setAccessible(true);
+				apply.invoke(WalksyLib.getInstance().getServerOptOuts(), new ServerControlPayload(true, mods.stream().map(mod -> new ServerControlPayload.Entry(mod, true, "",
+						mod.equals("shieldstatus") ? List.of(new ServerControlPayload.Feature("other-player-shields", "")) : List.of())).toList(), List.of()));
+			} catch (ReflectiveOperationException e) {
+				throw new IllegalStateException(e);
+			}
+		}
+
+		/** How many of three frames in a row show the last HUD again. */
+		private static int repeated(ClientGameTestContext context) {
+			return context.computeOnClient(mc -> {
+				long usual = KeptHud.nanos;
+				KeptHud.nanos = 10_000_000_000L;
+				int before = KeptHud.repeated;
+				for (int i = 0; i < 3; i++) Frames.draw(mc);
+				KeptHud.nanos = usual;
+				return KeptHud.repeated - before;
+			});
+		}
 	}
 
 	private static Set<String> told(ClientGameTestContext context) {

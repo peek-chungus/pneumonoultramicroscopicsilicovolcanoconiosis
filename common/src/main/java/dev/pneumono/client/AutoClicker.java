@@ -47,7 +47,6 @@ public final class AutoClicker extends Module {
 	private int hurtTime;
 	/** Where it was started. A server that closes often moves its players to another world, where nobody wants to click. */
 	private Level level;
-	private final ServerWarning warning = new ServerWarning("Many servers do not allow auto clickers. Check the rules of this one first");
 
 	AutoClicker() {
 		super("auto_clicker", "Auto clicker", "Clicks by itself at a farm", Category.GAMEPLAY, false);
@@ -103,7 +102,6 @@ public final class AutoClicker extends Module {
 		timer.restart();
 		String key = PneumonoClient.AUTO_CLICK_KEY.getTranslatedKeyMessage().getString();
 		Game.showStatus(hold.get() ? "Auto clicker on" : "Auto clicker on. " + key + " stops it");
-		warning.show(mc);
 	}
 
 	private void end() {

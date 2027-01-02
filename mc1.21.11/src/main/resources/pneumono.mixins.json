@@ -244,6 +244,7 @@
 		"WallBlockMixin",
 		"WalksyNamesAccess",
 		"WalksyNamesMixin",
+		"WalksyPopupsMixin",
 		"WalksyServersMixin",
 		"WalksyUpdatesMixin",
 		"WalksyWarmupMixin",

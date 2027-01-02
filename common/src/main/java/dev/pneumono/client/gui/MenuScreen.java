@@ -519,7 +519,7 @@ public final class MenuScreen extends ClientScreen {
 	}
 
 	static boolean hasSettings(Module m) {
-		return !m.settings().isEmpty() || m == Modules.ANTI_DROP || (m == Modules.ARMOR || m == PackMods.SKINS || m == PackMods.TOTEMS || m == PackMods.SHULKERS || m == PackMods.SHIELDS) && m.hasTile() || m == Modules.SHADERS && Modules.SHADERS.loaded();
+		return !m.settings().isEmpty() || m == Modules.ANTI_DROP || (m == Modules.ARMOR || m == PackMods.SKINS || m == PackMods.TOTEMS || m == PackMods.SHULKERS || m == PackMods.SHIELDS || m == PackMods.SHIELD_FIXES) && m.hasTile() || m == Modules.SHADERS && Modules.SHADERS.loaded();
 	}
 
 	void openSettings(Module m) {
@@ -531,7 +531,7 @@ public final class MenuScreen extends ClientScreen {
 			Game.setScreen(Modules.ARMOR.screen(this));
 			return;
 		}
-		if (m instanceof OtherMod mod) {
+		if (m instanceof OtherMod mod && mod.settings().isEmpty()) {
 			Game.setScreen(mod.screen(this));
 			return;
 		}

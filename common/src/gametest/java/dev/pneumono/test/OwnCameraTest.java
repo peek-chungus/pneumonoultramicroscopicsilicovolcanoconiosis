@@ -438,14 +438,7 @@ public final class OwnCameraTest implements FabricClientGameTest {
 			}
 		}
 		check(ticks > 50, "only " + ticks + " ticks were recorded");
-		check(told("do not allow Freelook") == 1 && told("do not allow Freecam") == 1, "the player was not told once that servers may not allow both");
-		toggleFreecam();
-		toggleFreecam();
-		check(told("do not allow Freecam") == 1, "the player was told again");
-	}
-
-	private int told(String text) {
-		return context.computeOnClient(mc -> (int) chat().stream().filter(line -> line.toString().contains(text)).count());
+		check(context.computeOnClient(mc -> chat().stream().noneMatch(line -> line.toString().contains("do not allow"))), "the client talks about the rules of servers");
 	}
 
 	private static List<?> chat() {
