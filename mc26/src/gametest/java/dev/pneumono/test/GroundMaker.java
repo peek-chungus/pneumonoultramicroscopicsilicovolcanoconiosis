@@ -8,8 +8,10 @@ import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.FixedBiomeSource;
+import net.minecraft.world.level.biome.NoiseBiomeChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainerFactory;
 import net.minecraft.world.level.chunk.ProtoChunk;
@@ -32,6 +34,7 @@ import net.minecraft.world.level.levelgen.material.rule.OreVeinRule;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -50,11 +53,19 @@ final class GroundMaker {
 
 	/** @param room between the land and the top and the bottom of the world */
 	GroundMaker(MinecraftServer server, Holder<NoiseGeneratorSettings> settings, long seed, int room) {
+		this(server, settings, new FixedBiomeSource(server.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS)), seed, room);
+	}
+
+	GroundMaker(MinecraftServer server, Holder<NoiseGeneratorSettings> settings, BiomeSource source, long seed, int room) {
 		this.settings = settings.value();
-		generator = new NoiseBasedChunkGenerator(new FixedBiomeSource(server.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS)), settings);
+		generator = new NoiseBasedChunkGenerator(source, settings);
 		height = LevelHeightAccessor.create(this.settings.noiseSettings().minY() - room, this.settings.noiseSettings().height() + 2 * room);
 		random = RandomState.createForGenerator(server.registryAccess().lookupOrThrow(Registries.NOISE), seed, generator, height);
 		containers = PalettedContainerFactory.create(server.registryAccess().lookupOrThrow(Registries.BIOME));
+	}
+
+	static List<String> problems() {
+		return List.of();
 	}
 
 	/** What packs may do to the land, but the game's own worlds don't. */
@@ -105,6 +116,30 @@ final class GroundMaker {
 		generator.buildTerrain(chunk, Blender.empty(), random, structures, null, chunk.collectBiomesInPalette(new HashSet<>())).join();
 		nanos = System.nanoTime() - start;
 		return chunk;
+	}
+
+	/** All biomes of a chunk, first for every 4x4x4 blocks and then for every block. */
+	List<Object> biomes(ChunkPos place) {
+		ProtoChunk chunk = new ProtoChunk(place, UpgradeData.EMPTY, height, containers, null);
+		long start = System.nanoTime();
+		generator.createNoiseBiomes(random, Blender.empty(), chunk, containers).join();
+		NoiseBiomeChunk picked = chunk.getNoiseBiomeChunk();
+		// Next to the chunk, it goes on like at the other end.
+		generator.createBiomes(picked, random, chunk).join();
+		nanos = System.nanoTime() - start;
+		List<Object> all = new ArrayList<>();
+		for (int y = height.getMinY(); y <= height.getMaxY(); y += 4) for (int n = 0; n < 16; n++) all.add(picked.getNoiseBiome(place.x() * 4 + n / 4, y >> 2, place.z() * 4 + n % 4));
+		for (int y = height.getMinY(); y <= height.getMaxY(); y++) for (int n = 0; n < 256; n++) all.add(chunk.getSection(chunk.getSectionIndex(y)).getBiomes().get(n / 16, y & 15, n % 16));
+		return all;
+	}
+
+	/** This version works its formulas out in another way, which stays as it is. */
+	List<Object> formulas(ChunkPos place) {
+		return List.of();
+	}
+
+	List<double[]> corners(ChunkPos place) {
+		return List.of();
 	}
 
 	/** How many layers of blocks the game works out, from the bottom up. */

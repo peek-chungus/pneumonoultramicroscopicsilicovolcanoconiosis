@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.early.NewSection;
 import dev.pneumono.client.early.OnlyTheGame;
 import dev.pneumono.client.mixin.SurfaceSystemAccess;
 import dev.pneumono.core.Cover;
@@ -332,7 +333,7 @@ public final class GroundCover {
 		}
 
 		private void replace(BlockState block) {
-			if (plainStone && isPlain(block)) sections[y - bottom >> 4].setBlockState(x & 15, y & 15, z & 15, block, false);
+			if (plainStone && isPlain(block)) ((NewSection) sections[y - bottom >> 4]).pneumono$put(x & 15, y & 15, z & 15, block);
 			else setBlock(y, block);
 		}
 

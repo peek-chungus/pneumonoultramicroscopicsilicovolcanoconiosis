@@ -25,6 +25,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.OptionalLong;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ForkJoinWorkerThread;
 import java.util.function.Supplier;
 
 /**
@@ -293,9 +294,12 @@ public final class EarlyWorld {
 		return Thread.currentThread() instanceof EarlyWorldThread thread && thread.unwanted();
 	}
 
-	/** For work that the thread of an early world gives to other threads. Once nobody wants that world anymore, they don't have to do it. */
+	/** For work that the thread of a world gives to other threads. Once the world is closed, or was made early and nobody wants it anymore, they don't have to do it. */
 	public static <T> Supplier<T> whileWanted(Supplier<T> work, T otherwise) {
-		return Thread.currentThread() instanceof EarlyWorldThread thread ? () -> thread.unwanted() ? otherwise : work.get() : work;
+		Thread world = Thread.currentThread();
+		// The game stops these when they have nothing to do, and that says nothing about the world
+		if (world instanceof ForkJoinWorkerThread) return work;
+		return () -> !world.isAlive() || world instanceof EarlyWorldThread early && early.unwanted() ? otherwise : work.get();
 	}
 
 	/** The server of the world that was made early, if the player pressed Create for it. It moves into the given folder. */

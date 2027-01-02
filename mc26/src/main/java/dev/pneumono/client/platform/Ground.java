@@ -1,9 +1,9 @@
 package dev.pneumono.client.platform;
 
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.early.Buildings;
+import dev.pneumono.client.early.Lakes;
 import dev.pneumono.client.early.OnlyTheGame;
-import dev.pneumono.client.mixin.BeardifierAccess;
-import dev.pneumono.client.mixin.NoiseBasedAquiferAccess;
 import dev.pneumono.core.Range;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Interval;
@@ -31,7 +31,6 @@ import net.minecraft.world.level.levelgen.densityfunction.op.PowFunction;
 import net.minecraft.world.level.levelgen.densityfunction.op.RangeChoiceFunction;
 import net.minecraft.world.level.levelgen.densityfunction.op.UnaryFunction;
 import net.minecraft.world.level.levelgen.densityfunction.op.upscale.UpscaleFunction;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 import java.util.BitSet;
 
@@ -52,7 +51,7 @@ public final class Ground {
 	private final Aquifer water;
 	private final int waterUpTo;
 	private final boolean oldChunksAround;
-	private final Beardifier buildings;
+	private final Buildings buildings;
 	/** The layer that this is about right now, from its lowest block to the lowest one of the next layer. */
 	private int y, nextY;
 	/** How far apart the corners are for which the formula is worked out, or 0 for a part that is about every block. */
@@ -65,7 +64,7 @@ public final class Ground {
 		this.waterUpTo = waterUpTo;
 		Blender old = context.getField(Blender.CONTEXT_KEY);
 		oldChunksAround = old != null && !old.isEmpty();
-		buildings = context.getFieldOrDefault(Beardifier.CONTEXT_KEY, Beardifier.EMPTY);
+		buildings = ((Buildings.Keeper) context.getFieldOrDefault(Beardifier.CONTEXT_KEY, Beardifier.EMPTY)).pneumono$buildings();
 	}
 
 	/** The heights at which a formula may give something else than zero or a number below. */
@@ -85,8 +84,8 @@ public final class Ground {
 	public static DensityVolume withoutSky(DensityVolume blocks, DensityFunction rock, DensitySamplerSet numbers, SamplerContext context, Aquifer water) {
 		if (!Modules.FAST_WORLD_LOAD.on() || !OnlyTheGame.MAKES_LAND) return blocks;
 		int waterUpTo;
-		if (water instanceof NoiseBasedAquiferAccess known) waterUpTo = known.pneumono$waterUpTo();
-		else if (water.getClass().getEnclosingClass() == Aquifer.class) waterUpTo = Integer.MIN_VALUE;
+		if (water instanceof Lakes lakes) waterUpTo = lakes.waterUpTo();
+		else if (water.getClass().isAnonymousClass() && water.getClass().getEnclosingClass() == Aquifer.class) waterUpTo = Integer.MIN_VALUE;
 		else return blocks;
 		int height = new Ground(blocks, numbers, context, water, waterUpTo).heightWithoutSky(rock);
 		return height == blocks.sizeY() ? blocks : new DensityVolume(blocks.sizeX(), height, blocks.sizeZ(), blocks.minBlockX(), blocks.minBlockY(), blocks.minBlockZ());
@@ -192,11 +191,10 @@ public final class Ground {
 
 	/** Around buildings the game adds and takes away ground. */
 	private Range buildings() {
-		BoundingBox around = ((BeardifierAccess) buildings).pneumono$around();
 		return new Range() {
 			@Override
 			public void update() {
-				boolean near = around != null && around.intersects(new BoundingBox(blocks.minBlockX(), y, blocks.minBlockZ(), blocks.maxBlockX(), nextY - 1, blocks.maxBlockZ()));
+				boolean near = buildings.reach(blocks.minBlockX(), y, blocks.minBlockZ(), blocks.maxBlockX(), nextY - 1, blocks.maxBlockZ());
 				set(near ? Double.NEGATIVE_INFINITY : 0, near ? Double.POSITIVE_INFINITY : 0);
 			}
 		};

@@ -1,6 +1,7 @@
 package dev.pneumono.client.mixin;
 
 import dev.pneumono.client.platform.Ground;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.NoiseChunk;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -17,9 +18,13 @@ abstract class NoiseInterpolatorMixin implements Ground.Corners {
 	@Shadow private double noise011;
 	@Shadow private double noise110;
 	@Shadow private double noise111;
+	@Shadow private double value;
 
 	@Shadow
 	protected abstract double[][] allocateSlice(int layers, int boxes);
+
+	@Shadow
+	abstract void selectCellYZ(int layer, int z);
 
 	@Shadow
 	abstract void updateForY(double y);
@@ -41,10 +46,47 @@ abstract class NoiseInterpolatorMixin implements Ground.Corners {
 	}
 
 	@Override
+	public void pneumono$select(int layer, int z) {
+		selectCellYZ(layer, z);
+	}
+
+	@Override
 	public void pneumono$mix(double x, double y, double z) {
 		updateForY(y);
 		updateForX(x);
 		updateForZ(z);
+	}
+
+	@Override
+	public void pneumono$mixBlocks(double[] numbers, int width, int height) {
+		for (int i = 0, y = height - 1; y >= 0; y--) {
+			updateForY((double) y / height);
+			for (int x = 0; x < width; x++) {
+				updateForX((double) x / width);
+				for (int z = 0; z < width; z++) {
+					updateForZ((double) z / width);
+					numbers[i++] = value;
+				}
+			}
+		}
+	}
+
+	@Override
+	public void pneumono$mixBox(double[] numbers, int width, int height) {
+		for (int x = 0; x < width; x++) {
+			double partX = (double) x / width;
+			double frontLow = Mth.lerp(partX, noise000, noise100), frontHigh = Mth.lerp(partX, noise010, noise110), backLow = Mth.lerp(partX, noise001, noise101), backHigh = Mth.lerp(partX, noise011, noise111);
+			for (int y = 0; y < height; y++) {
+				double partY = (double) y / height, front = Mth.lerp(partY, frontLow, frontHigh), back = Mth.lerp(partY, backLow, backHigh);
+				int start = ((height - 1 - y) * width + x) * width;
+				for (int z = 0; z < width; z++) numbers[start + z] = Mth.lerp((double) z / width, front, back);
+			}
+		}
+	}
+
+	@Override
+	public double[] pneumono$column(boolean left, int z) {
+		return (left ? slice0 : slice1)[z];
 	}
 
 	@Override
