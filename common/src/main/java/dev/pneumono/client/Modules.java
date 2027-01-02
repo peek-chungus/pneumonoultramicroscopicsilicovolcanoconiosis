@@ -2,13 +2,18 @@ package dev.pneumono.client;
 
 import dev.pneumono.client.camera.Freecam;
 import dev.pneumono.client.camera.Freelook;
+import dev.pneumono.client.cosmetics.Pet;
+import dev.pneumono.client.cosmetics.Wings;
+import dev.pneumono.client.hud.CustomTextHud;
 import dev.pneumono.client.hud.HudItem;
 import dev.pneumono.client.hud.ItemsHud;
 import dev.pneumono.client.hud.KeystrokesHud;
 import dev.pneumono.client.hud.SprintHud;
 import dev.pneumono.client.hud.TextHuds;
+import dev.pneumono.client.media.MediaHud;
 import dev.pneumono.client.mods.PackMods;
 import dev.pneumono.client.shaders.Shaders;
+import dev.pneumono.client.slop.EmoteWheel;
 import dev.pneumono.client.slop.KillEffects;
 import dev.pneumono.client.visual.Capes;
 import dev.pneumono.client.visual.Fog;
@@ -144,17 +149,21 @@ public final class Modules {
 	public static final NoFog NO_FOG = new NoFog();
 	public static final Fog FOG = new Fog();
 	public static final Capes CAPES = new Capes();
+	public static final Wings WINGS = new Wings();
+	public static final Pet PET = new Pet();
 	public static final Shaders SHADERS = new Shaders();
 	public static final KillEffects KILL_EFFECTS = new KillEffects();
+	public static final EmoteWheel EMOTE_WHEEL = new EmoteWheel();
 	public static final Saturation SATURATION = new Saturation();
 	public static final ArmorDisplay ARMOR = new ArmorDisplay();
 
 	public static final ItemsHud ITEMS = new ItemsHud();
 	public static final SprintHud SPRINT_STATUS = new SprintHud();
-	public static final List<HudItem> HUD = Stream.concat(TextHuds.create().stream(), Stream.of(new KeystrokesHud(), ITEMS, SPRINT_STATUS)).toList();
+	public static final MediaHud MEDIA_PLAYER = new MediaHud();
+	public static final List<HudItem> HUD = Stream.concat(TextHuds.create().stream(), Stream.of(new KeystrokesHud(), ITEMS, SPRINT_STATUS, new CustomTextHud(), MEDIA_PLAYER)).toList();
 
 	public static final List<Module> ALL = Stream.of(
-			Stream.of(FAST_WORLD_LOAD, SMOOTH_MOTION, LOW_LATENCY, FEWER_FREEZES, QUICK_START, CROWDS, FAST_DRAWING, FAST_WORLDS, BACKGROUND_FPS, PARTICLES, ZOOM, FULLBRIGHT, CROSSHAIR, SPRINT_TOGGLE, CLEAR_VIEW, BLOCK_OUTLINE, MOTION_BLUR, NO_FOG, FOG, CAPES, SHADERS, SIDEBAR_AND_CHAT, SCREENSHOTS, KEEP_PLAYING, AUTO_CLICKER, NAME_CHANGER, ANTI_DROP, FREELOOK, FREECAM, KILL_EFFECTS, SATURATION, ARMOR, LOOK),
+			Stream.of(FAST_WORLD_LOAD, SMOOTH_MOTION, LOW_LATENCY, FEWER_FREEZES, QUICK_START, CROWDS, FAST_DRAWING, FAST_WORLDS, BACKGROUND_FPS, PARTICLES, ZOOM, FULLBRIGHT, CROSSHAIR, SPRINT_TOGGLE, CLEAR_VIEW, BLOCK_OUTLINE, MOTION_BLUR, NO_FOG, FOG, CAPES, WINGS, PET, SHADERS, SIDEBAR_AND_CHAT, SCREENSHOTS, KEEP_PLAYING, AUTO_CLICKER, NAME_CHANGER, ANTI_DROP, FREELOOK, FREECAM, KILL_EFFECTS, EMOTE_WHEEL, SATURATION, ARMOR, LOOK),
 			PackMods.ALL.stream(),
 			HUD.stream().map(HudModule.class::cast)).flatMap(s -> s).map(Module.class::cast).toList();
 

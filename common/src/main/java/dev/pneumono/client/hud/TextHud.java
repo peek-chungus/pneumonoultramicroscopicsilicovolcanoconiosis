@@ -30,6 +30,14 @@ public class TextHud extends HudItem {
 		this.source = source;
 	}
 
+	/** One that only shows what the player wrote, so it is just the letters. */
+	TextHud(String id, String name, String description, boolean on, Anchor h, Anchor v, int dx, int dy) {
+		super(id, name, description, on, h, v, dx, dy, false);
+		sample = List.of();
+		widest = "";
+		source = null;
+	}
+
 	@Override
 	public void prepare(boolean editing) {
 		long now = System.nanoTime();

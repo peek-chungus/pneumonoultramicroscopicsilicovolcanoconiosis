@@ -13,11 +13,11 @@ final class TileOrder {
 	static final List<Module> MODS = modules("saturation", "armor", "anti_drop", "crystal_optimizer", "anchor_optimizer", "consumable_optimizer",
 			"shield_fixes", "shield_status", "hitboxes", "totem_counter", "effects", "shulker_tooltip", "skin_layers");
 	/** What is there for fun only. Nothing in it changes how anyone plays. */
-	static final List<Module> SLOP = modules("kill_effects");
+	static final List<Module> SLOP = modules("wings", "capes", "pet", "kill_effects", "media_player", "custom_text", "emote_wheel");
 	static final List<Module> HUD = tab(List.of(Module.Category.HUD), "fps", "ping", "tps", "cps", "keystrokes", "coordinates", "clock", "items");
 	static final List<Module> GAME = tab(List.of(Module.Category.VISUAL, Module.Category.GAMEPLAY), "no_fog", "fullbright", "zoom", "crosshair",
 			"sprint_toggle", "sidebar_and_chat", "screenshots", "keep_playing", "auto_clicker", "name_changer", "freelook", "freecam",
-			"clear_view", "block_outline", "shaders", "motion_blur", "fog", "capes", "title_screen");
+			"clear_view", "block_outline", "shaders", "motion_blur", "fog", "title_screen");
 	static final List<Module> SPEED = tab(List.of(Module.Category.PERFORMANCE), "fast_drawing", "crowds", "particles", "background_fps",
 			"smooth_motion", "low_latency", "fewer_freezes", "fast_world_load", "fast_worlds", "quick_start");
 

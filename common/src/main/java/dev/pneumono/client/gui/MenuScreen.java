@@ -7,11 +7,14 @@ import dev.pneumono.client.Modules;
 import dev.pneumono.client.OwnKeys;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.ZoomState;
+import dev.pneumono.client.media.Media;
+import dev.pneumono.client.media.MediaSource.Press;
 import dev.pneumono.client.platform.ClientScreen;
 import dev.pneumono.client.platform.Draw;
 import dev.pneumono.client.mods.OtherMod;
 import dev.pneumono.client.mods.PackMods;
 import dev.pneumono.client.platform.Game;
+import dev.pneumono.client.slop.EmoteWheel;
 import dev.pneumono.client.visual.Capes;
 import dev.pneumono.core.Module;
 import dev.pneumono.core.Search;
@@ -354,6 +357,11 @@ public final class MenuScreen extends ClientScreen {
 		if (m.category == Module.Category.HUD || m == Modules.SPRINT_TOGGLE) actions.add(new Action("Move things around", () -> Game.setScreen(new HudEditorScreen(this))));
 		if (m == Modules.ANTI_DROP && minecraft.player != null) actions.add(new Action("Pick items", () -> Game.setScreen(new AntiDropScreen(this))));
 		if (m == Modules.SCREENSHOTS) actions.add(new Action("See all", () -> Game.setScreen(new ScreenshotScreen(this))));
+		if (m == Modules.MEDIA_PLAYER) {
+			actions.add(new Action("Previous", () -> press(Press.PREVIOUS)));
+			actions.add(new Action("Play / pause", () -> press(Press.PLAY_OR_PAUSE)));
+			actions.add(new Action("Next", () -> press(Press.NEXT)));
+		}
 		if (m == Modules.KILL_EFFECTS) actions.add(new Action("Try it", Modules.KILL_EFFECTS::tryIt));
 		KeyMapping key = keyOf(m);
 		if (key != null) actions.add(new Action("Key: " + (key.isUnbound() ? "none" : key.getTranslatedKeyMessage().getString()), () -> {
@@ -368,6 +376,12 @@ public final class MenuScreen extends ClientScreen {
 				if (s instanceof Setting.Text text) textBox.setValue(text.get());
 			});
 		})));
+	}
+
+	private void press(Press button) {
+		if (!Media.possible()) message = "The media player only works on Windows";
+		else if (!Modules.MEDIA_PLAYER.on()) message = "Switch it on first";
+		else Media.press(button);
 	}
 
 	private void addTextBox(Setting.Text text) {
@@ -514,6 +528,10 @@ public final class MenuScreen extends ClientScreen {
 	/** In baseline mode the menu is only there for the benchmark. */
 	void toggle(Module m) {
 		if (PneumonoClient.BASELINE) return;
+		if (m == Modules.EMOTE_WHEEL) {
+			message = EmoteWheel.SOON;
+			return;
+		}
 		m.enabled.toggle();
 		message = m == Modules.SHADERS ? Modules.SHADERS.sync() : "";
 	}
@@ -703,6 +721,7 @@ public final class MenuScreen extends ClientScreen {
 		float icon = h * 0.27F;
 		Icons.paint(paint, m, middle - icon / 2, y + h * 0.36F - icon / 2, icon, main, Paint.mix(Theme.alpha(main, 170), theme.text, on));
 		paint.centered(paint.fit(Icons.label(m), Shapes.TEXT, true, w - 6), middle, y + h * 0.7F, Shapes.TEXT, true, Paint.mix(Paint.mix(theme.dim, theme.text, light * 0.6F), theme.text, on));
+		if (m == Modules.EMOTE_WHEEL) paint.centered(paint.fit("Work in progress", Shapes.SMALL, false, w - 6), middle, y + h * 0.86F, Shapes.SMALL, false, theme.dim);
 		if (tile.dots != null) Shapes.dots(paint, x + w - 12, y + 6.5F, onDots ? theme.accent : Paint.mix(Theme.alpha(theme.dim, 150), theme.text, light));
 	}
 

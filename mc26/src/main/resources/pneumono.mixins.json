@@ -94,6 +94,7 @@
 		"LevelLoadingScreenMixin",
 		"LevelRendererMixin",
 		"LightmapRenderStateExtractorMixin",
+		"LivingEntityRendererAccess",
 		"LoadingOverlayInWorldMixin",
 		"LoadingOverlayMixin",
 		"LostFocusMixin",

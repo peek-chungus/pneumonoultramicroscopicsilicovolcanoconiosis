@@ -2,6 +2,8 @@ package dev.pneumono.client;
 
 import dev.pneumono.client.camera.OwnCamera;
 import dev.pneumono.client.early.EarlyWorld;
+import dev.pneumono.client.media.Media;
+import dev.pneumono.client.media.MediaSource.Press;
 import dev.pneumono.client.platform.ClientScreen;
 import dev.pneumono.client.mods.PackMods;
 import dev.pneumono.client.platform.Game;
@@ -62,6 +64,10 @@ public final class PneumonoClient implements ClientModInitializer {
 
 	/** Opens the menu with all screenshots. Minecraft does not use F9. */
 	public static final KeyMapping SCREENSHOTS_KEY = new KeyMapping("key.pneumono.screenshots", InputConstants.KEY_F9, CATEGORY);
+	/** Most keyboards have keys for these of their own, so they start without one. */
+	public static final KeyMapping PLAY_KEY = new KeyMapping("key.pneumono.media_play", InputConstants.UNKNOWN.getValue(), CATEGORY);
+	public static final KeyMapping NEXT_SONG_KEY = new KeyMapping("key.pneumono.media_next", InputConstants.UNKNOWN.getValue(), CATEGORY);
+	public static final KeyMapping PREVIOUS_SONG_KEY = new KeyMapping("key.pneumono.media_previous", InputConstants.UNKNOWN.getValue(), CATEGORY);
 
 	private static final int SAVE_TICKS = 20;
 	private static int ticks;
@@ -86,6 +92,9 @@ public final class PneumonoClient implements ClientModInitializer {
 		Game.registerKey(AUTO_CLICK_KEY);
 		Game.registerKey(ANTI_DROP_KEY);
 		Game.registerKey(SCREENSHOTS_KEY);
+		Game.registerKey(PLAY_KEY);
+		Game.registerKey(NEXT_SONG_KEY);
+		Game.registerKey(PREVIOUS_SONG_KEY);
 		Game.registerHud(Identifier.fromNamespaceAndPath("pneumono", "hud"), HudRenderer::draw);
 		EarlyWorld.cleanUp();
 		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> EarlyWorld.gameStops());
@@ -100,7 +109,7 @@ public final class PneumonoClient implements ClientModInitializer {
 			if (!overlay) Kills.line(message);
 		});
 		if (!BASELINE) ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) -> ClientTitleScreen.addSettingsButton(screen));
-		if (!BASELINE) ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) -> ScreenMouseEvents.allowMouseClick(screen).register((on, event) -> !ScreenshotPopup.clicked(event)));
+		if (!BASELINE) ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) -> ScreenMouseEvents.allowMouseClick(screen).register((on, event) -> !ScreenshotPopup.clicked(event) && !(event.button() == InputConstants.MOUSE_BUTTON_LEFT && Modules.MEDIA_PLAYER.clicked(event.x(), event.y()))));
 		ScreenEvents.BEFORE_INIT.register((minecraft, screen, width, height) -> {
 			if (screen instanceof CreativeModeInventoryScreen) Modules.FEWER_FREEZES.creativeInventoryOpens(minecraft.player);
 		});
@@ -121,6 +130,7 @@ public final class PneumonoClient implements ClientModInitializer {
 			Modules.ANTI_DROP.tick(minecraft);
 			Modules.NAME_CHANGER.tick(minecraft);
 			Kills.tick(minecraft);
+			Media.tick();
 			PackMods.tick(minecraft);
 			AutoTune.tick();
 			Modules.SHADERS.tick();
@@ -129,6 +139,9 @@ public final class PneumonoClient implements ClientModInitializer {
 			saveOpenMenu();
 			if (minecraft.level != null && Game.screen() == null) Scenery.SHARED.release();
 			ShotPictures.tick();
+			while (PLAY_KEY.consumeClick()) Media.press(Press.PLAY_OR_PAUSE);
+			while (NEXT_SONG_KEY.consumeClick()) Media.press(Press.NEXT);
+			while (PREVIOUS_SONG_KEY.consumeClick()) Media.press(Press.PREVIOUS);
 			while (SCREENSHOTS_KEY.consumeClick()) {
 				if (Modules.SCREENSHOTS.on() && Game.screen() == null && OwnKeys.takenBy(SCREENSHOTS_KEY) == null) Game.setScreen(new ScreenshotScreen(null));
 			}

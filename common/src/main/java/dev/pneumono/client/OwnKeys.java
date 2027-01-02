@@ -12,7 +12,7 @@ import java.util.Map;
 public final class OwnKeys {
 	/** The keys that only do something while their feature is on. */
 	private static final Map<Module, KeyMapping> KEYS = Map.of(Modules.ZOOM, PneumonoClient.ZOOM_KEY, Modules.FREELOOK, PneumonoClient.FREELOOK_KEY, Modules.FREECAM, PneumonoClient.FREECAM_KEY,
-			Modules.AUTO_CLICKER, PneumonoClient.AUTO_CLICK_KEY, Modules.ANTI_DROP, PneumonoClient.ANTI_DROP_KEY, Modules.SCREENSHOTS, PneumonoClient.SCREENSHOTS_KEY);
+			Modules.AUTO_CLICKER, PneumonoClient.AUTO_CLICK_KEY, Modules.ANTI_DROP, PneumonoClient.ANTI_DROP_KEY, Modules.SCREENSHOTS, PneumonoClient.SCREENSHOTS_KEY, Modules.MEDIA_PLAYER, PneumonoClient.PLAY_KEY);
 
 	private OwnKeys() {}
 
@@ -24,6 +24,7 @@ public final class OwnKeys {
 	/** Whether this key belongs to a feature that is off. It stays in the settings, but does nothing and is in nobody's way. */
 	private static boolean sleeps(KeyMapping key) {
 		if (key.getName().equals("totemcounter.reset")) return PackMods.TOTEMS.off();
+		if (key == PneumonoClient.NEXT_SONG_KEY || key == PneumonoClient.PREVIOUS_SONG_KEY) return !Modules.MEDIA_PLAYER.on();
 		for (Map.Entry<Module, KeyMapping> own : KEYS.entrySet()) if (own.getValue() == key) return !own.getKey().on();
 		return false;
 	}

@@ -5,6 +5,9 @@
 	"key.pneumono.freelook": "Freelook",
 	"key.pneumono.freecam": "Freecam",
 	"key.pneumono.screenshots": "See all screenshots",
+	"key.pneumono.media_play": "Play or pause music",
+	"key.pneumono.media_next": "Next song",
+	"key.pneumono.media_previous": "Previous song",
 	"key.pneumono.anti_drop": "Hold to drop locked items",
 	"key.pneumono.auto_clicker": "Start or stop the auto clicker"
 }

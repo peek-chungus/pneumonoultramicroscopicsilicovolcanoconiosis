@@ -32,6 +32,12 @@ claims here until they have been measured against normal Minecraft.
   your character stays where it is. Both are off until you turn them on. They only move your own view: the server gets what it gets
   from a player who stands still. Freecam also flies through blocks, if you like
 - Sidebar you can shrink, move or hide, and a chat that scrolls back 1000 lines
+- The Slop tab, for fun only, all of it off until you switch it on:
+  - Wings (four designs), capes and a small pet on your shoulder. They are only drawn on your own screen, other players don't see them
+  - A media player: what Spotify, a browser or another player plays on your PC, with previous, pause and next. It asks Windows, so there is no account to sign in to, and nothing is sent anywhere. Only on Windows
+  - Your own text on the screen, in the place, size and color you like
+  - Kill effects, and an empty spot for an emote wheel that is still to come
+  - The pet is from the mod [Panda Plushies](https://modrinth.com/mod/panda-plushies) by bebebea_loste (MIT License)
 - Play while loading: when resource packs load in a world, the loading screen is see-through and you can go on walking, fighting and
   using your inventory behind it, and singleplayer does not pause. Servers hear that their pack is loaded no sooner than from normal Minecraft
 - Auto clicker for farms, off until you switch it on: left or right click, your own pauses with a random part if you like, and ways to stop by itself. A key starts and stops it (K). It does not aim, and many servers do not allow it
