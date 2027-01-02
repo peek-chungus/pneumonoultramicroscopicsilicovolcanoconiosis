@@ -75,7 +75,18 @@ banned for these. The auto clicker sends what a click of your own sends, once pe
 
 There is no public release yet. Once there is one, this is how to install it. Mac support may come later.
 
-You need a Minecraft: Java Edition account and [Prism Launcher](https://prismlauncher.org/download/).
+You need a Minecraft: Java Edition account and [Prism Launcher](https://prismlauncher.org/download/), which signs you in and starts the game.
+
+1. Go to the [latest release](https://github.com/peek-chungus/magma-client/releases/latest),
+   download `Magma-Client.msi` and open it. Windows warns about it, because it has no paid signature yet.
+   [Below](#why-you-can-trust-it) is how to check that the file is really ours.
+2. Pick a version and press **Play**. The first time takes a while, because Prism asks you to sign in with Microsoft and downloads Minecraft.
+
+The launcher sets up the mod loader (Fabric) and our mods by itself, and gets mods, resource packs and shader packs from Modrinth for you:
+search, click **Add**, play. It says so if two mods can't run together, and it can copy your worlds and settings from Prism or Minecraft's own
+launcher. New versions of the launcher, the client and its mods come by themselves. [`launcher/`](launcher/) says how it works.
+
+### With only Prism Launcher
 
 1. Open Prism and sign in with Microsoft, if you have not already.
 2. Go to the [latest release](https://github.com/peek-chungus/magma-client/releases/latest)
@@ -99,9 +110,10 @@ cannot set Java options. For fewer stutters, add these in the app's Java argumen
 
 ### Why you can trust it
 
-- You sign in to Prism, never to us. Nothing here asks for your password.
+- You sign in to Prism, never to us. Nothing here asks for your password, and our launcher never looks at Prism's accounts.
 - Minecraft comes from Mojang, and the other mods come from Modrinth. We do not re-upload them.
-- Every download is checked against a fingerprint in this repository's `pack` branch, and a changed file is refused.
+- Every download is checked against a fingerprint, and a changed file is refused. The ones of our own files are in this repository, in the
+  `pack` branch and in the launcher. For mods that you add in the launcher, Modrinth says what they are.
 - GitHub builds the files from the code you see here. [`pack/`](pack/) has the script and the full mod list. GitHub also signs which
   commit each file was made from. With [GitHub's command line tool](https://cli.github.com/) you can check a download yourself:
   `gh attestation verify <file> --repo peek-chungus/magma-client`
@@ -118,6 +130,13 @@ started and joined a server. With what the updater downloads, this is everything
 | `api.modrinth.com` | At every start of the `1.21.11` pack | VulkanMod looks for a new version of itself. It sends your Minecraft version |
 | `api.minecraftservices.com` | When you press "Wear this skin" | The skin goes to Mojang with your sign-in, as on minecraft.net. The sign-in goes nowhere else and is never saved |
 | Mojang's servers, or the site of your link | When you add a skin by a player's name or by a link, and once when you first open the Skins screen, for your own skin | The picture is downloaded. Nothing about you is sent |
+
+Our launcher connects to these, and starts Prism Launcher, which gets Minecraft and signs you in:
+
+| Where | When | What for |
+|---|---|---|
+| `raw.githubusercontent.com` and `github.com` | When you open it | It looks for a new version of itself and downloads it. It sends nothing about you |
+| `api.modrinth.com` and `cdn.modrinth.com` | When you look at mods or packs, and when something has to be downloaded | It sends what you search for, your Minecraft version and the fingerprints of the mods and packs you added, to find newer versions of them |
 
 The EntityCulling mod can send crash reports to its author (`ingest.de.sentry.io`), but only if you allow it. It is off in our packs.
 The library of uku's Armor HUD (ukulib) can send a log to `api.mclo.gs`, but only if one of its settings files is broken and you press the button for it.
@@ -143,6 +162,7 @@ Each version's jar ends up in its own `build/libs/`.
 | `mc1.21.11/` | What is specific to Minecraft 1.21.11 |
 | `pack/` | Makes the files people install |
 | `updater/` | A small program in those files that starts the updater only when there is something to update |
+| `launcher/` | Our launcher for Windows, written in Rust. It has a README of its own |
 
 The smooth letters are the font [Rubik](https://github.com/googlefonts/rubik), under the SIL Open Font License, which comes along in the jar.
 

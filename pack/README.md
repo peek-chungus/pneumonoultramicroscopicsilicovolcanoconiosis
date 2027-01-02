@@ -104,7 +104,8 @@ you click Launch, and it does not update itself.
 3. On GitHub: **Actions**, **release**, **Run workflow**.
 
 That makes a GitHub release and updates the `pack` branch, which installed copies look at while the game runs. They update at the start
-after that, so a player usually gets a new version the second time they click Launch.
+after that, so a player usually gets a new version the second time they click Launch. The [launcher](../launcher/README.md) is part of the
+release too. It has its own list of the mods inside, made from the same `lock.json`.
 A version can only be published once.
 
 This only works while the repository is public. Installed copies download our jar from its releases and look for updates on its `pack`

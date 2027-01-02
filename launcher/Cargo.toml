@@ -1,0 +1,50 @@
+[package]
+name = "magma-launcher"
+edition = "2024"
+publish = false
+description = "Launcher of Magma Client"
+
+[[bin]]
+name = "Magma"
+path = "src/main.rs"
+
+[dependencies]
+getrandom = "0.4"
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+tao = "0.38"
+ureq = { version = "3", default-features = false, features = ["json", "native-tls", "win-system-proxy"] }
+wry = "0.58"
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[target.'cfg(windows)'.dependencies]
+junction = "2"
+winreg = "0.56"
+rfd = { version = "0.18", default-features = false }
+windows-sys = { version = "0.61", features = [
+	"Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Diagnostics_ToolHelp", "Win32_System_SystemInformation",
+	"Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging",
+] }
+
+# For the stand-in for Prism in examples/, which opens a window.
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging"] }
+
+[build-dependencies]
+winresource = { version = "0.1", default-features = false }
+
+# Only for trying the launcher on Linux, where nobody plays with it.
+[target.'cfg(target_os = "linux")'.dependencies]
+wry = { version = "0.58", features = ["linux-body"] }
+
+[features]
+# Shows the pages in any browser instead of a window, for tests.
+dev = []
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
