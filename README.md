@@ -16,7 +16,7 @@ claims here until they have been measured against normal Minecraft.
   client's settings from there too. On 26.4.1 the pause menu has two more normal buttons instead of a row of icons: Friends, and Useless...
   for the rest of them. All of it can be turned off, and so can the smooth font
 - HUD presets you can share as a line of text. A shared preset can only change which HUD boxes show, where, and how big
-- HUD: FPS (with 1% low if you like), CPS, keystrokes (with or without the mouse buttons, their CPS and the space bar), coordinates, ping, clock, item counter
+- HUD: FPS (with 1% low if you like), CPS, keystrokes (with or without the mouse buttons, their CPS and the space bar), coordinates (with or without the way you face), ping, clock, item counter
 - Saturation on the hunger bar, and what food gives, by the mod [AppleSkin](https://modrinth.com/mod/appleskin), which comes along. Off until you switch it on in our menu
 - Armor next to the hotbar with its durability, by the mod [uku's Armor HUD](https://modrinth.com/mod/ukus-armor-hud), which comes along too. Off until you switch it on in our menu,
   which also opens its settings
@@ -32,12 +32,20 @@ claims here until they have been measured against normal Minecraft.
   your character stays where it is. Both are off until you turn them on. They only move your own view: the server gets what it gets
   from a player who stands still. Freecam also flies through blocks, if you like
 - Sidebar you can shrink, move or hide, and a chat that scrolls back 1000 lines
+- The Slop tab, for fun only, all of it off until you switch it on:
+  - Wings (four designs), capes and a small pet on your shoulder. They are only drawn on your own screen, other players don't see them
+  - A media player: what Spotify, a browser or another player plays on your PC, with previous, pause and next. It asks Windows, so there is no account to sign in to, and nothing is sent anywhere. Only on Windows
+  - Your own text on the screen, in the place, size and color you like
+  - Kill effects, and an empty spot for an emote wheel that is still to come
+  - The pet is from the mod [Panda Plushies](https://modrinth.com/mod/panda-plushies) by bebebea_loste (MIT License)
 - Play while loading: when resource packs load in a world, the loading screen is see-through and you can go on walking, fighting and
   using your inventory behind it, and singleplayer does not pause. Servers hear that their pack is loaded no sooner than from normal Minecraft
 - Auto clicker for farms, off until you switch it on: left or right click, your own pauses with a random part if you like, and ways to stop by itself. A key starts and stops it (K). It does not aim, and many servers do not allow it
 - Screenshots: F2 plays a short sound and shows the picture in the corner instead of a line in chat. F9 opens a menu with all of them: look at them large, copy, favorite and delete
 - Anti-drop, off until you switch it on in the Mods tab: pick items with `/antidrop`, and they can't be dropped by accident. Hold Z to
   drop one anyway
+- Kill effects, off until you switch it on in the Slop tab: a sound, an emblem and a burst of lava for every player you kill, which build up until the fifth kill without dying, the ace. Only you see and hear them
+- Your own numbers for each day (time played, kills, deaths, aces, best streak, totems) in `.pneumono/stats.json` in the game folder. They stay on your computer. A kill that is not clearly yours is not counted
 - Motion blur that lasts equally long at any FPS, no fog in the distance (and in the Nether, a setting if you use Sodium), a live fog editor, and six moving capes that only you can see
 - Change your skin inside the game: add skins from a file, a link or a player's name, keep them in a collection, and wear one with a click. Your character stands on the title screen
 - Less input delay: the mouse is read again right before each frame is drawn. On 1.21.11 without VulkanMod, fewer finished frames wait in line too
@@ -165,5 +173,7 @@ Each version's jar ends up in its own `build/libs/`.
 | `launcher/` | Our launcher for Windows, written in Rust. It has a README of its own |
 
 The smooth letters are the font [Rubik](https://github.com/googlefonts/rubik), under the SIL Open Font License, which comes along in the jar.
+
+The sounds of the kill effects are our own, made by a script.
 
 The camera sound is [camera shutter click](https://pixabay.com/sound-effects/technology-camera-13695/) by irinairinafomicheva from Pixabay, made louder, under the [Pixabay Content License](https://pixabay.com/service/license-summary/). It is here as a part of the client and must not be passed on by itself.

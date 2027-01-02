@@ -1,3 +1,8 @@
 {
-	"screenshot": {"sounds": ["pneumono:screenshot"]}
+	"screenshot": {"sounds": ["pneumono:screenshot"]},
+	"kill1": {"sounds": ["pneumono:kill1"]},
+	"kill2": {"sounds": ["pneumono:kill2"]},
+	"kill3": {"sounds": ["pneumono:kill3"]},
+	"kill4": {"sounds": ["pneumono:kill4"]},
+	"kill5": {"sounds": ["pneumono:kill5"]}
 }
