@@ -118,7 +118,7 @@ started and joined a server. With what the updater downloads, this is everything
 | `cdn.modrinth.com` and `github.com` | At the first start and when there is an update | The updater downloads the mods and our client |
 | `api.modrinth.com` | At every start of the `1.21.11` pack | VulkanMod looks for a new version of itself. It sends your Minecraft version |
 | `api.minecraftservices.com` | When you press "Wear this skin" | The skin goes to Mojang with your sign-in, as on minecraft.net. The sign-in goes nowhere else and is never saved |
-| Mojang's servers, or the site of your link | When you add a skin by a player's name or by a link | The picture is downloaded. Nothing about you is sent |
+| Mojang's servers, or the site of your link | When you add a skin by a player's name or by a link, and once when you first open the Skins screen, for your own skin | The picture is downloaded. Nothing about you is sent |
 
 The EntityCulling mod can send crash reports to its author (`ingest.de.sentry.io`), but only if you allow it. It is off in our packs.
 The library of uku's Armor HUD (ukulib) can send a log to `api.mclo.gs`, but only if one of its settings files is broken and you press the button for it.

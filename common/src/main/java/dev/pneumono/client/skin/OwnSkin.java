@@ -62,6 +62,7 @@ public final class OwnSkin {
 	private static SkinImage worn;
 	private static boolean wornSlim;
 	private static boolean changing;
+	private static PlayerSkin previewed;
 	private static final Map<Identifier, CompletableFuture<ClientAsset.Texture>> TEXTURES = new HashMap<>();
 
 	private OwnSkin() {}
@@ -315,6 +316,10 @@ public final class OwnSkin {
 		CompletableFuture<ClientAsset.Texture> texture = texture(skin);
 		if (!texture.isDone() || texture.isCompletedExceptionally()) return null;
 		PlayerSkin now = plain();
-		return dressed(new PlayerSkin(texture.join(), now.cape(), now.elytra(), model(skin.slim()), true));
+		// It is asked for in every frame.
+		PlayerModelType model = model(skin.slim());
+		if (previewed == null || previewed.body() != texture.join() || previewed.model() != model || previewed.cape() != now.cape() || previewed.elytra() != now.elytra())
+			previewed = new PlayerSkin(texture.join(), now.cape(), now.elytra(), model, true);
+		return dressed(previewed);
 	}
 }
