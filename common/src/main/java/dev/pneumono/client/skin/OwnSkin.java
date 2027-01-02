@@ -309,7 +309,8 @@ public final class OwnSkin {
 	/** Has the game load this picture, in the same way as the skins of other players. */
 	static CompletableFuture<ClientAsset.Texture> texture(SkinShelf.Skin skin) {
 		String hash = Hashing.sha1().hashString(skin.file().getFileName() + " " + skin.time() + " " + skin.image().look(), StandardCharsets.UTF_8).toString();
-		return TEXTURES.computeIfAbsent(Identifier.fromNamespaceAndPath("pneumono", "skins/" + hash),
+		// Not "skins/", or Skins gives it a place in its big picture. Most of these are only looked at in a menu.
+		return TEXTURES.computeIfAbsent(Identifier.fromNamespaceAndPath("pneumono", "own_skins/" + hash),
 				name -> ((SkinManagerAccessor) Minecraft.getInstance().getSkinManager()).pneumono$downloader().downloadAndRegisterSkin(name, skin.file(), "", true));
 	}
 
