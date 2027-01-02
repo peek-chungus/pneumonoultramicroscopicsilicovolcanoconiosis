@@ -279,6 +279,27 @@ class CoreTest {
 		assertEquals(0.4, view.drop.get());
 	}
 
+	/** The camera sound was too loud, so its slider got a gentler start. 50 is what 20 was. */
+	@Test void aPickedLoudnessSoundsAsBefore(@TempDir Path dir) throws Exception {
+		assertEquals(0.2, Loudness.strength(50), 1e-6);
+		assertEquals(1, Loudness.strength(100), 1e-6);
+		Path f = dir.resolve("c.json");
+		for (int[] pair : new int[][] {{10, 35}, {20, 50}, {50, 75}, {90, 95}, {100, 100}}) {
+			Files.writeString(f, "{\"version\":2,\"screenshots\":{\"volume\":" + pair[0] + ".0,\"seconds\":6.0}}");
+			Module shots = new Module("screenshots", "s", "s", Module.Category.VISUAL, true);
+			Setting.Num loudness = shots.add(new Setting.Num("loudness", "l", 50, 10, 100, Loudness.STEP));
+			Config config = new Config(f);
+			assertEquals(List.of(), config.load(List.of(shots)));
+			assertEquals(pair[1], loudness.get());
+			config.save(List.of(shots));
+			String text = Files.readString(f);
+			assertFalse(text.contains("volume"));
+			assertTrue(text.contains("seconds"));
+			new Config(f).load(List.of(shots));
+			assertEquals(pair[1], loudness.get(), "only once");
+		}
+	}
+
 	private static final class ClearViewSettings extends Module {
 		private final Setting.Num drop = add(new Setting.Num("drop", "d", 0.25, 0.05, 0.5, 0.05));
 		private final Setting.Bool noExplosions = add(new Setting.Bool("no_explosions", "n", true));

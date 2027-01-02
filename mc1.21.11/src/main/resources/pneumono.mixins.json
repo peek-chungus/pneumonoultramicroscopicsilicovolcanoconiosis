@@ -131,6 +131,7 @@
 		"NoiseBasedChunkGeneratorMixin",
 		"NoiseChunkMixin",
 		"NoiseInterpolatorMixin",
+		"OptionsMixin",
 		"PackShadersMixin",
 		"ParticleEngineMixin",
 		"ParticleLightMixin",

@@ -60,6 +60,7 @@ public final class Config {
 		if (!savesOnlyChanges) dropOldDefaults(root);
 		replaceAutoSprint(root);
 		replaceLowFire(root);
+		Loudness.replaceStrength(root);
 		read = root;
 		for (Module m : modules) {
 			if (!(root.get(m.id) instanceof JsonObject saved)) continue;

@@ -84,7 +84,7 @@ public final class FavoritesTest implements FabricClientGameTest {
 				context.takeScreenshot("favorites-new-player");
 				context.getInput().pressKey(PneumonoClient.MENU_KEY);
 				context.waitForScreen(MenuScreen.class);
-				context.clickScreenButton("Favorites");
+				context.clickScreenButton("Quick access");
 				context.waitTicks(3);
 				context.takeScreenshot("favorites-in-world");
 				context.setScreen(() -> null);
@@ -143,6 +143,10 @@ public final class FavoritesTest implements FabricClientGameTest {
 		List<Supplier<Object>> values = List.of(() -> o.guiScale().get(), () -> o.framerateLimit().get(), () -> o.enableVsync().get(), () -> o.fov().get(), () -> o.bobView().get(),
 				() -> o.fovEffectScale().get(), () -> o.damageTiltStrength().get(), () -> o.sensitivity().get(), () -> o.particles().get(), () -> o.getSoundSourceOptionInstance(SoundSource.MUSIC).get());
 		List<Object> before = values.stream().map(Supplier::get).toList();
+		context.runOnClient(mc -> {
+			o.guiScale().set(0);
+			o.framerateLimit().set(120);
+		});
 		// From the right end of the row: over the left end of a slider or arrow, or on a switch.
 		click(context, "GUI scale", 82);
 		check(o.guiScale().get() == context.<Integer, RuntimeException>computeOnClient(mc -> mc.getWindow().calculateScale(0, mc.isEnforceUnicode())), "left of Auto comes the biggest GUI scale, and not " + o.guiScale().get());
@@ -269,7 +273,7 @@ public final class FavoritesTest implements FabricClientGameTest {
 		context.getInput().typeChars("clock");
 		context.waitTick();
 		check(!texts(context).contains("Zoom key") && texts(context).contains("Clock"), "typing on the favorites does not search");
-		context.clickScreenButton("Favorites");
+		context.clickScreenButton("Quick access");
 		context.waitTick();
 		check(texts(context).contains("Zoom key"), "the favorites do not come back after a search");
 	}
@@ -287,7 +291,7 @@ public final class FavoritesTest implements FabricClientGameTest {
 		context.getInput().resizeWindow(854, 480);
 		context.setScreen(() -> new MenuScreen(null));
 		context.waitTicks(3);
-		context.clickScreenButton("Favorites");
+		context.clickScreenButton("Quick access");
 		List<String> found = new ArrayList<>();
 		for (int i = 0; i < 45; i++) {
 			context.getInput().pressKey(InputConstants.KEY_TAB);

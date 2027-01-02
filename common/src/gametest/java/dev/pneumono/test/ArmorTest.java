@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.gui.MenuScreen;
-import dev.pneumono.client.hud.HudItem;
 import dev.pneumono.client.hud.HudRenderer;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.HudLayout;
@@ -23,7 +22,6 @@ import java.util.List;
 public final class ArmorTest implements FabricClientGameTest {
 	/** Where the four slots are with the settings of our packs, in units of the game's GUI from the middle of the screen. With the numbers above them. */
 	private static final int LEFT = 98, WIDE = 82, HIGH = 22 + 9;
-	private static final HudItem CLOCK = Modules.HUD.stream().filter(m -> m.id.equals("clock")).findFirst().orElseThrow();
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -49,7 +47,7 @@ public final class ArmorTest implements FabricClientGameTest {
 				world.getServer().runCommand("item replace entity @a armor." + command);
 			context.waitTicks(20);
 			check(Pictures.differences(without, slots(context, "armor-2-on")) > 0, "the armor does not show next to the hotbar");
-			besideTheClock(context);
+			besideTheItems(context, world);
 			click(context, InputConstants.MOUSE_BUTTON_LEFT);
 			context.setScreen(() -> null);
 			context.waitTicks(3);
@@ -78,46 +76,63 @@ public final class ArmorTest implements FabricClientGameTest {
 		} finally {
 			context.setScreen(() -> null);
 			Modules.ARMOR.enabled.reset();
-			CLOCK.enabled.reset();
-			CLOCK.scale.reset();
+			Modules.ITEMS.enabled.reset();
 			context.runOnClient(mc -> mc.options.vignette().set(edge));
 		}
+	}
+
+	private static Object config() throws ReflectiveOperationException {
+		Object manager = Class.forName("ru.berdinskiybear.armorhud.ArmorHudMod").getMethod("getManager").invoke(null);
+		return manager.getClass().getMethod("getConfig").invoke(manager);
 	}
 
 	/** What the mod hears from its settings. */
 	private static boolean enabled() {
 		try {
-			Object manager = Class.forName("ru.berdinskiybear.armorhud.ArmorHudMod").getMethod("getManager").invoke(null);
-			Object config = manager.getClass().getMethod("getConfig").invoke(manager);
+			Object config = config();
 			return (boolean) config.getClass().getMethod("isEnabled").invoke(config);
 		} catch (ReflectiveOperationException e) {
 			throw new AssertionError(e);
 		}
 	}
 
-	/** In a window this small, a big clock would be at the same place. */
-	private static void besideTheClock(ClientGameTestContext context) {
-		CLOCK.enabled.set(true);
-		CLOCK.scale.set(2.0);
-		context.waitTicks(10);
-		context.takeScreenshot("armor-3-clock");
-		check(!overTheArmor(context), "the clock is over the armor");
+	/** On the left of the hotbar, where a player can put it, the armor is where the item counter would be. */
+	private static void besideTheItems(ClientGameTestContext context, TestSingleplayerContext world) {
+		world.getServer().runCommand("item replace entity @a inventory.5 with totem_of_undying");
+		Modules.ITEMS.enabled.set(true);
+		context.runOnClient(mc -> side("LEFT"));
+		context.waitTicks(30);
+		context.takeScreenshot("armor-3-items");
+		check(!overTheArmor(context), "the item counter is over the armor");
 		Modules.ARMOR.enabled.set(false);
 		context.waitTicks(10);
-		check(overTheArmor(context), "without the armor, the clock is somewhere else too, so this tests nothing");
+		check(overTheArmor(context), "without the armor, the item counter is somewhere else too, so this tests nothing");
+		context.runOnClient(mc -> side("RIGHT"));
 		Modules.ARMOR.enabled.set(true);
-		CLOCK.enabled.set(false);
+		Modules.ITEMS.enabled.set(false);
 		context.waitTicks(5);
 	}
 
-	/** Whether the clock is where the armor is. */
+	/** Not saved. */
+	@SuppressWarnings({"unchecked", "rawtypes"})
+	private static void side(String side) {
+		try {
+			Object config = config();
+			Class<? extends Enum> sides = (Class<? extends Enum>) config.getClass().getMethod("getSide").getReturnType();
+			config.getClass().getMethod("setSide", sides).invoke(config, Enum.valueOf(sides, side));
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	/** Whether the item counter is where the armor is. */
 	private static boolean overTheArmor(ClientGameTestContext context) {
 		return context.computeOnClient(mc -> {
-			HudLayout.Box box = HudRenderer.OWN.box(CLOCK);
-			check(box.shown(), "the clock does not show");
+			HudLayout.Box box = HudRenderer.OWN.box(Modules.ITEMS);
+			check(box.shown(), "the item counter does not show");
 			float unit = Game.uiScale();
-			int left = mc.getWindow().getGuiScaledWidth() / 2 + LEFT, top = mc.getWindow().getGuiScaledHeight() - HIGH;
-			return (box.left() + box.fullWidth()) * unit > left && box.left() * unit < left + WIDE && (box.top() + box.fullHeight()) * unit > top;
+			int right = mc.getWindow().getGuiScaledWidth() / 2 - LEFT, top = mc.getWindow().getGuiScaledHeight() - HIGH;
+			return box.left() * unit < right && (box.left() + box.fullWidth()) * unit > right - WIDE && (box.top() + box.fullHeight()) * unit > top;
 		});
 	}
 

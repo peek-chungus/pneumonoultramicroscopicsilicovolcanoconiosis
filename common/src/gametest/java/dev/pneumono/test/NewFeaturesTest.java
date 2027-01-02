@@ -246,11 +246,11 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		HudItem timers = Modules.HUD.stream().filter(m -> m.id.equals("clock")).findFirst().orElseThrow();
 		timers.enabled.set(true);
 		timers.scale.set(3.0);
-		// The clock is in the corner below the sidebar, so the sidebar moves down to it.
+		// The clock is in the corner above the sidebar, so the sidebar moves up to it.
 		Modules.SIDEBAR_AND_CHAT.settings().forEach(Setting::reset);
 		Modules.SIDEBAR_AND_CHAT.enabled.set(true);
-		Modules.SIDEBAR_AND_CHAT.down.set(40.0);
-		// Wide enough for this box beside the hotbar, and as low as before.
+		Modules.SIDEBAR_AND_CHAT.down.set(-40.0);
+		// Wide enough for this box beside the sidebar, and as low as before.
 		context.getInput().resizeWindow(1280, 480);
 		context.waitFor(mc -> !sidebarShown(), 2400);
 		int[] alone = timers(context);
@@ -258,7 +258,7 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		context.waitFor(mc -> sidebarShown(), 200);
 		int[] next = timers(context), sidebar = sidebar(context);
 		context.takeScreenshot("features-3-timers-and-sidebar");
-		check(alone[2] > sidebar[0] && alone[1] < sidebar[3], "the sidebar at " + Arrays.toString(sidebar) + " is not in the way of the clock at " + Arrays.toString(alone) + ", so this tests nothing");
+		check(alone[2] > sidebar[0] && alone[3] > sidebar[1], "the sidebar at " + Arrays.toString(sidebar) + " is not in the way of the clock at " + Arrays.toString(alone) + ", so this tests nothing");
 		check(next[2] <= sidebar[0] || next[1] >= sidebar[3], "the clock at " + Arrays.toString(next) + " is over the sidebar at " + Arrays.toString(sidebar));
 		run(world, "scoreboard objectives setdisplay sidebar");
 		context.waitTicks(5);
