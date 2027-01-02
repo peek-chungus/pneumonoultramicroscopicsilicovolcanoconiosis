@@ -63,6 +63,8 @@ public final class OwnSkin {
 	private static boolean wornSlim;
 	private static boolean changing;
 	private static PlayerSkin previewed;
+	private static SkinShelf.Skin shown;
+	private static CompletableFuture<ClientAsset.Texture> shownTexture;
 	private static final Map<Identifier, CompletableFuture<ClientAsset.Texture>> TEXTURES = new HashMap<>();
 
 	private OwnSkin() {}
@@ -313,7 +315,9 @@ public final class OwnSkin {
 
 	/** How the player would look with this one, or null while it is being loaded. */
 	public static PlayerSkin preview(SkinShelf.Skin skin) {
-		CompletableFuture<ClientAsset.Texture> texture = texture(skin);
+		// Its name takes a look at every pixel.
+		if (skin != shown || shownTexture.isCompletedExceptionally()) shownTexture = texture(shown = skin);
+		CompletableFuture<ClientAsset.Texture> texture = shownTexture;
 		if (!texture.isDone() || texture.isCompletedExceptionally()) return null;
 		PlayerSkin now = plain();
 		// It is asked for in every frame.
