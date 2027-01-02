@@ -78,10 +78,3 @@ jobs:
           name: launcher-pictures
           path: launcher/target/pictures/
           retention-days: 3
-      # Temporary, not for main: gives the installer to the cloud session, which can only read this log.
-      - if: '!inputs.jars'
-        run: |
-          sha256sum target/Magma-Client-Setup.exe
-          for file in target/pictures/*starts.png target/Magma-Client-Setup.exe; do echo "FILE $file"; base64 -w 4000 "$file"; done
-          echo "FILE end"
-        working-directory: launcher
